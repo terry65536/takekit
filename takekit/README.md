@@ -1,4 +1,4 @@
-# TakeKit 1.16 · UP 主的三件套
+# TakeKit 1.17 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 一句歌词一条短片
+
+用桌面 Chrome 打开 [工作台](studio.html)，点「打开工程」→ [《夜航》整片工程](examples/Night-Ferry-video.takekit) →「按句批量导出」。也可把这个工程拖进 [独立声景](soundstage/index.html)。
+
+- 点句子看画面，拖进度条逐帧检查。勾选框决定要导出哪些句子，可按歌词或译文搜索。
+- 直接点「下载 ZIP」会得到 3 条可独立播放的 MP4、3 份从各自片头计时的双语 SRT，以及一份 `clips.json`。第二句在原片 3.200 秒开始，单独导出后从 0 秒开始。
+- 需要后期排版时，取消「把歌词写入视频画面」。也可以给每句前后各留最多 2 帧或 5 帧。相邻片段不会重复分配间奏帧。
+
+[下载实际分段示例](examples/Night-Ferry-lines.zip) · [仅配外挂字幕](previews/movie-batch-clean.png) · [窄屏预览](previews/movie-batch-mobile.png) · [时间、音轨与文件说明](soundstage/README.md)
+
+![逐句预览、筛选和批量下载](previews/movie-batch.png)
 
 ## 从完整视频剪出一句歌词
 
@@ -124,6 +136,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 **想看带视频的结果？** 在 [联动工作台](studio.html) 打开 [《夜航》中英双语工程](examples/Night-Ferry-bilingual.takekit)，点「字幕压制」。工程里有 10 秒的横屏视频，使用无时间码画面，在频谱下方留出了两行空间。
 
 **请自备译文。** 也可以粘贴逐行译文，非空行数需与主字幕条数一致。带时间码的译文按时间重叠匹配，未匹配的译文会单列。请在写入前复核配对。合并窗口中的临时输入和映射不会自动存入工程。
+
+## 一句歌词一条短片
+
+用桌面 Chrome 打开 [工作台](studio.html)，点「打开工程」→ [《夜航》整片工程](examples/Night-Ferry-video.takekit) →「按句批量导出」。也可把这个工程拖进 [独立声景](soundstage/index.html)。
+
+- 点句子看画面，拖进度条逐帧检查。勾选框决定要导出哪些句子，可按歌词或译文搜索。
+- 直接点「下载 ZIP」会得到 3 条可独立播放的 MP4、3 份从各自片头计时的双语 SRT，以及一份 `clips.json`。第二句在原片 3.200 秒开始，单独导出后从 0 秒开始。
+- 需要后期排版时，取消「把歌词写入视频画面」。也可以给每句前后各留最多 2 帧或 5 帧。相邻片段不会重复分配间奏帧。
+
+[下载实际分段示例](examples/Night-Ferry-lines.zip) · [仅配外挂字幕](previews/movie-batch-clean.png) · [窄屏预览](previews/movie-batch-mobile.png) · [时间、音轨与文件说明](soundstage/README.md)
+
+![逐句预览、筛选和批量下载](previews/movie-batch.png)
 
 ## 从完整视频剪出一句歌词
 
@@ -245,7 +269,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -266,6 +290,7 @@ python tests/word_time.py
 python tests/movie_lyrics.py
 python tests/movie_project.py
 python tests/movie_trim.py
+python tests/movie_batch.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

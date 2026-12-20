@@ -221,7 +221,7 @@ $('seek').oninput = () => {
 $('import').onclick = () => $('file').click();
 bindFile('file', openTrack);
 acceptDrop((file, files) => {
-  if ($('movieReview').open) return;
+  if ($('movieReview').open || $('batchBox').open) return;
   if (files.length === 1 && /\.takekit$/i.test(file.name)) return MovieProject.review(file);
   if ($('mixBox').open) return MovieLyrics.drop(files);
   if ($('beatBox').open || $('karaBox').open) return;

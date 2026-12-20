@@ -6,14 +6,20 @@
     return n >>> 0;
   });
   // Stream large project assets instead of making a second full copy in memory.
-  async function checksum(blob) {
-    let n = 0xffffffff;
+  async function checksum(blob, signal) {
+    let n = 0xffffffff,
+      sinceYield = 0;
     const reader = blob.stream().getReader();
     try {
       for (;;) {
+        signal?.throwIfAborted();
         const { done, value } = await reader.read();
         if (done) break;
         for (let i = 0; i < value.length; i++) n = (n >>> 8) ^ table[(n ^ value[i]) & 255];
+        if (signal && (sinceYield += value.length) >= 8388608) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          sinceYield = 0;
+        }
       }
     } finally {
       reader.releaseLock();
@@ -30,14 +36,15 @@
       u32: (p, v) => view.setUint32(p, v, true),
     };
   }
-  async function zip(files) {
+  async function zip(files, { signal } = {}) {
     const chunks = [],
       central = [];
     let at = 0,
       ct = 0;
     for (const { name, blob } of files) {
       const filename = new TextEncoder().encode(name),
-        crc = await checksum(blob);
+        crc = await checksum(blob, signal);
+      signal?.throwIfAborted();
       const local = header(0x04034b50, 30);
       local.u16(4, 20);
       local.u16(6, 0x800);

@@ -1,0 +1,111 @@
+(function (root) {
+  'use strict';
+  const M = MovieLayer;
+  // Assign each gap once, independent of the current checkbox selection. In
+  // particular, deselecting one line must never put its words into another.
+  function plan(meta, timing, padding = 0) {
+    if (![0, 2, 5].includes(padding)) throw Error('请选择有效的留白帧数。');
+    const { ranges, cues } = timing,
+      left = meta.trim?.from ?? 0,
+      right = meta.trim?.to ?? meta.times.length;
+    return ranges.map((r, i) => {
+      const lo = i ? Math.floor((ranges[i - 1].to + r.from) / 2) : left;
+      const hi = ranges[i + 1] ? Math.floor((r.to + ranges[i + 1].from) / 2) : right;
+      const from = Math.max(lo, r.from - padding),
+        to = Math.min(hi, r.to + padding);
+      const duration = M.elapsed(meta, from, to);
+      const cue = {
+        start: M.elapsed(meta, from, r.from),
+        end: M.elapsed(meta, from, r.to),
+        text: cues[i].text,
+      };
+      const id = 'line-' + String(r.number).padStart(3, '0');
+      return {
+        number: r.number,
+        id,
+        from,
+        to,
+        duration,
+        cue,
+        painted: r.to - r.from,
+        center: Math.floor((r.from + r.to - 1) / 2),
+        video: 'video/' + id + '.mp4',
+        subtitle: 'subtitles/' + id + '.srt',
+      };
+    });
+  }
+  function prepare(rows) {
+    if (!rows.length) throw Error('请至少选择一句歌词。');
+    return rows.map((row) => M.subtitle({ cues: [row.cue], length: row.duration }));
+  }
+  function collect(meta, rows, results, subtitles, burn) {
+    if (rows.length !== results.length || rows.length !== subtitles.length || !rows.length)
+      throw Error('片段数量不符，已停止打包。');
+    const files = [];
+    const clips = rows.map((row, i) => {
+      const { number, from, to, video, subtitle, duration, painted, cue } = row;
+      const result = results[i];
+      if (
+        result.painted !== painted ||
+        result.frames !== to - from ||
+        result.duration !== duration ||
+        result.hasAudio !== meta.hasAudio ||
+        !result.blob?.size
+      )
+        throw Error('第 ' + number + ' 句的帧数、时长或音轨与预览不一致，已停止打包。');
+      files.push(
+        { name: video, blob: result.blob },
+        { name: subtitle, blob: new Blob([subtitles[i]], { type: 'text/plain;charset=utf-8' }) },
+      );
+      return {
+        line: number,
+        video,
+        subtitle,
+        firstFrame: from + 1,
+        lastFrame: to,
+        frames: to - from,
+        sourceStartUs: meta.times[from],
+        sourceEndUs: meta.times[to] ?? Math.round((meta.boundaries[to] * 1e6) / meta.scale),
+        durationMs: duration,
+        captionStartMs: cue.start,
+        captionEndMs: cue.end,
+        captionFrames: painted,
+        text: cue.text,
+      };
+    });
+    const manifest = {
+      version: 1,
+      width: meta.width,
+      height: meta.height,
+      hasAudio: meta.hasAudio,
+      lyricsBurned: burn,
+      clips,
+    };
+    files.push({
+      name: 'clips.json',
+      blob: new Blob([JSON.stringify(manifest, null, 2) + '\n'], { type: 'application/json' }),
+    });
+    return files;
+  }
+  async function exportZip({ meta, rows, burn, signal, progress, draw, timing }) {
+    signal.throwIfAborted();
+    const subtitles = prepare(rows);
+    const results = await CueCompose.renderCuts({
+      file: meta.file,
+      trims: rows,
+      signal,
+      progress,
+      layer(v) {
+        M.verifySource(v, meta);
+        return burn ? draw : (_, ms) => !!SoundLyrics.active(timing.track, ms);
+      },
+    });
+    signal.throwIfAborted();
+    const files = collect(meta, rows, results, subtitles, burn);
+    progress(null);
+    const blob = await CoverArchive.zip(files, { signal });
+    signal.throwIfAborted();
+    return blob;
+  }
+  root.MovieBatch = { plan, prepare, collect, exportZip };
+})(globalThis);

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="word-time.css" />
     <link rel="stylesheet" href="karaoke.css" />
     <link rel="stylesheet" href="movie-lyrics.css" />
+    <link rel="stylesheet" href="movie-batch.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -665,8 +666,73 @@
               <p id="mixStatus" role="status"></p>
               <div class="row">
                 <button id="mixPng">保存预览 PNG</button>
+                <button id="mixBatch">按句批量导出</button>
                 <button class="primary" id="mixSave">导出歌词 MP4</button>
               </div>
+            </div>
+          </div>
+        </dialog>
+        <dialog id="batchBox" aria-labelledby="batchTitle">
+          <div class="between batchHead">
+            <div>
+              <span class="num">SOUNDSTAGE　/　ZIP</span>
+              <h2 id="batchTitle">按句批量导出</h2>
+            </div>
+            <button id="batchClose">返回视频</button>
+          </div>
+          <div class="batchBody">
+            <div class="batchPreview">
+              <div class="between batchDetails">
+                <strong id="batchCurrent"></strong>
+                <span class="num" id="batchFrames"></span>
+              </div>
+              <div class="batchScreen">
+                <canvas id="batchArt" aria-label="单句视频画面"></canvas>
+                <span id="batchWaiting">正在定位画面…</span>
+              </div>
+              <div class="row batchScrub">
+                <input id="batchSeek" type="range" min="0" step="1" aria-label="逐帧预览当前句" />
+                <span class="num" id="batchClock"></span>
+              </div>
+              <div class="between batchSettings">
+                <label for="batchPad">每侧最多留白</label>
+                <select id="batchPad">
+                  <option value="0">不留白</option>
+                  <option value="2">2 帧</option>
+                  <option value="5">5 帧</option>
+                </select>
+              </div>
+              <label class="batchCheck"
+                ><input type="checkbox" id="batchBurn" checked />把歌词写入视频画面</label
+              >
+              <p id="batchHelp"></p>
+            </div>
+            <section class="batchChoose">
+              <div class="between batchActions">
+                <strong id="batchScope"></strong>
+                <div class="row">
+                  <button class="link" id="batchAll">全选</button>
+                  <button class="link" id="batchNone">清空</button>
+                </div>
+              </div>
+              <input
+                type="search"
+                id="batchSearch"
+                aria-label="搜索歌词或译文"
+                placeholder="搜索歌词或译文"
+              />
+              <div id="batchRows" role="group" aria-label="勾选要导出的歌词"></div>
+              <div id="batchMatch"></div>
+            </section>
+          </div>
+          <div class="batchFooter">
+            <progress id="batchProgress" value="0" max="1" hidden></progress>
+            <div class="between">
+              <div>
+                <strong id="batchTotal"></strong>
+                <p id="batchStatus" role="status"></p>
+              </div>
+              <button id="batchSave" class="primary">下载 ZIP</button>
             </div>
           </div>
         </dialog>
@@ -819,7 +885,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.16.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.17.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -841,6 +907,8 @@
     <script src="reader.js"></script>
     <script src="compose.js"></script>
     <script src="movie-lyrics.js"></script>
+    <script src="movie-batch.js"></script>
+    <script src="movie-batch-ui.js"></script>
     <script src="movie-ui.js"></script>
     <script src="karaoke-ui.js"></script>
     <script src="movie-project.js"></script>

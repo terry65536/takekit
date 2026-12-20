@@ -114,7 +114,8 @@
       '选区超出视频范围。',
     );
     const entries = pack.entries.map(precise);
-    const cues = [];
+    const cues = [],
+      ranges = [];
     const length = trim ? elapsed(meta, left, right) : duration;
     let skipped = 0,
       cut = 0,
@@ -130,6 +131,7 @@
         continue;
       }
       first ??= from;
+      ranges.push({ from, to, number: e.number });
       // Match the frames actually painted, including blank handles around a line.
       cues.push({
         start: elapsed(meta, left, from),
@@ -141,6 +143,7 @@
     }
     return {
       track: { entries, delta: offset },
+      ranges,
       cues,
       length,
       frames,
@@ -227,7 +230,21 @@
       return true;
     };
   }
+  function verifySource(v, meta) {
+    if (
+      v.width !== meta.width ||
+      v.height !== meta.height ||
+      v.ordered.length !== meta.times.length ||
+      v.scale !== meta.scale ||
+      v.ordered.some(
+        (x, i) =>
+          x.ts !== meta.times[i] || v.ticks[i] !== meta.boundaries[i + 1] - meta.boundaries[i],
+      )
+    )
+      throw Error('原片时间表已改变，请重新选择视频。');
+  }
   root.MovieLayer = {
+    verifySource,
     font,
     draw,
     precise,

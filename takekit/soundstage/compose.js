@@ -49,11 +49,18 @@
         Math.round((end / scale) * audio.scale),
         Math.round((audio.length * audio.scale) / 1000),
       );
+    // AAC has no composition offsets. Locate the start in the parsed timeline
+    // instead of walking from packet zero again for every lyric.
     let i = 0,
-      at = 0;
-    while (i < ticks.length && at + ticks[i] <= first) at += ticks[i++];
+      hi = ticks.length;
+    while (i < hi) {
+      const mid = (i + hi) >>> 1;
+      if (items[mid].pts + ticks[mid] <= first) i = mid + 1;
+      else hi = mid;
+    }
     if (i === ticks.length || first >= limit)
       throw Error('所选片段超出音轨范围，请重新选择起止帧。');
+    let at = items[i].pts;
     const begin = Math.max(0, i - 1);
     const preroll = first - at + (i > 0 ? ticks[begin] : 0);
     while (i < ticks.length && at < limit) at += ticks[i++];
@@ -72,7 +79,7 @@
   }
   // The UI and movie projects use half-open presentation-frame ranges.
   // Keep source ticks, rounding each output timestamp only after rebasing.
-  function segment(v, audio, trim) {
+  function segment(v, audio, trim, lastPart = true) {
     if (!trim)
       return {
         from: 0,
@@ -93,7 +100,9 @@
     )
       throw Error('选区超出视频范围。');
     const ticks = v.ticks.slice(from, to);
-    const start = v.ticks.slice(0, from).reduce((sum, x) => sum + x, 0);
+    const start = Number.isFinite(v.ordered[from].pts)
+      ? v.ordered[from].pts - v.ordered[0].pts
+      : v.ticks.slice(0, from).reduce((sum, x) => sum + x, 0);
     let total = 0;
     const stamps = ticks.map((n) => {
       const t = Math.round((total * 1e6) / v.scale);
@@ -105,7 +114,7 @@
     const last = v.ordered[to - 1].ts;
     // Include future reference pictures that precede the last selected B-frame
     // in decoding order, even if their presentation times are outside the cut.
-    const decodeCount = v.items.findLastIndex((x) => x.ts <= last) + 1;
+    const decodeCount = lastPart ? v.items.findLastIndex((x) => x.ts <= last) + 1 : null;
     return {
       from,
       to,
@@ -116,24 +125,53 @@
       audio: audioSlice(audio, start, start + total, v.scale, duration),
     };
   }
-  async function render({ file, layer, signal, progress, trim = null }) {
+  async function render({ trim = null, ...options }) {
+    return (await renderCuts({ ...options, trims: [trim] }))[0];
+  }
+  // A single decode pass for ordered, disjoint clips. Force a key frame at
+  // every boundary so each MP4 is independently decodable, even after a gap.
+  function split(v, audio, trims) {
+    if (!Array.isArray(trims) || !trims.length) throw Error('请先选择要导出的片段。');
+    let count = 0,
+      end = 0;
+    const parts = trims.map((trim, i) => {
+      const cut = segment(v, audio, trim, i === trims.length - 1);
+      if (cut.from < end) throw Error('视频片段须按时间排列，且不能重叠。');
+      end = cut.to;
+      count += cut.ticks.length;
+      return { cut, painted: 0, items: [] };
+    });
+    const decodeCount = parts.at(-1).cut.decodeCount;
+    // The last B-frame can depend on a later reference picture. Flushing this
+    // decode prefix can yield that picture but omit intervening, unneeded frames.
+    const decodedOrder =
+      decodeCount === v.items.length
+        ? v.ordered
+        : v.items.slice(0, decodeCount).sort((a, b) => a.ts - b.ts);
+    return { parts, count, decodeCount, decodedOrder };
+  }
+  async function renderCuts({ file, layer, signal, progress, trims }) {
     if (file.size > 256 * 1024 * 1024) throw Error('请选择不超过 256 MiB 的短片。');
     const { video: v, audio } = CueMP4.parse(await file.arrayBuffer());
     signal.throwIfAborted();
     const draw = layer(v);
-    const cut = segment(v, audio, trim);
-    const count = cut.ticks.length;
+    const { parts, count, decodeCount, decodedOrder } = split(v, audio, trims);
     const config = await settings(v);
     const canvas = document.createElement('canvas');
     canvas.width = v.width;
     canvas.height = v.height;
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-    const output = { items: [], config: null, timeScale: v.scale, ticks: cut.ticks };
+    // Decoder and encoder callbacks are asynchronous and advance separately.
+    let readPart = 0,
+      writePart = 0,
+      encoded = 0,
+      description = null;
+    const stamp = (cut, local) =>
+      parts.length === 1 ? cut.stamps[local] : v.ordered[cut.from + local].ts;
     let encoder,
       decoder,
       error = null,
-      decoded = 0,
-      painted = 0;
+      decoded = 0;
     const failed = (e) => {
       error ??= e;
     };
@@ -151,21 +189,27 @@
           try {
             const data = new Uint8Array(chunk.byteLength);
             chunk.copyTo(data);
-            if (cut.stamps[output.items.length] !== chunk.timestamp)
+            const part = parts[writePart];
+            if (!part || stamp(part.cut, part.items.length) !== chunk.timestamp)
               throw Error('编码结果出现丢帧或时间错位，已停止保存。');
-            output.items.push({ data, key: chunk.type === 'key', ts: chunk.timestamp });
+            const { items, cut } = part;
+            if (!items.length && chunk.type !== 'key')
+              throw Error('片段起点缺少关键帧，已停止保存。');
+            items.push({ data, key: chunk.type === 'key', ts: cut.stamps[items.length] });
             const descr = meta?.decoderConfig?.description;
             if (descr) {
               const next = new Uint8Array(descr).slice();
               if (
-                output.config &&
-                (next.length !== output.config.length ||
-                  next.some((b, i) => b !== output.config[i]))
+                description &&
+                (next.length !== description.length || next.some((b, i) => b !== description[i]))
               )
                 throw Error('编码参数发生变化，请换用固定分辨率的素材。');
-              output.config = next;
+              description = next;
             }
-            if (output.items.length % 5 === 0) progress(output.items.length, count);
+            encoded++;
+            if (encoded % 5 === 0 || items.length === cut.ticks.length)
+              progress(encoded, count, writePart + 1);
+            if (items.length === cut.ticks.length) writePart++;
           } catch (e) {
             failed(e);
           }
@@ -178,15 +222,18 @@
           try {
             if (error || signal.aborted) return;
             const i = decoded++,
-              source = v.ordered[i];
+              source = decodedOrder[i];
             if (!source || source.ts !== frame.timestamp)
               throw Error('解码时间戳不一致，已停止保存。');
-            if (i < cut.from || i >= cut.to) return;
+            while (readPart < parts.length && i >= parts[readPart].cut.to) readPart++;
+            const part = parts[readPart];
+            if (!part || i < part.cut.from) return;
+            const { cut } = part;
             const local = i - cut.from;
             ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
-            if (draw(ctx, source.ts / 1000)) painted++;
+            if (draw(ctx, source.ts / 1000)) part.painted++;
             const picture = new VideoFrame(canvas, {
-              timestamp: cut.stamps[local],
+              timestamp: stamp(cut, local),
               duration: Math.round((v.ticks[i] * 1e6) / v.scale),
             });
             try {
@@ -208,7 +255,7 @@
         (await VideoDecoder.isConfigSupported(preferred)).supported ? preferred : v.decoder,
       );
       for (const [i, sample] of v.items.entries()) {
-        if (i >= cut.decodeCount) break;
+        if (i >= decodeCount) break;
         check();
         decoder.decode(
           new EncodedVideoChunk({
@@ -232,26 +279,34 @@
       check();
       await encoder.flush();
       check();
-      if (!painted) throw Error('字幕未覆盖任何实际视频帧，请延长字幕时长。');
+      if (parts.some((p) => !p.painted)) throw Error('字幕未覆盖任何实际视频帧，请延长字幕时长。');
       if (
-        !output.items[0]?.key ||
-        !output.config ||
-        decoded !== cut.decodeCount ||
-        output.items.length !== count
+        !description ||
+        decoded !== decodeCount ||
+        encoded !== count ||
+        writePart !== parts.length
       )
         throw Error('帧数不符或缺少编码信息，未生成残缺文件。');
-      const blob = TakeMP4.assemble({
-        video: output,
-        audio: cut.audio,
-        width: v.width,
-        height: v.height,
-        duration: cut.duration,
+      return parts.map(({ items, cut, painted }) => {
+        const blob = TakeMP4.assemble({
+          video: { items, config: description, timeScale: v.scale, ticks: cut.ticks },
+          audio: cut.audio,
+          width: v.width,
+          height: v.height,
+          duration: cut.duration,
+        });
+        return {
+          blob,
+          frames: items.length,
+          painted,
+          hasAudio: !!cut.audio,
+          duration: cut.duration,
+        };
       });
-      return { blob, frames: count, painted, hasAudio: !!cut.audio, duration: cut.duration };
     } finally {
       for (const codec of [decoder, encoder]) if (codec && codec.state !== 'closed') codec.close();
       canvas.width = 1;
     }
   }
-  root.CueCompose = { burn, render, settings, segment };
+  root.CueCompose = { burn, render, settings, segment, split, renderCuts };
 })(globalThis);

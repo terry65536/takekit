@@ -22,7 +22,7 @@
     index = 0,
     revision = 0;
   const clock = (ms) => CueRuler.stamp(Math.round(ms)).replace(',', '.').replace(/^00:/, '');
-  const blocked = () => !!(pending || job);
+  const blocked = () => !!(pending || job || $('batchBox').open);
   function status(text, warn = false) {
     $('mixStatus').textContent = text;
     $('mixStatus').classList.toggle('songWarn', warn);
@@ -98,6 +98,7 @@
     $('mixSave').textContent = clip?.trim ? '导出片段 MP4' : '导出歌词 MP4';
     trimControls();
     $('mixSave').disabled = !ready || compare;
+    $('mixBatch').disabled = !ready || compare;
     $('trimSrt').disabled = !ready || compare;
     $('mixSaveProject').disabled =
       !valid || !timing || clip.video.seeking || clip.video.readyState < 2;
@@ -498,13 +499,7 @@
         trim: current.trim,
         signal: task.signal,
         layer(v) {
-          if (
-            v.width !== current.width ||
-            v.height !== current.height ||
-            v.ordered.length !== current.times.length ||
-            v.ordered.some((x, i) => x.ts !== current.times[i])
-          )
-            throw Error('原片时间表已改变，请重新选择视频。');
+          M.verifySource(v, current);
           return M.layer(pack, current, plan, s);
         },
         progress(n, total) {
@@ -553,6 +548,21 @@
     });
   };
   $('mixSave').onclick = exportMovie;
+  $('mixBatch').onclick = () => {
+    if (blocked() || compare || !timing?.frames) return;
+    pause();
+    MovieBatchUI.open({
+      meta: clip,
+      timing,
+      draw,
+      index,
+      sampleTime,
+      onClose: () => {
+        showFrame();
+        sync();
+      },
+    });
+  };
   $('mixClose').onclick = close;
   dlg.oncancel = (e) => {
     e.preventDefault();
