@@ -191,8 +191,16 @@
   }
   // Validate structure here. Soundstage checks every row against decoded
   // presentation timestamps and the rebuilt lyric timeline before committing.
-  function validateBatch(b, m) {
-    record(b, 'pad burn covers ratio theme focus cursor stamp rows');
+  function validateBatch(b, m, reframe) {
+    record(b, 'pad burn covers ratio theme focus cursor stamp rows' + (reframe ? ' output' : ''));
+    if (reframe) {
+      const o = b.output;
+      record(o, 'aspect mode position showCover');
+      check(['9:16', '1:1', '16:9'].includes(o.aspect) && ['fit', 'crop'].includes(o.mode));
+      check([0, 18, 50, 84].includes(o.position));
+      bool(o.showCover);
+      check(!o.showCover || b.covers);
+    }
     check([0, 2, 5].includes(b.pad));
     bool(b.burn);
     bool(b.covers);
@@ -205,7 +213,8 @@
       end = m.trim?.from ?? 0,
       found = false;
     for (const row of b.rows) {
-      record(row, 'number from to selected frame stamp copy');
+      record(row, 'number from to selected frame stamp copy' + (reframe ? ' pan' : ''));
+      if (reframe) int(row.pan, 0, 100);
       int(row.number, last + 1, m.last + 1);
       int(row.from, end, m.frames - 1);
       int(row.to, row.from + 1, m.trim?.to ?? m.frames);
@@ -223,7 +232,8 @@
       if (b.focus === row.number) {
         found = true;
         int(b.cursor, row.from, row.to - 1);
-        if (b.covers && row.frame !== null) check(b.cursor === row.frame && b.stamp === row.stamp);
+        if (b.covers && (!reframe || b.output.showCover) && row.frame !== null)
+          check(b.cursor === row.frame && b.stamp === row.stamp);
       }
       last = row.number;
       end = row.to;
@@ -238,7 +248,7 @@
     record(tool.asset, 'name type');
     fileName(tool.asset.name);
     check(/\.(mp4|m4v)$/i.test(tool.asset.name) && tool.asset.type === 'video/mp4');
-    record(tool.state, doc.version === 7 ? 'lyrics movie batch' : 'lyrics movie');
+    record(tool.state, doc.version >= 7 ? 'lyrics movie batch' : 'lyrics movie');
     const { lyrics, movie: m } = tool.state;
     record(lyrics, 'raw enabled delay mode color');
     check(lyrics.enabled === true && !!root.SoundLyrics);
@@ -263,7 +273,7 @@
     int(m.size, 65, 140);
     check(m.size % 5 === 0);
     int(m.frames, 1, 40000);
-    if (doc.version === 6 || (doc.version === 7 && m.trim !== null)) {
+    if (doc.version === 6 || (doc.version >= 7 && m.trim !== null)) {
       record(m.trim, 'from to');
       int(m.trim.from, 0, m.frames - 1);
       int(m.trim.to, m.trim.from + 1, m.frames);
@@ -273,11 +283,11 @@
     int(m.width, 16, 1920);
     int(m.height, 16, 1920);
     check(!(m.width % 2 || m.height % 2) && m.width * m.height <= 2073600);
-    if (doc.version === 7) validateBatch(tool.state.batch, m);
+    if (doc.version >= 7) validateBatch(tool.state.batch, m, doc.version === 8);
   }
   function validate(doc) {
     check(
-      [1, 2, 3, 4, 5, 6, 7].includes(doc?.version),
+      [1, 2, 3, 4, 5, 6, 7, 8].includes(doc?.version),
       '工程版本不受支持，请使用对应版本的 TakeKit。',
     );
     const modern = doc.version >= 3;
@@ -313,7 +323,9 @@
     const series = tools[2]?.series;
     const version = Object.hasOwn(tools[0]?.state ?? {}, 'movie')
       ? Object.hasOwn(tools[0].state, 'batch')
-        ? 7
+        ? Object.hasOwn(tools[0].state.batch ?? {}, 'output')
+          ? 8
+          : 7
         : Object.hasOwn(tools[0].state.movie ?? {}, 'trim')
           ? 6
           : 5
@@ -438,7 +450,7 @@
     } catch {
       throw Error(invalid);
     }
-    if (movieOnly && ![5, 6, 7].includes(doc?.version))
+    if (movieOnly && ![5, 6, 7, 8].includes(doc?.version))
       throw Error('此处仅打开歌词视频工程。其他工程请用工作台 studio.html 打开。');
     if (coverOnly && (doc?.tools?.[0] || doc?.tools?.[1]))
       throw Error('这是联动工程，请通过 studio.html 顶部的「打开工程」载入。');

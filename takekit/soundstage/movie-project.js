@@ -49,7 +49,13 @@
         ' 句 · ' +
         (batch.pad ? '留白 ' + batch.pad + ' 帧' : '不留白') +
         ' · ' +
-        (batch.covers ? CoverSeries.labels[batch.ratio] + ' 封面' : '不导出封面')
+        (batch.covers ? CoverSeries.labels[batch.ratio] + ' 封面' : '不导出封面') +
+        (batch.output
+          ? '\n短片画幅 ' +
+            batch.output.aspect +
+            ' · ' +
+            (batch.output.mode === 'fit' ? '全画面＋柔焦' : '裁切铺满')
+          : '')
       : '';
     $('movieLook').textContent =
       '第 ' +

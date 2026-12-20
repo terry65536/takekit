@@ -150,17 +150,24 @@
         : v.items.slice(0, decodeCount).sort((a, b) => a.ts - b.ts);
     return { parts, count, decodeCount, decodedOrder };
   }
-  async function renderCuts({ file, layer, signal, progress, trims }) {
+  async function renderCuts({ file, layer, signal, progress, trims, target }) {
     if (file.size > 256 * 1024 * 1024) throw Error('请选择不超过 256 MiB 的短片。');
     const { video: v, audio } = CueMP4.parse(await file.arrayBuffer());
     signal.throwIfAborted();
     const draw = layer(v);
     const { parts, count, decodeCount, decodedOrder } = split(v, audio, trims);
-    const config = await settings(v);
+    const { width, height } = target ?? v;
+    const config = await settings({ ...v, width, height });
     const canvas = document.createElement('canvas');
     canvas.width = v.width;
     canvas.height = v.height;
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+    const output = target ? document.createElement('canvas') : canvas;
+    if (target) {
+      output.width = width;
+      output.height = height;
+    }
+    const dest = target ? output.getContext('2d', { alpha: false, willReadFrequently: true }) : ctx;
     // Decoder and encoder callbacks are asynchronous and advance separately.
     let readPart = 0,
       writePart = 0,
@@ -231,8 +238,9 @@
             const { cut } = part;
             const local = i - cut.from;
             ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
-            if (draw(ctx, source.ts / 1000)) part.painted++;
-            const picture = new VideoFrame(canvas, {
+            if (target) target.paint(dest, ctx, readPart, source.ts / 1000);
+            if (draw(dest, source.ts / 1000)) part.painted++;
+            const picture = new VideoFrame(output, {
               timestamp: stamp(cut, local),
               duration: Math.round((v.ticks[i] * 1e6) / v.scale),
             });
@@ -291,8 +299,8 @@
         const blob = TakeMP4.assemble({
           video: { items, config: description, timeScale: v.scale, ticks: cut.ticks },
           audio: cut.audio,
-          width: v.width,
-          height: v.height,
+          width,
+          height,
           duration: cut.duration,
         });
         return {
@@ -306,6 +314,7 @@
     } finally {
       for (const codec of [decoder, encoder]) if (codec && codec.state !== 'closed') codec.close();
       canvas.width = 1;
+      if (target) output.width = 1;
     }
   }
   root.CueCompose = { burn, render, settings, segment, split, renderCuts };

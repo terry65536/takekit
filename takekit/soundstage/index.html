@@ -688,9 +688,17 @@
             <div class="batchPreview">
               <div class="between batchDetails">
                 <strong id="batchCurrent"></strong>
+                <button id="batchView" class="link" hidden>看封面</button>
                 <span class="num" id="batchFrames"></span>
               </div>
-              <div class="batchScreen">
+              <div class="batchScreen" id="batchScreen">
+                <div id="batchSource" hidden>
+                  <canvas
+                    id="batchGuide"
+                    aria-label="原片取景框，也可以用下方取景滑块调节"
+                  ></canvas>
+                  <small>点按或拖动原片取景</small>
+                </div>
                 <canvas id="batchArt" aria-label="单句视频画面"></canvas>
                 <span id="batchWaiting">正在定位画面…</span>
               </div>
@@ -699,12 +707,49 @@
                 <span class="num" id="batchClock"></span>
               </div>
               <div class="between batchSettings">
-                <label for="batchPad">每侧最多留白</label>
-                <select id="batchPad">
-                  <option value="0">不留白</option>
-                  <option value="2">2 帧</option>
-                  <option value="5">5 帧</option>
-                </select>
+                <label class="batchField" for="batchShape"
+                  >短片画幅
+                  <select id="batchShape">
+                    <option value="source">原片</option>
+                    <option value="9:16">竖屏 9:16</option>
+                    <option value="1:1">方形 1:1</option>
+                    <option value="16:9">横屏 16:9</option>
+                  </select>
+                </label>
+                <label class="batchField" for="batchPad"
+                  >每侧最多留白
+                  <select id="batchPad">
+                    <option value="0">不留白</option>
+                    <option value="2">2 帧</option>
+                    <option value="5">5 帧</option>
+                  </select>
+                </label>
+              </div>
+              <div id="batchFraming" hidden>
+                <div class="between">
+                  <label class="batchField" for="batchMode"
+                    >取景方式
+                    <select id="batchMode">
+                      <option value="fit">全画面＋柔焦</option>
+                      <option value="crop">裁切铺满</option>
+                    </select>
+                  </label>
+                  <label class="batchField" for="batchPosition"
+                    >歌词位置
+                    <select id="batchPosition">
+                      <option value="0">沿用原位</option>
+                      <option value="18">上方</option>
+                      <option value="50">居中</option>
+                      <option value="84">下方</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="batchCrop" hidden>
+                  <label for="batchPan" id="batchAxis">本句左右取景</label>
+                  <input id="batchPan" type="range" min="0" max="100" value="50" step="1" />
+                  <output for="batchPan" id="batchPanValue" class="num"></output>
+                  <button id="batchCenter" class="link">居中</button>
+                </div>
               </div>
               <div class="row batchFlags">
                 <label class="batchCheck"
@@ -715,6 +760,7 @@
                 >
               </div>
               <div id="batchDesign" hidden>
+                <label for="batchAspect">封面画幅</label>
                 <select id="batchAspect" aria-label="封面画幅"></select>
                 <select id="batchTheme" aria-label="封面配色"></select>
                 <button id="batchReset" class="link">恢复句中帧</button>
@@ -920,7 +966,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.19.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.20.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -945,6 +991,7 @@
     <script src="cover-layout.js"></script>
     <script src="cover-series.js"></script>
     <script src="movie-covers.js"></script>
+    <script src="movie-reframe.js"></script>
     <script src="movie-batch.js"></script>
     <script src="movie-batch-ui.js"></script>
     <script src="movie-ui.js"></script>

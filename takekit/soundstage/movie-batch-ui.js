@@ -7,6 +7,11 @@
     ctx = art.getContext('2d', { alpha: false }),
     burn = $('batchBurn'),
     covers = $('batchCover'),
+    shape = $('batchShape'),
+    mode = $('batchMode'),
+    position = $('batchPosition'),
+    pan = $('batchPan'),
+    view = $('batchView'),
     aspect = $('batchAspect'),
     theme = $('batchTheme'),
     pad = $('batchPad'),
@@ -16,6 +21,66 @@
     progress = $('batchProgress');
   const seconds = (ms) => (ms / 1000).toFixed(3) + ' 秒';
   let model, rows, selected, preview, video, job;
+  let layout, overlay, showCover;
+  const pans = new Map();
+  const guide = $('batchGuide'),
+    screenBox = $('batchScreen');
+  const guideCtx = guide.getContext('2d', { alpha: false });
+  function drawGuide() {
+    const { width: w, height: h } = model.meta;
+    const scale = Math.min(1, 720 / Math.max(w, h));
+    const W = Math.round(w * scale),
+      H = Math.round(h * scale);
+    if (guide.width !== W || guide.height !== H) {
+      guide.width = W;
+      guide.height = H;
+    }
+    const [sx, sy, sw, sh] = MovieReframe.geometry(model.meta, layout, +pan.value).crop;
+    const x = (sx * W) / w,
+      y = (sy * H) / h,
+      cw = (sw * W) / w,
+      ch = (sh * H) / h;
+    const c = guideCtx;
+    c.drawImage(video, 0, 0, W, H);
+    c.fillStyle = 'rgba(4,8,13,.62)';
+    c.beginPath();
+    c.rect(0, 0, W, H);
+    c.rect(x, y, cw, ch);
+    c.fill('evenodd');
+    const edge = Math.min(Math.max(1, Math.max(W, H) / 150), cw / 3, ch / 3);
+    c.lineWidth = edge;
+    c.strokeStyle = '#8de6ce';
+    c.strokeRect(x + edge / 2, y + edge / 2, cw - edge, ch - edge);
+  }
+  function guideMove(e) {
+    if (!layout?.axis || !model || job || showCover || mode.value !== 'crop') return;
+    const r = guide.getBoundingClientRect();
+    const xAxis = layout.axis === 'x';
+    const fraction = xAxis ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+    pan.value = MovieReframe.focus(model.meta, layout, fraction);
+    pan.oninput();
+  }
+  guide.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || job) return;
+    guide.setPointerCapture(e.pointerId);
+    guideMove(e);
+  };
+  guide.onpointermove = (e) => {
+    if (guide.hasPointerCapture(e.pointerId)) guideMove(e);
+  };
+  function output() {
+    return shape.value === 'source'
+      ? null
+      : { aspect: shape.value, mode: mode.value, position: +position.value, showCover };
+  }
+  function configure() {
+    const options = output();
+    layout = options ? MovieReframe.create(model.meta, options) : null;
+    overlay = layout ? model.resizedLayer(layout, options.position) : model.draw;
+    $('batchFraming').hidden = !layout;
+    $('batchCrop').hidden = !(layout?.axis && mode.value === 'crop');
+    $('batchAxis').textContent = layout?.axis === 'y' ? '本句上下取景' : '本句左右取景';
+  }
   const frames = new Map();
   const copy = new Map(),
     headline = $('batchHeadline'),
@@ -33,24 +98,33 @@
   function paint() {
     if (!model || video.seeking || video.readyState < 2) return;
     const i = seek.valueAsNumber;
-    if (covers.checked) {
+    const guided = !!layout?.axis && mode.value === 'crop' && !showCover;
+    screenBox.classList.toggle('hasGuide', guided);
+    screenBox.classList.toggle('wideResult', guided && layout.width >= layout.height);
+    $('batchSource').hidden = !guided;
+    if (guided) drawGuide();
+    if (showCover) {
       MovieCovers.draw(art, MovieCovers.design(preview, settings()), video);
     } else {
-      if (art.width !== model.meta.width || art.height !== model.meta.height) {
-        art.width = model.meta.width;
-        art.height = model.meta.height;
+      const { width, height } = layout ?? model.meta;
+      if (art.width !== width || art.height !== height) {
+        art.width = width;
+        art.height = height;
       }
-      ctx.drawImage(video, 0, 0, art.width, art.height);
-      if (burn.checked) model.draw(ctx, model.meta.times[i] / 1000);
+      if (layout) layout.paint(ctx, video, +pan.value);
+      else ctx.drawImage(video, 0, 0, art.width, art.height);
+      if (burn.checked) overlay(ctx, model.meta.times[i] / 1000);
     }
     label.hidden = true;
     art.hidden = false;
   }
   function locate() {
     if (!model) return;
-    $('batchFrames').textContent = covers.checked
+    $('batchFrames').textContent = showCover
       ? '封面 · 原片第 ' + (seek.valueAsNumber + 1) + ' 帧'
-      : '原片第 ' + (preview.from + 1) + '–' + preview.to + ' 帧';
+      : layout
+        ? layout.width + ' × ' + layout.height + ' · 第 ' + (seek.valueAsNumber + 1) + ' 帧'
+        : '原片第 ' + (preview.from + 1) + '–' + preview.to + ' 帧';
     $('batchClock').textContent =
       seconds(MovieLayer.elapsed(model.meta, preview.from, seek.valueAsNumber)) +
       ' / ' +
@@ -75,7 +149,9 @@
     $('batchCurrent').textContent = '第 ' + row.number + ' 句';
     seek.min = row.from;
     seek.max = row.to - 1;
-    seek.value = cursor ?? (covers.checked ? (frames.get(row.number) ?? row.center) : row.center);
+    seek.value = cursor ?? (showCover ? (frames.get(row.number) ?? row.center) : row.center);
+    pan.value = pans.get(row.number) ?? 50;
+    $('batchPanValue').textContent = pan.value + '%';
     updateCopy();
     locate();
   }
@@ -98,14 +174,21 @@
       (picked.length ? picked.length * (covers.checked ? 3 : 2) + 1 + projects : 0) +
       ' 个文件';
     save.disabled = !picked.length || !!job;
+    view.hidden = !(layout && covers.checked);
+    view.textContent = showCover ? '看短片' : '看封面';
+    art.setAttribute('aria-label', showCover ? '封面预览' : '单句视频画面');
     $('batchDesign').hidden = !covers.checked;
     $('batchCopy').hidden = !covers.checked;
-    $('batchHelp').textContent = covers.checked
+    $('batchHelp').textContent = showCover
       ? '拖动滑块为当前句选封面帧。默认取句中帧，长文案会缩短。'
-      : (burn.checked ? '沿用当前歌词样式。' : '保留原片画面，歌词单独放在 SRT 中。') +
-        (pad.value === '0'
-          ? '每句只保留显示歌词的帧。'
-          : '两句间的空白帧由相邻片段分配，不会重复。');
+      : layout
+        ? (mode.value === 'crop' && layout.axis
+            ? '取景按句保存，画幅应用到所有短片。'
+            : '画幅应用到所有短片，保留完整画面。') + (covers.checked ? '封面使用原片取图。' : '')
+        : (burn.checked ? '沿用当前歌词样式。' : '保留原片画面，歌词单独放在 SRT 中。') +
+          (pad.value === '0'
+            ? '每句只保留显示歌词的帧。'
+            : '两句间的空白帧由相邻片段分配，不会重复。');
     status(
       picked.length
         ? projects
@@ -185,6 +268,7 @@
     const cursor = seek.valueAsNumber;
     return {
       pad: +pad.value,
+      ...(layout && { output: output() }),
       burn: burn.checked,
       covers: covers.checked,
       ratio: +aspect.value,
@@ -199,6 +283,7 @@
           from,
           to,
           selected: selected.has(number),
+          ...(layout && { pan: pans.get(number) ?? 50 }),
           frame,
           stamp: frame === null ? null : times[frame],
           copy: copy.has(number) ? { ...copy.get(number) } : null,
@@ -213,6 +298,12 @@
     pad.value = String(saved?.pad ?? 0);
     burn.checked = saved?.burn ?? true;
     covers.checked = saved?.covers ?? false;
+    shape.value = saved?.output?.aspect ?? 'source';
+    mode.value = saved?.output?.mode ?? 'fit';
+    position.value = String(saved?.output?.position ?? 0);
+    showCover = saved?.output?.showCover ?? covers.checked;
+    pans.clear();
+    configure();
     copy.clear();
     frames.clear();
     theme.value = String(saved?.theme ?? -1);
@@ -226,6 +317,7 @@
     selected = new Set();
     if (saved) {
       for (const r of saved.rows) {
+        if (r.pan !== undefined) pans.set(r.number, r.pan);
         if (r.selected) selected.add(r.number);
         if (r.frame !== null) frames.set(r.number, r.frame);
         if (r.copy) copy.set(r.number, { ...r.copy });
@@ -297,7 +389,12 @@
     frames.clear();
     search.value = '';
     art.width = art.height = 1;
+    guide.width = guide.height = 1;
+    screenBox.classList.remove('hasGuide', 'wideResult');
+    $('batchSource').hidden = true;
     model = preview = rows = selected = video = null;
+    layout = overlay = null;
+    pans.clear();
     box.close();
     onClose();
   }
@@ -321,7 +418,8 @@
     try {
       const blob = await MovieBatch.exportZip({
         ...model,
-        rows: picked,
+        rows: layout ? picked.map((r) => ({ ...r, pan: pans.get(r.number) ?? 50 })) : picked,
+        output: output(),
         burn: burn.checked,
         covers: settings(),
         signal: job.signal,
@@ -369,26 +467,57 @@
     summary();
   };
   seek.oninput = () => {
-    if (covers.checked) frames.set(preview.number, seek.valueAsNumber);
+    if (showCover) frames.set(preview.number, seek.valueAsNumber);
     locate();
   };
   covers.onchange = () => {
+    showCover = covers.checked;
     focusRow(preview);
     summary();
   };
-  aspect.onchange = theme.onchange = paint;
+  function switchView(cover) {
+    if (showCover !== cover) {
+      showCover = cover;
+      if (cover) seek.value = frames.get(preview.number) ?? preview.center;
+      locate();
+      summary();
+    } else paint();
+  }
+  view.onclick = () => switchView(!showCover);
+  shape.onchange =
+    mode.onchange =
+    position.onchange =
+      () => {
+        configure();
+        showCover = !layout && covers.checked;
+        if (showCover) seek.value = frames.get(preview.number) ?? preview.center;
+        locate();
+        summary();
+      };
+  pan.oninput = () => {
+    pans.set(preview.number, +pan.value);
+    $('batchPanValue').textContent = pan.value + '%';
+    switchView(false);
+  };
+  $('batchCenter').onclick = () => {
+    pan.value = 50;
+    pan.oninput();
+  };
+  aspect.onchange = theme.onchange = () => switchView(true);
   headline.oninput = sub.oninput = () => {
     copy.set(preview.number, { title: headline.value, sub: sub.value });
-    paint();
+    switchView(true);
   };
   $('batchOriginal').onclick = () => {
     copy.delete(preview.number);
     updateCopy();
-    paint();
+    switchView(true);
   };
   $('batchReset').onclick = () => {
     frames.delete(preview.number);
+    showCover = true;
     focusRow(preview);
+    summary();
   };
   search.oninput = showList;
   root.MovieBatchUI = {

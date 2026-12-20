@@ -1,4 +1,4 @@
-# TakeKit 1.19 · UP 主的三件套
+# TakeKit 1.20 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 横屏转竖屏，每句自己选取景位置
+
+在桌面 Chrome 打开 [工作台](studio.html)，点「打开工程」，选择 [《夜航》逐句取景工程](examples/Night-Ferry-reframe.takekit)。也可把文件拖到 [独立声景](soundstage/index.html)。
+
+1. 点第一句，取景框在画面左边，保留「夜航」片名。点第二句，取景框移到右边，月亮落在竖屏中央。点按或拖动原片可以换位置。
+2. 把「裁切铺满」改成「全画面＋柔焦」看看区别。也可以选方形、横屏或保留原片尺寸。短片和封面分别选画幅，歌词按成片尺寸重新排版。
+3. 下载 ZIP 得到两条独立 MP4 和对应字幕、封面等文件。想继续编辑，请先在批量窗口「保存批量工程」。
+
+![左侧带取景框的原片和右侧竖屏预览](previews/reframe-crop.png)
+
+[实际竖屏成品](examples/Night-Ferry-vertical.zip) · [全画面预览](previews/reframe-fit.png) · [方形预览](previews/reframe-square.png) · [窄屏界面](previews/reframe-mobile.png) · [取景与尺寸说明](soundstage/README.md)
 
 ## 剪到一半，保存批量工程
 
@@ -271,7 +283,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -295,6 +307,7 @@ python tests/movie_trim.py
 python tests/movie_batch.py
 python tests/movie_covers.py
 python tests/batch_project.py
+python tests/reframe.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

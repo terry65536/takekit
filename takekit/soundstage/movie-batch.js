@@ -52,7 +52,10 @@
         saved.from !== row.from ||
         saved.to !== row.to ||
         (saved.frame !== null && meta.times[saved.frame] !== saved.stamp) ||
-        (row.number === batch.focus && batch.covers && batch.cursor !== (saved.frame ?? row.center))
+        (row.number === batch.focus &&
+          batch.covers &&
+          (batch.output?.showCover ?? true) &&
+          batch.cursor !== (saved.frame ?? row.center))
       )
         mismatch();
     }
@@ -62,7 +65,7 @@
     if (!rows.length) throw Error('请至少选择一句歌词。');
     return rows.map((row) => M.subtitle({ cues: [row.cue], length: row.duration }));
   }
-  function collect(meta, rows, results, subtitles, burn, covers) {
+  function collect(meta, rows, results, subtitles, burn, covers, output) {
     if (covers && covers.info.length !== rows.length) throw Error('封面和片段数量不一致。');
     if (rows.length !== results.length || rows.length !== subtitles.length || !rows.length)
       throw Error('片段数量不符，已停止打包。');
@@ -96,6 +99,7 @@
         captionEndMs: cue.end,
         captionFrames: painted,
         text: cue.text,
+        ...(output?.mode === 'crop' && { pan: row.pan ?? 50 }),
         ...(covers && { cover: covers.info[i] }),
       };
     });
@@ -104,6 +108,14 @@
       version: 1,
       width: meta.width,
       height: meta.height,
+      ...(output && {
+        ...MovieReframe.dimensions(meta, output.aspect),
+        sourceWidth: meta.width,
+        sourceHeight: meta.height,
+        aspect: output.aspect,
+        mode: output.mode,
+        lyricPosition: output.position,
+      }),
       hasAudio: meta.hasAudio,
       lyricsBurned: burn,
       clips,
@@ -114,20 +126,44 @@
     });
     return files;
   }
-  async function exportZip({ meta, rows, burn, signal, progress, draw, timing, covers }) {
+  async function exportZip({
+    meta,
+    rows,
+    burn,
+    signal,
+    progress,
+    draw,
+    timing,
+    covers,
+    output,
+    resizedLayer,
+  }) {
     signal.throwIfAborted();
     const subtitles = prepare(rows);
     const job = covers && MovieCovers.prepare(meta, rows, covers);
+    const layout = output && MovieReframe.create(meta, output);
     const results = await CueCompose.renderCuts({
       file: meta.file,
+      target: layout && {
+        width: layout.width,
+        height: layout.height,
+        paint(dest, src, part, ms) {
+          job?.capture(src, ms);
+          layout.paint(dest, src.canvas, rows[part].pan);
+        },
+      },
       trims: rows,
       signal,
       progress,
       layer(v) {
         M.verifySource(v, meta);
-        const paint = burn ? draw : (_, ms) => !!SoundLyrics.active(timing.track, ms);
+        const paint = burn
+          ? layout
+            ? resizedLayer(layout, output.position)
+            : draw
+          : (_, ms) => !!SoundLyrics.active(timing.track, ms);
         return (ctx, ms) => {
-          job?.capture(ctx, ms);
+          if (!layout) job?.capture(ctx, ms);
           return paint(ctx, ms);
         };
       },
@@ -135,7 +171,7 @@
     signal.throwIfAborted();
     const images = await job?.finish(signal, progress);
     signal.throwIfAborted();
-    const files = collect(meta, rows, results, subtitles, burn, images);
+    const files = collect(meta, rows, results, subtitles, burn, images, output);
     progress(null);
     const blob = await CoverArchive.zip(files, { signal });
     signal.throwIfAborted();

@@ -569,6 +569,8 @@
         meta: clip,
         timing,
         draw,
+        resizedLayer: (target, position) =>
+          M.layer(pack, target, timing, { ...style(), position: position || style().position }),
         index,
         sampleTime,
         onClose: () => {

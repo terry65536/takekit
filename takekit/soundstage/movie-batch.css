@@ -72,11 +72,51 @@
 }
 .batchScreen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   background: #090b0d;
   border-radius: 10px;
   overflow: hidden;
   height: clamp(205px, 32dvh, 333px);
+}
+.batchScreen.hasGuide {
+  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 12px;
+  background: #080a0c;
+}
+.batchScreen.hasGuide.wideResult {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.55fr);
+}
+#batchSource:not([hidden]) {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+#batchGuide {
+  display: block;
+  max-width: 100%;
+  max-height: clamp(130px, 22dvh, 242px);
+  touch-action: none;
+  cursor: crosshair;
+}
+#batchSource small {
+  font-size: 12px;
+  color: #bec9ca;
+  text-align: center;
+}
+@media (max-width: 489px) {
+  .batchScreen.hasGuide {
+    gap: 7px;
+    padding: 0 6px;
+  }
+  #batchSource small {
+    font-size: 11px;
+  }
+  #batchGuide {
+    max-height: clamp(90px, 17dvh, 200px);
+  }
 }
 #batchArt {
   width: 100%;
@@ -108,9 +148,58 @@
   font-size: 14px;
   color: #e1e5e7;
 }
-#batchPad {
+.batchField {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.batchField select {
+  margin: 0;
+  font-size: 14px;
   width: 116px;
-  padding: 7px 10px;
+  padding: 7px 6px;
+}
+#batchMode {
+  width: 136px;
+}
+#batchFraming {
+  margin-top: 10px;
+}
+#batchCrop:not([hidden]) {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 10px;
+}
+#batchPan {
+  flex: 1;
+  min-width: 75px;
+  margin: 0;
+}
+#batchPanValue {
+  min-width: 36px;
+  text-align: right;
+}
+#batchView,
+#batchCenter {
+  font-size: 13px;
+  padding: 3px 0;
+  color: var(--accent);
+}
+#batchView[hidden],
+#batchCrop[hidden] {
+  display: none;
+}
+@media (max-width: 970px) and (min-width: 801px), (max-width: 489px) {
+  .batchField {
+    width: 100%;
+  }
+  #batchMode,
+  .batchField select {
+    width: 139px;
+  }
 }
 .batchCheck {
   display: flex;
