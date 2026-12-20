@@ -1,0 +1,25 @@
+#reviewCard .handoffLinks{border-top:1px solid #51485b;padding-top:10px;display:flex;flex-wrap:wrap;gap:7px}
+#reviewCard .handoffLinks button{flex:auto;font-size:13px;padding:6px 9px}
+#reviewCard .handoffLinks [hidden],#handoffBox [hidden]{display:none}
+#reviewBuild{background:#43314f;border-color:#705785;color:#efc6ff}
+#receiptOpen{background:#193632;border-color:#4e8879;color:#91eacc}
+#reviewCard #receiptUndo,#reviewCard #receiptAgain{color:#eccdff;padding:0;min-height:24px}
+#handoffBox{width:min(590px,95vw);max-width:95vw;max-height:93dvh;border:1px solid #494657;border-radius:16px;color:#f8f6f5;background:#171b20;padding:clamp(13px,3vw,22px);box-sizing:border-box}
+#handoffBox::backdrop{background:#05090dd9}
+#handoffBox h2{font-size:21px;margin:0}
+#handoffBox header,#handoffBox footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#handoffBox header small{color:#dcb4fe;font-size:12px;letter-spacing:.09em}
+#handoffBox button{padding:8px 13px;font-size:14px;min-height:34px}
+#handoffInfo{font-size:14px;line-height:1.6;margin:14px 0;color:#98efd6}
+#handoffRows{display:grid;gap:8px;max-height:48dvh;overflow:auto;grid-template-columns:minmax(0,1fr)}
+.handoffRow{padding:13px;border:1px solid #38424b;background:#21272e;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.handoffRow label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.handoffRow input{accent-color:#94efcf;width:16px;height:16px;margin:0}
+.handoffRow span{color:#dabafa;font-size:13px}
+.handoffRow[data-status=pass] span{color:#9bedce}
+.handoffRow[data-status=revise] span,.handoffRow[data-status=stale] span{color:#ffc792}
+.handoffRow p{flex-basis:100%;order:3;color:#e0e6ec;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:0}
+#handoffBox .handoffRow button{font-size:13px;padding:3px 10px;min-height:30px}
+#handoffHint{color:#bfced5;font-size:13px;line-height:1.65;margin:13px 0}
+#handoffConfirm{margin-left:auto;color:#152d24;background:#92e8ce;font-weight:600}
+#handoffConfirm:disabled{opacity:.5}

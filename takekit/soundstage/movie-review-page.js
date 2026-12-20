@@ -1,0 +1,321 @@
+(function (root) {
+  'use strict';
+  const template = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:">
+<title>TakeKit · 取景复核</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f3f3;--hint:#a2b2bd;--mint:#94edce;--violet:#e2b9fc;--line:#343c44}
+*{box-sizing:border-box}
+body{margin:0;background:#0e1317;color:var(--ink);font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,94%);margin:24px auto 36px}
+header,nav,.bar,.transport,.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.bar,.status{justify-content:space-between}
+header{padding:0 0 18px;border-bottom:1px solid var(--line)}
+small{font-size:12px;color:var(--mint);font-weight:700;letter-spacing:.15em}
+h1{margin:2px 0;font-size:clamp(25px,3vw,32px)}
+button,.open{font:inherit;cursor:pointer;border-radius:9px;padding:9px 13px;border:1px solid #414b57;background:#212931;color:var(--ink);font-weight:600}
+button:enabled:hover,.open:hover{border-color:#b6ecdd}
+button:disabled{opacity:.47;cursor:default}
+button:focus-visible,.open:focus-within,input:focus-visible{outline:3px solid #fcd06f;outline-offset:3px}
+#resume{position:absolute;height:1px;width:1px;opacity:0}
+#download,#pass[aria-pressed=true]{background:var(--mint);border-color:transparent;color:#152e2c}
+#revise[aria-pressed=true]{color:var(--violet);background:#302739;border-color:#68557e}
+#download{color:#102b24}
+.status{font-size:14px;color:var(--hint);padding:15px 0}
+#error{color:#ffbb8b;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:22px;align-items:start}
+.screen{background:#070b0e;display:grid;place-items:center;border-radius:15px;overflow:hidden;position:relative}
+video{width:100%;display:block;height:clamp(330px,56vh,548px);object-fit:contain}
+#empty{position:absolute;background:#14131aeb;border-radius:12px;padding:20px;color:#f7cb99;text-align:center}
+.transport{margin-top:14px}
+#play{color:var(--mint);min-width:96px}
+.seek{position:relative;flex:1;min-width:80px;height:26px;display:grid;align-items:center}
+#band{position:absolute;inset:0 auto 0 0;background:#d397fa38;border-inline:1px dashed #dfb5ee;pointer-events:none}
+#seek{accent-color:#87ddc1;margin:0;width:100%;z-index:1}
+#clock{font-size:13px}
+aside{padding:18px;border:1px solid var(--line);border-radius:16px;background:#161e25}
+h2{font-size:19px;margin:0}
+#total{color:var(--mint)}
+#meter{background:#303e46;border-radius:10px;height:5px;margin:14px 0 18px;overflow:hidden}
+#fill{display:block;height:100%;background:var(--mint)}
+#rows{display:grid;position:relative;grid-template-columns:minmax(0,1fr);gap:8px;max-height:275px;overflow:auto}
+#rows button{width:100%;text-align:left;display:flex;align-items:center;gap:12px;justify-content:space-between;min-width:0}
+#rows button[aria-current=true]{border-color:#b892de;background:#30273a}
+#rows button span{font-size:13px;color:var(--violet);white-space:nowrap}
+#rows button[data-status=pass] span{color:var(--mint)}
+#detail{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+#name{color:var(--violet);font-size:14px;overflow-wrap:anywhere}
+#times{font-size:clamp(22px,2.5vw,28px);font-weight:650;line-height:1.45;margin:7px 0}
+#original{color:#b5c0cb;font-size:14px}
+#detail nav{margin:18px 0 0}
+#detail button{flex:auto}
+p{color:var(--hint);font-size:14px;line-height:1.7;margin:16px 0 0}
+footer{padding-top:3px;margin-top:22px;border-top:1px solid var(--line)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);gap:15px}video{height:clamp(220px,39vh,400px)}main{margin-top:12px}aside{padding:13px}button,.open{font-size:14px;padding:8px 10px}nav{gap:7px}#play{min-width:80px}#clock{font-size:12px}.transport{gap:7px}#rows{max-height:165px}}
+@media(max-width:370px){#clock{flex-basis:100%}}
+#revise[aria-pressed=true]{color:#ffc88b;background:#493425;border-color:#b5815d}
+#rows button[data-status=revise] span{color:#ffc88b}
+#detail .bar{margin:17px 0 6px;color:#c1cfda;font-size:13px}
+textarea{background:#0e1419;color:#eef8ff;width:100%;font:inherit;resize:vertical;border-radius:8px;padding:10px;border:1px solid var(--line)}
+#rows{max-height:158px}
+button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><small>TAKEKIT　/　1.25</small><h1>取景复核</h1></div>
+<nav>
+<label class="open">继续上次复核<input id="resume" type="file" accept=".json,application/json"></label>
+<button id="download">下载回执</button>
+</nav>
+</header>
+<div class="status"><span id="source"></span><span id="error" role="status"></span></div>
+<div class="grid">
+<section>
+<div class="screen"><video id="video" playsinline muted preload="auto"></video><div id="empty" hidden></div></div>
+<div class="transport">
+<button id="play">▶ 试看</button>
+<div class="seek"><span id="band"></span><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="短片播放时间"></div>
+<span id="clock"></span>
+</div>
+<p>紫色标出需要检查的区间。「试看」会静音播放一次，前后各多看约 0.4 秒。拖动滑块可查看短片中的其他位置。</p>
+</section>
+<aside>
+<div class="bar"><h2>估算区间</h2><span id="total" role="status"></span></div>
+<div id="meter"><i id="fill"></i></div>
+<div id="rows" role="group" aria-label="选择估算区间"></div>
+<div id="detail">
+<div id="name"></div>
+<div id="times"></div>
+<div id="original"></div>
+<nav>
+<button id="pass" aria-pressed="false">通过</button>
+<button id="revise" aria-pressed="false">需调整</button>
+<button id="next">下一处待核</button>
+</nav>
+<div class="bar"><label for="note">给剪辑师的说明（可选）</label><span id="count"></span></div>
+<textarea id="note" rows="3" maxlength="160" placeholder="例如：气球出云时，镜头稍微往右移。"></textarea>
+</div></aside></div>
+<footer>
+<p>本页仅在本机播放随附短片。点击「下载回执」保存判断与说明，稍后可用「继续上次复核」载入。未下载的修改会在关闭后丢失。</p>
+<p>回执为 JSON 文件，包含帧号、时间、取景校验值、复核状态和说明。文件不含视频。请确认文字内容后再自行交给剪辑师。</p>
+</footer></main>
+<!--
+MIT License
+
+Copyright (c) 2026 TakeKit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+`;
+// This script runs in the exported page, including when opened via file://.
+  function run() {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const video=$('video'), seek=$('seek'), list=$('rows');
+    const doc=JSON.parse($('payload').textContent);
+    const items=doc.items.map(e=>({...e,verdict:'open',note:''}));
+    const labels={open:'待核',pass:'通过',revise:'需调整'};
+    let index=0, ready=false, timer, end=null, dirty=false, revision=0, turn=0;
+    const current=()=>items[index];
+    const message=text=>{ $('error').textContent=text; };
+    function stop() {
+      clearTimeout(timer);
+      video.pause(); end=null;
+      $('play').textContent='▶ 试看';
+    }
+    function row(i) {
+      const r=items[i], b=list.children[i];
+      b.dataset.status=r.verdict;
+      b.lastChild.textContent=labels[r.verdict];
+    }
+    function summary() {
+      const done=items.filter(e=>e.verdict!=='open').length;
+      $('total').textContent=done+' / '+items.length+' 已处理';
+      $('fill').style.width=(100*done/items.length)+'%';
+      $('next').disabled=done===items.length;
+      for(const v of ['pass','revise']){
+        $(v).setAttribute('aria-pressed',String(current().verdict===v));
+        $(v).disabled=!ready;
+      }
+      $('download').textContent=dirty?'下载回执 *':'下载回执';
+      $('count').textContent=current().note.length+' / 160';
+    }
+    function tick() {
+      if(!ready) return;
+      seek.value=video.currentTime;
+      $('clock').textContent=video.currentTime.toFixed(3)+' / '+video.duration.toFixed(3)+' s';
+      if(end!==null && video.currentTime>=end) stop();
+    }
+    function jump(i) {
+      stop();
+      const token=++turn;
+      list.children[index].removeAttribute('aria-current');
+      index=i;
+      const b=list.children[i], r=current();
+      b.setAttribute('aria-current','true');
+      if(b.offsetTop<list.scrollTop||b.offsetTop+b.offsetHeight>list.scrollTop+list.clientHeight)
+        list.scrollTop=b.offsetTop;
+      $('name').textContent='第 '+r.line+' 句 · 短片时间';
+      $('times').textContent=(r.start/1e6).toFixed(3)+' – '+(r.end/1e6).toFixed(3)+' 秒';
+      $('original').textContent='原片第 '+r.first+'–'+r.last+' 帧';
+      $('note').value=r.note;
+      ready=false;
+      $('play').disabled=seek.disabled=true;
+      $('empty').textContent='正在读取短片…';
+      $('empty').hidden=false;
+      $('band').hidden=true;
+      summary();
+      video.onloadedmetadata=()=>{
+        if(token!==turn) return;
+        if(!Number.isFinite(video.duration) || video.duration+.002<r.end/1e6) {
+          $('empty').textContent='时长不符，请重新生成复核页。';
+          return;
+        }
+        ready=true;summary();
+        $('play').disabled=seek.disabled=false;
+        seek.max=video.duration;
+        $('band').hidden=false;
+        $('empty').hidden=true;
+        $('band').style.left=(r.start/1e4/video.duration)+'%';
+        $('band').style.width=((r.end-r.start)/1e4/video.duration)+'%';
+        video.currentTime=(r.start+r.end)/2e6;
+        tick();
+      };
+      video.onerror=()=>{
+        if(token!==turn) return;
+        stop();ready=false;summary();
+        $('play').disabled=seek.disabled=true;
+        $('empty').hidden=false;
+        $('empty').textContent='无法播放此短片，请使用新版桌面 Chrome。';
+      };
+      video.src='data:video/mp4;base64,'+$('clip-'+r.line).textContent;
+    }
+    video.ontimeupdate=video.onseeked=tick;
+    video.onended=stop;
+    video.onplaying=()=>{
+      clearTimeout(timer);
+      if(end!==null) timer=setTimeout(()=>{
+        if(end!==null&&video.currentTime>=end-.04) stop();
+      }, Math.max(0,(end-video.currentTime)*1000));
+    };
+    seek.oninput=()=>{stop();video.currentTime=+seek.value;tick();};
+    $('play').onclick=async()=>{
+      if(end!==null) return stop();
+      const token=turn, r=current();
+      video.currentTime=Math.max(0,r.start/1e6-.4);
+      end=Math.min(video.duration,r.end/1e6+.4);
+      $('play').textContent='Ⅱ 暂停';
+      try {await video.play();}
+      catch {if(token===turn){stop();message('播放中断，请拖动滑块检查。');}}
+    };
+    $('next').onclick=()=>{
+      let i=items.findIndex((r,k)=>k>index&&r.verdict==='open');
+      if(i<0) i=items.findIndex(r=>r.verdict==='open');
+      if(i>=0) jump(i);
+    };
+    function edit() {
+      dirty=true;revision++;message('');summary();
+    }
+    for(const v of ['pass','revise']) $(v).onclick=()=>{
+      if(!ready) return;
+      stop();
+      current().verdict=current().verdict===v?'open':v;
+      row(index);edit();
+    };
+    $('note').oninput=e=>{
+      current().note=e.target.value.slice(0,160).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+      edit();
+    };
+    $('download').onclick=()=>{
+      stop();
+      const data=JSON.stringify({format:doc.format,aspect:doc.aspect,items});
+      const href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+      const a=document.createElement('a');a.href=href;a.download='TakeKit-feedback.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(href),1600);
+      dirty=false;summary();message('已请求下载回执，请确认已保存。');
+    };
+    $('resume').onchange=async event=>{
+      const input=event.target,file=input.files[0],start=revision;
+      input.value='';
+      if(!file) return;
+      try {
+        if(file.size>32*1024*1024) throw Error();
+        const other=JSON.parse(await file.text());
+        if(start!==revision) return;
+        if(other.format!==doc.format || other.aspect!==doc.aspect || !Array.isArray(other.items) ||
+          other.items.length!==items.length || other.items.some((r,i)=>
+            !Object.keys(doc.items[i]).every(k=>r[k]===doc.items[i][k]) ||
+            !['pass','revise','open'].includes(r.verdict) || typeof r.note!=='string' ||
+            r.note.length>160 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(r.note))) throw Error();
+        if(dirty&&!confirm('用回执替换本页还未下载的核对结果？')) return;
+        other.items.forEach((r,i)=>{
+          items[i].note=r.note;items[i].verdict=r.verdict;row(i);
+        });
+        dirty=false;revision++;
+        jump(Math.max(0,items.findIndex(e=>e.verdict==='open')));
+        message('已恢复回执进度。');
+      } catch {message('回执与本页不匹配，原记录已保留。');}
+    };
+    items.forEach((e,i)=>{
+      const btn=document.createElement('button');
+      btn.append('第 '+e.line+' 句 · '+e.first+'–'+e.last+' 帧',document.createElement('span'));
+      btn.onclick=()=>jump(i);
+      list.append(btn);row(i);
+    });
+    $('source').textContent=doc.aspect+'　/　'+new Set(items.map(i=>i.line)).size+' 条短片 · '+items.length+' 处估算区间';
+    jump(0);
+  }
+
+  function encode(blob,signal) {
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      const abort=()=>reader.abort();
+      reader.onload=()=>resolve(reader.result.split(',')[1]);
+      reader.onerror=()=>reject(reader.error);
+      reader.onabort=()=>reject(Error('已取消生成。'));
+      reader.onloadend=()=>signal.removeEventListener('abort',abort);
+      signal.addEventListener('abort',abort,{once:true});
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function build(state, items, rows, files, signal) {
+    const videos=new Map(files.filter(f=>f.name.endsWith('.mp4')).map(f=>[f.name,f.blob]));
+    if (Array.from(videos.values()).reduce((n,b)=>n+b.size,0)>64*1024*1024)
+      throw Error('短片合计超过 64 MiB，建议分批勾选后生成。');
+    const data={format:MovieHandoff.format,aspect:state.aspect,
+      items:await MovieHandoff.describe(state,items,signal)};
+    const parts=[template,'<script id="payload" type="application/json">',
+      JSON.stringify(data).replace(/</g,'\\u003c'),'</script>'];
+    for (const row of rows) {
+      signal.throwIfAborted();
+      parts.push('<script id="clip-'+row.number+'" type="application/octet-stream">',
+        await encode(videos.get(row.video),signal),'</script>');
+    }
+    signal.throwIfAborted();
+    parts.push('<script>(',run.toString(),')();</script></body></html>');
+    return new Blob(parts,{type:'text/html;charset=utf-8'});
+  }
+  root.MovieReviewPage={build};
+})(globalThis);

@@ -35,7 +35,7 @@
     }),
     pans,
     status,
-    changed: () => review.reload(),
+    changed: () => { review.reload(); handoff.sync(); },
     go(i) {
       const changed = i !== seek.valueAsNumber;
       seek.value = i;
@@ -59,6 +59,15 @@
     },
     mark: path => motion.apply(path),
     preview: span => playLine(null, span),
+  });
+  const handoff = MovieHandoffUI.create({
+    current: () => ({meta:model.meta, rows, selected, paths:motion.paths,
+      aspect:shape.value, burn:burn.checked}),
+    pause, motion, status, download,
+    focus(row, frame) {
+      focusRow(row, frame);
+      $('batchScreen').scrollIntoView({ block:'nearest' });
+    },
   });
   const guide = $('batchGuide'),
     screenBox = $('batchScreen');
@@ -411,6 +420,7 @@
     summary();
   }
   function snapshot() {
+    if ($('handoffBox').open) throw Error('请先关闭复核窗口。');
     if ($('followBox').open) throw Error('请先完成目标跟随或返回。');
     if (!box.open || !model || job) throw Error('请先结束当前导出。');
     pause();
@@ -540,6 +550,7 @@
       return;
     }
     pause();
+    handoff.reset();
     review.reset();
     motion.reset();
     video.onended = null;
@@ -573,9 +584,11 @@
       save.disabled = !selected.size;
     }
   }
-  async function download() {
+  async function download(page) {
     if (job || !selected.size) return;
-    const picked = rows.filter((r) => selected.has(r.number));
+    pause();
+    const picked = page?.rows ?? rows.filter((r) => selected.has(r.number));
+    const state = { meta:model.meta, aspect:shape.value, paths:motion.paths };
     job = new AbortController();
     lock(true);
     progress.value = 0;
@@ -589,11 +602,13 @@
         })) : picked,
         output: output(),
         burn: burn.checked,
-        covers: settings(),
+        covers: page ? null : settings(),
+        reviewPage: page && ((files,signal) =>
+          MovieReviewPage.build(state,page.items,picked,files,signal)),
         signal: job.signal,
         progress(n, total, part) {
           if (n === null) {
-            status('正在校验并打包…');
+            status(page?'正在校验并生成复核页…':'正在校验并打包…');
             return;
           }
           if (part === 0) {
@@ -606,6 +621,11 @@
         },
       });
       job.signal.throwIfAborted();
+      if (page) {
+        saveFile(blob,'TakeKit-review.html');
+        status('已请求下载复核页，包含 '+picked.length+' 条短片。可用桌面 Chrome 离线打开。');
+        return;
+      }
       saveFile(blob, 'TakeKit-lines.zip');
       status(
         covers.checked
@@ -620,7 +640,7 @@
       progress.hidden = true;
     }
   }
-  save.onclick = download;
+  save.onclick = () => download();
   $('batchSaveProject').onclick = () => MovieProject.save();
   $('batchClose').onclick = close;
   box.oncancel = (e) => {
@@ -690,7 +710,7 @@
   root.MovieBatchUI = {
     open,
     snapshot,
-    busy: () => !!job || $('followBox').open,
+    busy: () => !!job || $('followBox').open || $('handoffBox').open,
     saved: () => status('已请求下载批量工程，请确认保存完成后再关闭。'),
   };
 })(globalThis);

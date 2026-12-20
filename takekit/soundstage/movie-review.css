@@ -1,4 +1,4 @@
-#reviewSmall:empty, #reviewWide:empty, #reviewSmall:has([hidden]), #reviewWide:has([hidden]) {
+#reviewSmall:empty, #reviewWide:empty, #reviewSmall:has(> #reviewCard[hidden]), #reviewWide:has(> #reviewCard[hidden]) {
   display: none;
 }
 #reviewCard:not([hidden]) {

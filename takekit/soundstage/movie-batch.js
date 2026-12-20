@@ -151,6 +151,7 @@
     covers,
     output,
     resizedLayer,
+    reviewPage,
   }) {
     signal.throwIfAborted();
     const subtitles = prepare(rows);
@@ -189,6 +190,7 @@
     signal.throwIfAborted();
     const files = collect(meta, rows, results, subtitles, burn, images, output);
     progress(null);
+    if (reviewPage) return reviewPage(files,signal);
     const blob = await CoverArchive.zip(files, { signal });
     signal.throwIfAborted();
     return blob;

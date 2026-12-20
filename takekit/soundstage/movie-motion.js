@@ -72,14 +72,12 @@
         : '点曲线跳到最近的关键帧。换帧后调整取景可继续加点。';
       if (last !== hint) $('batchHint').textContent = last = hint;
     }
-    function remember() {
-      const { row } = current();
-      const id = row.number;
+    function remember(id = current().row.number) {
       if (drag?.saved && drag.id === id) return;
       if (drag) Object.assign(drag, { saved: true, id });
       if (!history.has(id)) history.set(id, []);
       const stack = history.get(id);
-      stack.push({ path: get(), pan: pans.get(id) ?? 50 });
+      stack.push({ path: paths.get(id), pan: pans.get(id) ?? 50 });
       if (stack.length > 40) stack.shift();
     }
     function commit(path, pan) {
@@ -150,13 +148,40 @@
       for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
         control.addEventListener(event, () => { drag = null; });
     }
+    let imported;
+    function canUndoImport() {
+      return !!imported && imported.every(({id,after,record}) =>
+        paths.get(id) === after && history.get(id)?.at(-1) === record);
+    }
     return {
-      paths, position, sync, set,
+      paths, position, sync, set, canUndoImport,
+      importReviews(changes) {
+        imported = [];
+        for (const [id, after] of changes) {
+          remember(id);
+          imported.push({ id, after, record:history.get(id).at(-1) });
+          paths.set(id, after);
+        }
+        changed();
+        go(current().frame);
+      },
+      undoImport() {
+        if (!canUndoImport()) return false;
+        for (const {id,record} of imported) {
+          history.get(id).pop();
+          paths.set(id, record.path);
+        }
+        imported = null;
+        changed();
+        go(current().frame);
+        return true;
+      },
       apply(path) {
         remember();
         commit(path);
       },
       reset() {
+        imported = null;
         displayed = drag = last = null;
         paths.clear();
         history.clear();
