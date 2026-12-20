@@ -155,6 +155,143 @@
           padding: 10px 12px;
         }
       }
+
+      #preview {
+        border-bottom: 1px solid var(--edge);
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+      }
+      #player {
+        display: block;
+        width: 100%;
+        max-height: 32vh;
+        background: #09090b;
+        border-radius: 10px;
+        margin: 10px 0;
+      }
+      #player.audioOnly {
+        height: 58px;
+      }
+      #mediaName {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      #subtitle {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 15px;
+        line-height: 1.5;
+        text-align: center;
+        max-height: 7.5em;
+        overflow: auto;
+        color: #f2f5f6;
+        margin-bottom: 8px;
+      }
+      #mediaClock {
+        font-size: 14px;
+      }
+      .timeline {
+        position: relative;
+      }
+      #playhead {
+        position: absolute;
+        pointer-events: none;
+        top: 0;
+        bottom: 0;
+        border-left: 2px solid white;
+        filter: drop-shadow(1px 1px 2px #000);
+      }
+      #line.interactive,
+      .timing.linked {
+        cursor: pointer;
+      }
+      .timing.linked {
+        background: transparent;
+        text-align: left;
+        border: none;
+        padding: 0;
+        color: var(--accent);
+        display: block;
+        min-height: 0;
+      }
+      .entry.active {
+        background: #82e6c215;
+        box-shadow: inset 3px 0 var(--accent);
+      }
+      .bar {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #search {
+        flex: 1;
+        max-width: 320px;
+        min-width: 110px;
+        font-size: 13px;
+        padding: 8px 10px;
+      }
+      #status:not(:empty) {
+        background: #1b2625;
+        border-radius: 9px;
+        padding: 10px 14px;
+        margin: 0 0 14px;
+        overflow-wrap: anywhere;
+      }
+      @media (min-width: 961px) {
+        .grid:has(#preview:not([hidden])) .controls {
+          position: sticky;
+          top: 12px;
+          max-height: calc(100vh - 24px);
+          overflow: auto;
+        }
+      }
+      @media (max-width: 960px) {
+        .grid:has(#preview:not([hidden])) {
+          display: flex;
+          flex-direction: column;
+        }
+        .grid:has(#preview:not([hidden])) > div {
+          display: contents;
+        }
+        .grid:has(#preview:not([hidden])) .controls {
+          display: contents;
+        }
+        #preview {
+          order: -1;
+          width: 100%;
+        }
+        .sheet,
+        .overview,
+        .tools {
+          width: 100%;
+        }
+        .tools {
+          padding: 16px;
+          background: var(--card);
+          border-radius: 16px;
+        }
+        .sheet {
+          margin-top: 0;
+        }
+      }
+      @media (max-width: 650px) {
+        .timing.linked {
+          font-size: 12px;
+        }
+        .bar h2 {
+          display: none;
+        }
+        .entry .timing.linked {
+          grid-column: 2/4;
+        }
+        .timing.linked br {
+          display: none;
+        }
+        .bar {
+          gap: 8px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -173,8 +310,13 @@
         </div>
         <div class="actions">
           <input type="file" id="file" accept=".srt,.vtt,text/vtt" hidden />
-          <button id="import">＋ 导入字幕</button><button id="undo" disabled>撤销</button
-          ><button id="srt" class="primary">导出 SRT</button><button id="vtt">导出 VTT</button>
+          <button id="import">＋ 导入字幕</button
+          ><input type="file" id="mediaFile" accept="video/*,audio/*" hidden /><button
+            id="chooseMedia"
+          >
+            ＋ 对照音视频</button
+          ><button id="txt">导出 TXT</button><button id="srt" class="primary">导出 SRT</button
+          ><button id="vtt">导出 VTT</button>
         </div>
       </header>
       <main>
@@ -188,16 +330,29 @@
                 <span>共 <b id="total"></b> 条</span><span>需检查 <b id="alerts"></b> 条</span
                 ><span>片长 <b id="duration"></b></span>
               </div>
-              <canvas
-                id="line"
-                height="78"
-                width="1600"
-                aria-label="字幕概览，橙色表示有问题的字幕"
-              ></canvas>
+              <div class="timeline">
+                <span id="playhead" hidden></span
+                ><canvas
+                  id="line"
+                  height="78"
+                  width="1600"
+                  aria-label="字幕概览，橙色表示有问题的字幕"
+                ></canvas>
+              </div>
             </section>
             <section class="panel sheet">
               <div class="between bar">
                 <h2>字幕列表</h2>
+                <input
+                  id="search"
+                  type="search"
+                  placeholder="搜索字幕正文"
+                  aria-label="搜索字幕正文"
+                />
+                <div class="row">
+                  <button id="undo" class="link" disabled>撤销</button
+                  ><button id="redo" class="link" disabled>重做</button>
+                </div>
                 <label class="row note"><input type="checkbox" id="only" />只看问题</label>
               </div>
               <div class="list" id="list"></div>
@@ -208,26 +363,43 @@
             </section>
           </div>
           <aside class="panel controls">
-            <h2>批量校时</h2>
-            <label>整体偏移 · 毫秒<input type="number" step="1" value="0" id="shift" /></label>
-            <div class="opts">
-              <button id="earlier">− 500 ms</button><button id="later">＋ 500 ms</button>
+            <div id="preview" hidden>
+              <div class="between">
+                <strong id="mediaName"></strong><button class="link" id="detach">移除</button>
+              </div>
+              <video id="player" controls playsinline preload="metadata"></video>
+              <div id="subtitle">—</div>
+              <div class="between">
+                <span class="num" id="mediaClock"></span><span class="note">点时间码跳转</span>
+              </div>
+              <button data-studio class="link" id="pickStill" hidden>用当前帧做封面 →</button>
             </div>
-            <label>片尾额外偏移 · 毫秒<input type="number" step="1" value="0" id="drift" /></label>
-            <p class="note">负数提前，正数推迟。片尾偏移从第一句起点到最后一句终点线性增加。</p>
-            <button class="wide primary" id="apply">应用到全部字幕</button>
-            <hr />
-            <div class="between">
-              <h2>检查与修复</h2>
-              <span id="rateText" class="num">10 字 / 秒</span>
+            <div class="tools">
+              <h2>批量校时</h2>
+              <label>整体偏移 · 毫秒<input type="number" step="1" value="0" id="shift" /></label>
+              <div class="opts">
+                <button id="earlier">− 500 ms</button><button id="later">＋ 500 ms</button>
+              </div>
+              <label
+                >片尾额外偏移 · 毫秒<input type="number" step="1" value="0" id="drift"
+              /></label>
+              <p class="note">负数提前，正数推迟。片尾偏移从第一句起点到最后一句终点线性增加。</p>
+              <button class="wide primary" id="apply">应用到全部字幕</button>
+              <hr />
+              <div class="between">
+                <h2>检查与修复</h2>
+                <span id="rateText" class="num">10 字 / 秒</span>
+              </div>
+              <label
+                >阅读速度上限<input type="range" id="rate" value="10" min="4" max="30"
+              /></label>
+              <button class="wide" id="repair">排序并修复时间冲突</button>
+              <p class="note">截短重叠的前一句，补齐无效时长。双语等有意重叠的字幕请逐条编辑。</p>
+              <hr />
+              <p class="note">
+                仅导出时间与正文，重新编号。样式块、定位和注释不保留。正文内标签按原文保留。
+              </p>
             </div>
-            <label>阅读速度上限<input type="range" id="rate" value="10" min="4" max="30" /></label>
-            <button class="wide" id="repair">排序并修复时间冲突</button>
-            <p class="note">截短重叠的前一句，补齐无效时长。双语等有意重叠的字幕请逐条编辑。</p>
-            <hr />
-            <p class="note">
-              仅导出时间与正文，重新编号。样式块、定位和注释不保留。正文内标签按原文保留。
-            </p>
           </aside>
         </div>
         <dialog id="dialog">
@@ -235,6 +407,10 @@
             <div class="between">
               <h2 id="heading">编辑</h2>
               <button type="button" id="close" class="link">取消</button>
+            </div>
+            <div id="marks" class="between" hidden>
+              <button type="button" id="markstart" class="link">当前帧设为开始</button
+              ><button type="button" class="link" id="markend">当前帧设为结束</button>
             </div>
             <label>开始<input id="start" required /></label
             ><label>结束<input id="end" required /></label>
@@ -246,7 +422,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.0.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.1.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>

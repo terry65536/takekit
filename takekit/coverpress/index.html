@@ -87,6 +87,25 @@
           font-size: 12px;
         }
       }
+      #poster.movable {
+        cursor: grab;
+        touch-action: none;
+      }
+      #poster.movable:active {
+        cursor: grabbing;
+      }
+      @media (max-width: 440px) {
+        #formats {
+          width: 100%;
+          gap: 4px;
+        }
+        #formats button {
+          padding: 0 5px;
+        }
+        .desk {
+          padding: 10px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -105,8 +124,8 @@
         </div>
         <div class="actions">
           <input type="file" accept="image/png,image/jpeg,image/webp" id="file" hidden />
-          <button id="import">＋ 放入图片</button
-          ><button id="save" class="primary">下载当前 PNG ↓</button>
+          <button id="import">＋ 放入图片</button><button id="save">保存 PNG</button
+          ><button id="batch" class="primary">下载全部 ZIP ↓</button>
         </div>
       </header>
       <main>
@@ -115,7 +134,8 @@
             <div class="between topline">
               <div id="formats" class="opts">
                 <button aria-pressed="true">16:9</button><button aria-pressed="false">4:3</button>
-                <button aria-pressed="false">3:4</button><button aria-pressed="false">9:16</button>
+                <button aria-pressed="false">3:4</button><button aria-pressed="false">9:16</button
+                ><button aria-pressed="false">1:1</button>
               </div>
               <output class="num" id="size"></output>
             </div>
@@ -153,24 +173,30 @@
               <button class="link" id="clear" hidden>换回插画</button>
             </div>
             <div id="transform" hidden>
-              <label>缩放<input type="range" id="zoom" min="100" max="300" value="100" /></label>
-              <label>水平位置<input type="range" id="x" min="-100" max="100" value="0" /></label>
-              <label>垂直位置<input type="range" id="y" min="-100" max="100" value="0" /></label>
+              <div class="opts" id="modes">
+                <button aria-pressed="true">完整显示</button
+                ><button aria-pressed="false">铺满裁切</button>
+              </div>
+              <div id="cropTools" hidden>
+                <p class="note">可直接拖动画布内的配图。五种比例会分别记住裁切位置。</p>
+                <label>缩放<input type="range" id="zoom" min="100" max="300" value="100" /></label>
+                <label>水平位置<input type="range" id="x" min="-100" max="100" value="0" /></label>
+                <label>垂直位置<input type="range" id="y" min="-100" max="100" value="0" /></label>
+              </div>
             </div>
-            <p class="note" id="help">
-              内置磁带插画。也可以拖入本地 PNG、JPG 或 WebP，替换右侧或下方的主体。
-            </p>
+            <p class="note" id="help">内置磁带插画。也可以拖入或粘贴 PNG、JPG、WebP 即可替换。</p>
           </aside>
         </div>
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.0.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.1.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="layout.js"></script>
+    <script src="archive.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

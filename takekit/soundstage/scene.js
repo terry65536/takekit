@@ -175,7 +175,7 @@
       bg = document.createElement('canvas');
     let cache = -1;
     return function draw(
-      { theme = 0, title = '', artist = '', gain = 1 },
+      { theme = 0, title = '', artist = '', gain = 1, still = false },
       bands,
       t = 0,
       duration = 0,
@@ -189,23 +189,24 @@
         cache = theme;
       }
       c.drawImage(bg, 0, 0);
+      const motion = still ? 0 : t;
       c.save();
       c.scale(canvas.width / 1600, canvas.height / 900);
       if (theme === 2) {
         c.save();
         c.translate(1080, 370);
-        c.rotate(t * 1.4);
+        c.rotate(motion * 1.4);
         circle(c, 0, -76, 10, '#fff8de');
         circle(c, 0, 76, 10, '#201025');
         c.restore();
       }
       for (let i = 0; i < 20; i++) {
-        const x = 60 + ((i * 191 + t * 18) % 1530),
+        const x = 60 + ((i * 191 + motion * 18) % 1530),
           y = 130 + ((i * 173) % 472);
-        circle(c, x, y, 1.5 + Math.sin(i + t), '#fff9ddaf');
+        circle(c, x, y, 1.5 + Math.sin(i + motion), '#fff9ddaf');
       }
       for (let i = 0; i < 5; i++) {
-        const x = ((810 - t * 11 - i * 36 + 16200) % 1800) - 84,
+        const x = ((810 - motion * 11 - i * 36 + 16200) % 1800) - 84,
           y = 290 + Math.sin(i * 4) * 18 + i * 11,
           w = 12 - i;
         c.strokeStyle = palettes[theme][6];

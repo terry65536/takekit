@@ -105,18 +105,24 @@
   }
   function inspect(cues, maxRate = 10) {
     let activeEnd = -1;
+    const overlap = new Set();
+    for (const { start, end, i } of buildIndex(cues)) {
+      if (end <= start) continue;
+      if (start < activeEnd) overlap.add(i);
+      activeEnd = Math.max(activeEnd, end);
+    }
     return cues.map((c, i) => {
       const flags = [],
         ms = c.end - c.start;
       if (i && c.start < cues[i - 1].start) flags.push('乱序');
-      if (c.start < activeEnd) flags.push('重叠');
+      if (overlap.has(i)) flags.push('重叠');
       if (ms <= 0) flags.push('时长无效');
       else {
         if (ms < 600) flags.push('过短');
-        const length = Array.from(c.text.replace(/<[^>]*>|\s/g, '')).length;
+        const length = Array.from(plain(c.text).replace(/\s/g, '')).length;
         if ((length * 1000) / ms > maxRate) flags.push('语速快');
       }
-      activeEnd = Math.max(c.end, activeEnd);
+
       return flags;
     });
   }
@@ -132,5 +138,54 @@
     }
     return list;
   }
-  root.CueRuler = { parseTime, stamp, cleanText, parse, serialize, inspect, adjust, repair };
+
+  function plain(text) {
+    // Keep actual comparison operators, remove only recognized subtitle markup.
+    const entities = { lt: '<', gt: '>', amp: '&', nbsp: ' ', quot: '"', apos: "'" };
+    return text
+      .replace(
+        /<\/?(?:(?:i|b|u|ruby|rt|font|lang|v|c)(?=[ .>])[^>]*|(?:\d+:)?\d\d:\d\d\.\d{3})>/gi,
+        '',
+      )
+      .replace(/\{\\[^}\n]*\}/g, '')
+      .replace(/&(amp|lt|gt|nbsp|quot|apos);/g, (_, name) => entities[name]);
+  }
+  // Time index for seeking in either direction, including overlapping cues.
+  function buildIndex(cues) {
+    const sorted = cues
+      .map(({ start, end }, i) => ({ start, end, i }))
+      .sort((a, b) => a.start - b.start);
+    let latest = -1;
+    for (const c of sorted) {
+      latest = Math.max(latest, c.end);
+      c.latest = latest;
+    }
+    return sorted;
+  }
+  function activeIndices(index, ms) {
+    let lo = 0,
+      hi = index.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (index[mid].start <= ms) lo = mid + 1;
+      else hi = mid;
+    }
+    const active = [];
+    for (let i = lo - 1; i >= 0 && index[i].latest > ms; i--)
+      if (index[i].end > ms) active.push(index[i].i);
+    return active.reverse();
+  }
+  root.CueRuler = {
+    plain,
+    buildIndex,
+    activeIndices,
+    parseTime,
+    stamp,
+    cleanText,
+    parse,
+    serialize,
+    inspect,
+    adjust,
+    repair,
+  };
 })(globalThis);

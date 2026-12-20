@@ -87,6 +87,53 @@
           height: 38px;
         }
       }
+      #exportBox {
+        width: min(94vw, 490px);
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        border-radius: 18px;
+        padding: 24px;
+      }
+      #exportBox::backdrop {
+        background: #040507bd;
+      }
+      #exportBox label {
+        display: block;
+        min-width: 0;
+        flex: 1;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      #exportBox label > * {
+        margin-top: 7px;
+        color: var(--text);
+      }
+      #exportBox :is(.note, .num, .row, .wide),
+      #exportBox > label {
+        margin-top: 15px;
+      }
+      #progress {
+        width: 100%;
+        margin-top: 14px;
+        accent-color: var(--accent);
+      }
+      .controls label.switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 13px;
+        color: #ccd0db;
+      }
+      .controls label.switch input {
+        margin: 0;
+      }
+      .handoff {
+        border-top: 1px solid var(--edge);
+        padding: 10px 22px;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
     </style>
   </head>
   <body>
@@ -106,7 +153,8 @@
         <div class="actions">
           <input type="file" id="file" accept="audio/*" hidden />
           <button id="import">＋ 导入音频</button><button id="snap">保存 PNG</button
-          ><button class="primary" id="record">● 录制视频</button>
+          ><button id="record">● 录制 WebM</button
+          ><button class="primary" id="mp4">导出 MP4 ↓</button>
         </div>
       </header>
       <main>
@@ -131,6 +179,10 @@
                 />
               </div>
             </div>
+            <div data-studio hidden class="between handoff">
+              <span class="note">导出 MP4 后可送到字幕尺</span
+              ><button id="sendArt" class="link">用这帧做封面 →</button>
+            </div>
           </section>
           <aside class="panel controls">
             <div class="between">
@@ -143,6 +195,7 @@
               <button aria-pressed="false"><i></i>极光</button>
               <button aria-pressed="false"><i></i>黑胶</button>
             </div>
+            <label class="switch"><input type="checkbox" id="still" /> 静止背景，保留频谱</label>
             <label>曲名<input id="title" value="夜航" maxlength="42" /></label>
             <label
               >副标题<input id="artist" value="NIGHT FERRY  /  120 BPM" maxlength="64"
@@ -164,16 +217,43 @@
             </p>
           </aside>
         </div>
+        <dialog id="exportBox" aria-labelledby="exportHeading">
+          <div class="between">
+            <h2 id="exportHeading">逐帧导出 MP4</h2>
+            <button class="link" id="back">关闭</button>
+          </div>
+          <p class="note">按 25 帧 / 秒离线绘制，慢设备也能等每帧完成。导出期间可取消。</p>
+          <div class="row">
+            <label>开始 · 秒<input type="number" min="0" step="0.01" id="from" /></label>
+            <label>结束 · 秒<input type="number" min="0" step="0.01" id="to" /></label>
+          </div>
+          <div class="opts">
+            <button id="clip">从当前位置取 10 秒</button><button id="whole">整首</button>
+          </div>
+          <label
+            >分辨率<select id="resolution">
+              <option value="1920">1080p · 1920 × 1080</option>
+              <option value="1280">720p · 1280 × 720</option>
+            </select></label
+          >
+          <p id="plan" class="num"></p>
+          <progress id="progress" max="1" value="0" hidden></progress>
+          <p class="note" id="message" role="status"></p>
+          <button class="primary wide" id="encode">开始导出</button
+          ><button class="wide" id="sendMovie" hidden>把这段 MP4 送到字幕尺 →</button>
+        </dialog>
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.0.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.1.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="music.js"></script>
     <script src="scene.js"></script>
+    <script src="mp4.js"></script>
+    <script src="encode.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

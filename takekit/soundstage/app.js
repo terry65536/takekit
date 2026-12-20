@@ -20,7 +20,8 @@ let ctx,
   example,
   frame,
   recording = false;
-let bands = exampleBands;
+let bands = exampleBands,
+  trackBlob;
 function paint() {
   options.title = $('title').value;
   options.artist = $('artist').value;
@@ -86,7 +87,8 @@ audio.onerror = () => {
   notify('这个文件无法播放。请换用浏览器能解码的 MP3、WAV 或 OGG。');
 };
 function load(blob, title, sub, description) {
-  if (recording) return;
+  if (recording || $('exportBox').open) return;
+  trackBlob = blob;
   audio.pause();
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(blob);
@@ -110,8 +112,10 @@ function openTrack(file) {
 }
 function lock(value) {
   recording = value;
-  for (const id of ['import', 'reset', 'play', 'seek']) $(id).disabled = value;
-  $('record').textContent = value ? '■ 结束并保存' : '● 录制视频';
+  studioSend('busy', { value });
+  $('sendArt').disabled = value;
+  for (const id of ['import', 'reset', 'play', 'seek', 'mp4']) $(id).disabled = value;
+  $('record').textContent = value ? '■ 结束并保存' : '● 录制 WebM';
 }
 function finish() {
   if (!recording) return;
@@ -194,5 +198,124 @@ $('gain').oninput = () => {
   paint();
 };
 $('artist').oninput = $('title').oninput = paint;
+$('still').onchange = () => {
+  options.still = $('still').checked;
+  paint();
+};
+let job;
+let lastDownload = null;
+function discardDownload() {
+  lastDownload = null;
+  $('sendMovie').hidden = true;
+}
+function rangePlan() {
+  try {
+    const { frames } = TakeEncode.plan(
+      $('from').valueAsNumber,
+      $('to').valueAsNumber,
+      audio.duration,
+    );
+    $('plan').textContent = (frames / 25).toFixed(2) + ' 秒 · ' + frames + ' 帧 · H.264 + AAC';
+    $('encode').disabled = !!job;
+  } catch (e) {
+    $('plan').textContent = e.message;
+    $('encode').disabled = true;
+  }
+}
+$('from').oninput =
+  $('to').oninput =
+  $('resolution').oninput =
+    () => {
+      discardDownload();
+      rangePlan();
+    };
+function selectRange(at, seconds) {
+  discardDownload();
+  $('from').value = at.toFixed(2);
+  $('to').value = (Math.floor(Math.min(at + seconds, audio.duration) * 1000) / 1000).toString();
+  rangePlan();
+}
+$('whole').onclick = () => selectRange(0, audio.duration);
+$('clip').onclick = () => selectRange(audio.ended ? 0 : audio.currentTime, 10);
+$('mp4').onclick = () => {
+  if (!Number.isFinite(audio.duration)) return notify('请先加载音频。');
+  if (audio.duration > 1200 || trackBlob.size > 128 * 1024 * 1024)
+    return notify('逐帧导出需解码整首音频，请使用 20 分钟且 128 MiB 以内的音源，或用 WebM 录制。');
+  audio.pause();
+  $('message').textContent = '单次最多 5 分钟，实际时长按帧取整。';
+  $('progress').hidden = true;
+  if (audio.duration <= 300) $('whole').click();
+  else $('clip').click();
+  $('exportBox').showModal();
+};
+function stopJob() {
+  if (job) {
+    job.abort();
+    $('message').textContent = '正在取消…';
+  } else $('exportBox').close();
+}
+$('back').onclick = stopJob;
+$('exportBox').oncancel = (e) => {
+  e.preventDefault();
+  stopJob();
+};
+$('encode').onclick = async () => {
+  if (job) return;
+  job = new AbortController();
+  discardDownload();
+  studioSend('busy', { value: true });
+  const controls = ['from', 'to', 'clip', 'whole', 'resolution', 'encode'];
+  for (const id of controls) $(id).disabled = true;
+  $('back').textContent = '取消导出';
+  $('progress').hidden = false;
+  $('progress').value = 0;
+  $('message').textContent = '正在解码并准备音轨…';
+  try {
+    const result = await TakeEncode.encode({
+      blob: trackBlob,
+      start: $('from').valueAsNumber,
+      end: $('to').valueAsNumber,
+      options: { ...options },
+      width: +$('resolution').value,
+      signal: job.signal,
+      progress(n, total) {
+        $('progress').value = n / total;
+        $('message').textContent = '已绘制 ' + n + ' / ' + total + ' 帧';
+      },
+    });
+    job.signal.throwIfAborted();
+    if (studioPort) {
+      lastDownload = result;
+      $('sendMovie').hidden = false;
+    }
+    saveFile(result, 'Soundstage-' + $('resolution').value + '.mp4');
+    $('message').textContent = '已请求下载 MP4 · ' + (result.size / 1048576).toFixed(1) + ' MiB';
+  } catch (e) {
+    $('progress').hidden = true;
+    $('message').textContent = job.signal.aborted
+      ? '已取消，没有保存未完成的文件。'
+      : '导出失败。' + e.message;
+  } finally {
+    job = null;
+    studioSend('busy', { value: false });
+    for (const id of controls) $(id).disabled = false;
+    $('back').textContent = '关闭';
+    rangePlan();
+  }
+};
+
 paint();
 sample();
+
+$('exportBox').onclose = discardDownload;
+$('sendArt').onclick = () => {
+  audio.pause();
+  offerCover(art);
+};
+$('sendMovie').onclick = () => {
+  if (lastDownload) studioSend('movie', { blob: lastDownload });
+  $('exportBox').close();
+};
+studioConnect(({ kind }) => {
+  if (kind === 'pause' && !recording) audio.pause();
+});

@@ -5,6 +5,7 @@
     [1600, 1200],
     [1080, 1440],
     [1080, 1920],
+    [1080, 1080],
   ];
   const themes = [
     {
@@ -32,13 +33,19 @@
       shadow: '#160f30',
     },
   ];
+  const segmenter =
+    typeof Intl.Segmenter === 'function'
+      ? new Intl.Segmenter('zh', { granularity: 'grapheme' })
+      : null;
   function lines(text, max, measure) {
     const result = [];
     for (const part of text.trim().split(/\n/)) {
       let row = '';
-      for (const ch of Array.from(part)) {
+      for (const ch of segmenter
+        ? Array.from(segmenter.segment(part), (x) => x.segment)
+        : Array.from(part)) {
         if (row && measure(row + ch) > max) {
-          result.push(row.trim());
+          if (row.trim()) result.push(row.trim());
           row = '';
         }
         row += ch;
@@ -51,7 +58,7 @@
   function fit(text, w, h, measure, max) {
     let best = { rows: [], size: 0 },
       score = -1;
-    for (let size = max; size >= 8; size -= 2) {
+    for (let size = max; size >= 4; size -= 2) {
       const rows = lines(text, w, (s) => measure(s, size));
       if (rows.length * size * 1.12 > h) continue;
       // Prefer a slightly smaller headline to leaving one character alone.
@@ -181,10 +188,27 @@
       dh = i.height * scale;
     return { left: ((w - dw) * (1 - x)) / 2, top: ((h - dh) * (1 - y)) / 2, w: dw, h: dh };
   }
+  function geometry(ratio) {
+    const [W, H] = sizes[ratio],
+      u = Math.min(W, H) / 1080,
+      w = W / u,
+      h = H / u;
+    const square = W === H,
+      portrait = W <= H;
+    const aw = square ? w * 0.61 : portrait ? w * 0.77 : w * 0.406,
+      ah = square ? h * 0.363 : portrait ? h * 0.328 : h * 0.593;
+    return { u, w, h, aw, ah, portrait, square };
+  }
+  function cropRange(o) {
+    const { u, aw, ah } = geometry(o.ratio),
+      iw = aw * 0.94 - 26,
+      ih = ah * 0.91 - 26;
+    const r = imageRect(o.image, iw, ih, o.zoom, 0, 0);
+    return { dx: ((r.w - iw) * u) / 2, dy: ((r.h - ih) * u) / 2 };
+  }
   function draw(canvas, o) {
     const [W, H] = sizes[o.ratio],
-      t = themes[o.theme],
-      portrait = W < H;
+      t = themes[o.theme];
     if (canvas.width !== W || canvas.height !== H) {
       canvas.width = W;
       canvas.height = H;
@@ -193,16 +217,13 @@
     c.save();
     c.fillStyle = t.bg;
     c.fillRect(0, 0, W, H);
-    const u = Math.min(W, H) / 1080,
-      w = W / u,
-      h = H / u;
+    const { u, w, h, aw, ah, portrait, square } = geometry(o.ratio);
     c.scale(u, u);
     const x = w * 0.06,
-      cy = portrait ? h * 0.302 : h * 0.505;
+      cy = square ? h * 0.288 : portrait ? h * 0.302 : h * 0.505;
     const cx = portrait ? w * 0.5 : w * 0.759,
       artY = portrait ? h * 0.735 : h * 0.49;
-    const aw = portrait ? w * 0.77 : w * 0.406,
-      ah = portrait ? h * 0.328 : h * 0.593;
+
     const r = Math.min(aw * 0.54, ah * 0.62);
     for (let dx = -r * 1.25; dx <= r * 1.25; dx += 18) {
       for (let dy = -r * 1.25; dy <= r * 1.25; dy += 18) {
@@ -214,8 +235,13 @@
     if (o.image) {
       c.save();
       c.translate(cx, artY);
-      const width = aw * 0.94,
+      let width = aw * 0.94,
         height = ah * 0.91;
+      if (o.contain) {
+        const scale = Math.min((width - 26) / o.image.width, (height - 26) / o.image.height);
+        width = Math.max(94, o.image.width * scale + 26);
+        height = Math.max(94, o.image.height * scale + 26);
+      }
       round(c, -width / 2 + 13, -height / 2 + 17, width, height, 30, '#171720');
       round(c, -width / 2, -height / 2, width, height, 30, t.paper, '#171720', 8);
       c.translate(-width / 2 + 13, -height / 2 + 13);
@@ -223,7 +249,15 @@
         ih = height - 26;
       round(c, 0, 0, iw, ih, 17, t.paper);
       c.clip();
-      const a = imageRect(o.image, iw, ih, o.zoom, o.x, o.y);
+      const fit = Math.min(iw / o.image.width, ih / o.image.height);
+      const a = o.contain
+        ? {
+            w: o.image.width * fit,
+            h: o.image.height * fit,
+            left: (iw - o.image.width * fit) / 2,
+            top: (ih - o.image.height * fit) / 2,
+          }
+        : imageRect(o.image, iw, ih, o.zoom, o.x, o.y);
       c.drawImage(o.image, a.left, a.top, a.w, a.h);
       c.restore();
     } else {
@@ -238,7 +272,7 @@
     sparkle(c, cx - aw * 0.325, artY - ah * 0.565, 23, t.ink);
     sparkle(c, cx + aw * 0.43, artY + ah * 0.404, 53, t.ink);
     const boxW = portrait ? w * 0.885 : w * 0.485,
-      boxH = portrait ? h * 0.304 : h * 0.48;
+      boxH = square ? h * 0.27 : portrait ? h * 0.304 : h * 0.48;
     const font = (s) => '1000 ' + s + 'px "Microsoft YaHei","PingFang SC",sans-serif';
     const { rows, size } = fit(
       o.title,
@@ -269,7 +303,7 @@
       c.font = '800 44px "Segoe UI","Microsoft YaHei",sans-serif';
       const width = Math.min(boxW, c.measureText(o.tag).width + 68);
       const bx = portrait ? (w - width) / 2 : x,
-        by = first - (portrait ? 111 : 133);
+        by = first - (square ? 99 : portrait ? 111 : 133);
       round(c, bx, by, width, 78, 13, t.ink);
       c.fillStyle = t.bg;
       c.textAlign = 'center';
@@ -296,5 +330,5 @@
     }
     c.restore();
   }
-  root.CoverPress = { themes, sizes, lines, fit, imageRect, draw };
+  root.CoverPress = { themes, sizes, lines, fit, imageRect, cropRange, draw };
 })(globalThis);

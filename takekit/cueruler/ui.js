@@ -45,3 +45,32 @@ function bindFile(id, callback) {
     $(id).value = '';
   };
 }
+
+// The optional local studio supplies a private port. Standalone use needs no parent.
+let studioPort;
+function studioSend(kind, fields = {}) {
+  studioPort?.postMessage({ kind, ...fields });
+}
+function studioConnect(onMessage) {
+  if (window.parent === window) return;
+  function receive(e) {
+    const trusted =
+      location.protocol === 'file:'
+        ? e.origin === 'null' || e.origin === 'file://'
+        : e.origin === location.origin;
+    if (!trusted || e.source !== window.parent || e.data !== 'takekit-connect' || !e.ports[0])
+      return;
+    window.removeEventListener('message', receive);
+    studioPort = e.ports[0];
+    studioPort.onmessage = ({ data }) => onMessage(data);
+    document.body.classList.add('joined');
+    document.querySelectorAll('[data-studio]').forEach((b) => (b.hidden = false));
+  }
+  window.addEventListener('message', receive);
+}
+function offerCover(canvas) {
+  canvas.toBlob((blob) => {
+    if (blob) studioSend('cover', { blob });
+    else notify('画面读取失败，请重试。');
+  });
+}

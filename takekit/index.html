@@ -192,6 +192,26 @@
           margin-top: 30px;
         }
       }
+      .launch {
+        display: inline-flex;
+        align-items: center;
+        padding: 11px 17px;
+        background: #ffda54;
+        border-radius: 10px;
+        color: #16171c;
+        border: 0;
+        font-weight: 700;
+      }
+      .launch:hover,
+      .launch:focus-visible {
+        transform: translateY(-2px);
+        background: #ffe48a;
+      }
+      @media (max-width: 450px) {
+        .launch {
+          padding: 9px 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -199,11 +219,11 @@
       <nav>
         <b
           ><span aria-hidden="true"><i></i><i></i><i></i></span>TakeKit</b
-        ><span>离线可用　 /　 MIT 开源</span>
+        ><span><a class="launch" href="studio.html">打开联动工作台　→</a></span>
       </nav>
       <header>
         <h1>UP 主的三件套</h1>
-        <p>给音乐配画面，给字幕对时间，再给视频做张封面。文件留在你的设备上。</p>
+        <p>在联动工作台里传递画面和视频，或点下方卡片单独打开工具。所有文件都在本机处理。</p>
       </header>
       <section>
         <a href="soundstage/index.html"
@@ -213,7 +233,7 @@
               <h2>声景</h2>
               <span>01 / SOUNDSTAGE</span>
             </div>
-            <p>让频谱跟着音乐跳动。用示例曲《夜航》试听，或录制自己的音乐短片。</p>
+            <p>跟着节拍看落日，导出 MP4，挑一帧传到封面台。</p>
             <strong>制作音乐可视化　↗</strong>
           </article></a
         >
@@ -224,7 +244,7 @@
               <h2>字幕尺</h2>
               <span>02 / CUERULER</span>
             </div>
-            <p>检查重叠、语速和时长，修正整段延迟或逐渐累积的时间偏差。</p>
+            <p>对照音视频逐句校时，检查错位和重叠，提取纯文本台词。</p>
             <strong>校对 SRT / VTT　↗</strong>
           </article></a
         >
@@ -235,13 +255,14 @@
               <h2>封面台</h2>
               <span>03 / COVERPRESS</span>
             </div>
-            <p>同一份标题排出四种比例。换配色、放图片，检查角标后下载 PNG。</p>
+            <p>同一份标题排出五种比例，分别调整裁切，一键打包下载。</p>
             <strong>设计视频封面　↗</strong>
           </article></a
         >
       </section>
       <footer>
-        <span>TakeKit　1.0.0</span><span>建议使用桌面版 Chrome 或 Edge，关闭页面前请先导出。</span>
+        <span>TakeKit　1.1.0</span
+        ><span>MIT 开源　 /　 建议使用桌面版 Chrome 或 Edge，关闭前请先导出。</span>
       </footer>
     </main>
   </body>

@@ -40,11 +40,11 @@ def check(page, tmp):
         return struct.unpack(">II", data[16:24])
 
     open_tool("soundstage")
-    page.wait_for_function('document.querySelector("#clock").textContent.endsWith("01:04")')
+    page.wait_for_function('() => document.querySelector("#clock").textContent.endsWith("01:04")')
     wav = download("#wav", "demo.wav")
     assert wav.read_bytes()[:4] == b"RIFF"
     page.set_input_files("#file", str(wav))
-    page.wait_for_function('document.querySelector("#title").value==="demo"')
+    page.wait_for_function('() => document.querySelector("#title").value==="demo"')
     page.fill("#title", "海岸")
     page.locator("#themes button").nth(1).click()
     sky = download("#snap", "sky.png")
@@ -81,12 +81,12 @@ def check(page, tmp):
     assert "00:00:16.800" in text and "今天出海\n向东" in text
     page.on("dialog", lambda dialog: dialog.accept())
     page.set_input_files("#file", str(fixed))
-    page.wait_for_function('document.querySelector("#filename").textContent==="test.vtt"')
+    page.wait_for_function('() => document.querySelector("#filename").textContent==="test.vtt"')
     srt = download("#srt", "test.srt")
     assert "今天出海\n向东" in srt.read_text(encoding="utf-8")
     page.set_input_files("#file", {"name": "broken.srt", "mimeType": "text/plain",
                                    "buffer": b"broken"})
-    page.wait_for_function('document.querySelector("#status").textContent.includes("未导入")')
+    page.wait_for_function('() => document.querySelector("#status").textContent.includes("未导入")')
     assert page.inner_text("#total") == "6"
 
     open_tool("coverpress")
@@ -94,7 +94,7 @@ def check(page, tmp):
     page.wait_for_selector("#transform")
     page.locator("#themes button").last.click()
     page.fill("#title", "写给大海\n的一封信")
-    for i, target in enumerate([(1920, 1080), (1600, 1200), (1080, 1440), (1080, 1920)]):
+    for i, target in enumerate([(1920, 1080), (1600, 1200), (1080, 1440), (1080, 1920), (1080,1080)]):
         page.locator("#formats button").nth(i).click()
         picture = download("#save", f"poster-{i}.png")
         assert size(picture) == target

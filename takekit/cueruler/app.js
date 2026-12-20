@@ -11,6 +11,7 @@ const C = CueRuler,
 let cues = [],
   filename = '',
   historyStack = [],
+  future = [],
   page = 0,
   editing = 0,
   request = 0;
@@ -21,6 +22,8 @@ function setData(data, name) {
   cues = data;
   page = 0;
   historyStack = [];
+  future = [];
+  $('search').value = '';
   $('only').checked = false;
   $('shift').value = $('drift').value = 0;
   notify('');
@@ -33,6 +36,7 @@ function commit(next, msg) {
     )
   )
     return notify('没有需要改动的内容。');
+  future = [];
   historyStack.push(cues);
   if (historyStack.length > 20) historyStack.shift();
   cues = next;
@@ -47,12 +51,21 @@ function el(tag, cl, content) {
 }
 function render() {
   $('undo').disabled = !historyStack.length;
+  $('redo').disabled = !future.length;
+  const query = $('search').value.trim().toLocaleLowerCase();
+  segments = C.buildIndex(cues);
+  highlighted = new Set();
+  $('subtitle').textContent = '—';
   $('filename').textContent = filename;
   const flags = C.inspect(cues, +$('rate').value);
   const length = cues.reduce((n, c) => Math.max(n, c.start, c.end), 1);
   $('total').textContent = cues.length;
   $('alerts').textContent = flags.filter((x) => x.length).length;
   $('duration').textContent = C.stamp(length).split(',')[0];
+  timelineLength = Math.max(
+    length,
+    Number.isFinite(player.duration) ? Math.ceil(player.duration * 1000) : 0,
+  );
   const g = $('line').getContext('2d');
   g.fillStyle = '#101215';
   g.fillRect(0, 0, 1600, 78);
@@ -63,15 +76,16 @@ function render() {
   const filtered = [];
   cues.forEach((c, i) => {
     const problem = flags[i].length > 0;
-    const left = (c.start * 1592) / length;
+    const left = (c.start * 1592) / timelineLength;
     g.fillStyle = problem ? '#ffac76' : '#82e6c2';
     g.fillRect(
       4 + left,
       17 + (i % 2) * 24,
-      Math.max(4, ((c.end - c.start) * 1592) / length - 2),
+      Math.max(4, ((c.end - c.start) * 1592) / timelineLength - 2),
       21,
     );
-    if (!$('only').checked || problem) filtered.push(i);
+    if ((!$('only').checked || problem) && (!query || c.text.toLocaleLowerCase().includes(query)))
+      filtered.push(i);
   });
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   page = Math.max(0, Math.min(page, pages - 1));
@@ -81,13 +95,19 @@ function render() {
   document.querySelector('.paging').hidden = pages === 1;
   const list = $('list');
   list.replaceChildren();
-  if (!filtered.length) list.append(el('div', 'bar ok', '当前没有需要检查的字幕。'));
+  if (!filtered.length)
+    list.append(el('div', 'bar ok', query ? '没有匹配的字幕。' : '当前没有需要检查的字幕。'));
   for (const i of filtered.slice(page * pageSize, (page + 1) * pageSize)) {
     const c = cues[i],
       row = el('div', 'entry'),
-      timing = el('div', 'timing'),
+      timing = el(mediaURL ? 'button' : 'div', mediaURL ? 'timing linked' : 'timing'),
       check = el('div', 'check'),
       marks = el('div', '');
+    row.dataset.index = i;
+    if (mediaURL) {
+      timing.onclick = () => seek(c.start);
+      timing.setAttribute('aria-label', '跳转到第 ' + (i + 1) + ' 条');
+    }
     timing.append(el('span', '', C.stamp(c.start)), el('br', ''), el('span', '', C.stamp(c.end)));
     for (const f of flags[i]) marks.append(el('span', 'issue', f));
     if (!flags[i].length) marks.append(el('span', 'ok', '✓ 正常'));
@@ -103,9 +123,12 @@ function render() {
     );
     list.append(row);
   }
+  syncPlayer();
 }
 function openEdit(i) {
   editing = i;
+  $('marks').hidden = !mediaURL || !Number.isFinite(player.duration);
+  if (mediaURL) player.pause();
   const c = cues[i];
   $('heading').textContent = '编辑第 ' + (i + 1) + ' 条';
   $('invalid').textContent = '';
@@ -169,6 +192,7 @@ $('repair').onclick = () =>
   run(() => commit(C.repair(cues), '已整理时间轴。请复查过短或语速过快的字幕。'));
 $('undo').onclick = () => {
   if (historyStack.length) {
+    future.push(cues);
     cues = historyStack.pop();
     notify('已撤销上一次修改。');
     render();
@@ -191,7 +215,7 @@ async function read(file) {
 }
 $('import').onclick = () => $('file').click();
 bindFile('file', read);
-acceptDrop(read);
+acceptDrop(onDrop);
 for (const fmt of ['srt', 'vtt'])
   $(fmt).onclick = () =>
     run(() => {
@@ -209,4 +233,157 @@ $('sample').onclick = () => {
   request++;
   setData(sample, '夜航 · 示例.srt');
 };
+const player = $('player');
+let mediaURL = null,
+  timelineLength = 1,
+  segments = [],
+  highlighted = new Set();
+function detach() {
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  if (mediaURL) URL.revokeObjectURL(mediaURL);
+  mediaURL = null;
+  $('preview').hidden = true;
+  $('line').classList.remove('interactive');
+  render();
+}
+function preview(file) {
+  if ($('dialog').open) return;
+  if (mediaURL) detach();
+  mediaURL = URL.createObjectURL(file);
+  $('mediaName').textContent = file.name;
+  player.src = mediaURL;
+  player.classList.toggle('audioOnly', file.type.startsWith('audio/'));
+  $('preview').hidden = false;
+  $('line').classList.add('interactive');
+  notify('');
+  render();
+}
+function onDrop(file) {
+  if (
+    (/^(audio|video)\//.test(file.type) && !/\.(srt|vtt)$/i.test(file.name)) ||
+    /\.(mp4|webm|m4v|wav|mp3|ogg|m4a|mov)$/i.test(file.name)
+  )
+    preview(file);
+  else read(file);
+}
+function seek(ms) {
+  if (!mediaURL) return;
+  if (!Number.isFinite(player.duration)) return notify('媒体尚未加载完成。');
+  if (ms / 1000 > player.duration) return notify('这条字幕超出了媒体时长。');
+  player.currentTime = ms / 1000;
+  syncPlayer();
+}
+function syncPlayer() {
+  if (!mediaURL) {
+    $('playhead').hidden = true;
+    return;
+  }
+  const ms = Math.max(0, Math.floor(player.currentTime * 1000 + 0.001));
+  $('mediaClock').textContent = C.stamp(ms);
+  $('playhead').hidden = false;
+  $('playhead').style.left = 0.25 + 99.5 * Math.min(1, ms / timelineLength) + '%';
+  const indices = C.activeIndices(segments, ms);
+  if (indices.length === highlighted.size && indices.every((i) => highlighted.has(i))) return;
+  highlighted = new Set(indices);
+  $('subtitle').textContent = indices.map((i) => C.plain(cues[i].text)).join('\n') || '—';
+  for (const row of $('list').children)
+    row.classList.toggle('active', highlighted.has(Number(row.dataset.index)));
+}
+let follow = 0;
+function trackPlayer() {
+  syncPlayer();
+  if (!player.paused) follow = requestAnimationFrame(trackPlayer);
+}
+player.onplay = () => {
+  cancelAnimationFrame(follow);
+  trackPlayer();
+};
+player.onpause = () => {
+  cancelAnimationFrame(follow);
+  syncPlayer();
+};
+player.onseeked = player.ontimeupdate = syncPlayer;
+player.onloadedmetadata = render;
+player.onerror = () => {
+  if (mediaURL) {
+    detach();
+    notify('无法播放此媒体文件，请换成浏览器支持的 MP4、WebM 或音频。');
+  }
+};
+$('chooseMedia').onclick = () => $('mediaFile').click();
+bindFile('mediaFile', preview);
+$('detach').onclick = detach;
+$('line').onclick = (e) => {
+  const bounds = $('line').getBoundingClientRect();
+  const ratio = Math.min(
+    1,
+    Math.max(0, ((e.clientX - bounds.left) / bounds.width - 0.0025) / 0.995),
+  );
+  seek(Math.round(ratio * timelineLength));
+};
+$('search').oninput = () => {
+  page = 0;
+  render();
+};
+$('redo').onclick = () => {
+  if (!future.length) return;
+  historyStack.push(cues);
+  cues = future.pop();
+  notify('已重做。');
+  render();
+};
+document.addEventListener('keydown', (e) => {
+  if (
+    !(e.ctrlKey || e.metaKey) ||
+    e.altKey ||
+    $('dialog').open ||
+    e.target.matches('input,textarea,[contenteditable]')
+  )
+    return;
+  const key = e.key.toLowerCase();
+  if (key === 'z' || key === 'y') {
+    e.preventDefault();
+    $(key === 'y' || e.shiftKey ? 'redo' : 'undo').click();
+  }
+});
+$('txt').onclick = () =>
+  run(() => {
+    const raw = cues.map((c) => C.plain(c.text)).join('\n') + '\n';
+    saveFile(
+      new Blob([raw], { type: 'text/plain;charset=utf-8' }),
+      filename.replace(/\.[^.]*$/, '') + '.txt',
+    );
+    notify('已请求下载纯文本，共 ' + cues.length + ' 条。');
+  });
+for (const id of ['start', 'end'])
+  $('mark' + id).onclick = () => {
+    $(id).value = C.stamp(Math.round(player.currentTime * 1000));
+  };
 $('sample').click();
+
+studioConnect(({ kind, blob }) => {
+  if (kind === 'pause') player.pause();
+  if (kind === 'movie') {
+    if ($('dialog').open) {
+      notify('请先保存或取消当前编辑，再发送视频。');
+      return;
+    }
+    preview(new File([blob], 'Soundstage.mp4', { type: blob.type }));
+    studioSend('notice', { text: '已加载声景的 MP4，字幕仍可单独导入。' });
+  }
+});
+player.addEventListener('loadedmetadata', () => {
+  $('pickStill').hidden = !studioPort || !player.videoWidth;
+});
+$('pickStill').onclick = () => {
+  player.pause();
+  if (!player.videoWidth || player.readyState < 2 || player.seeking)
+    return notify('请等画面加载后再截取。');
+  const canvas = document.createElement('canvas');
+  canvas.width = player.videoWidth;
+  canvas.height = player.videoHeight;
+  canvas.getContext('2d').drawImage(player, 0, 0);
+  offerCover(canvas);
+};

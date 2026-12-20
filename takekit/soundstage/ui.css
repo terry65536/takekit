@@ -360,3 +360,26 @@ body.dragging:after {
     gap: 16px;
   }
 }
+
+body.joined nav {
+  display: none;
+}
+body.joined .head {
+  margin: 22px 0;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+.joined footer span:last-child {
+  font-size: 0;
+}
+.joined footer span:last-child::after {
+  content: '可切换工具保留编辑，关闭前请及时导出';
+  font-size: 12px;
+}
+.links {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}

@@ -65,7 +65,7 @@ test('Unicode and narrow boxes do not split surrogate pairs', () => {
     P.lines('日🛶船', 2, (s) => [...s].length),
     ['日🛶', '船'],
   );
-  assert.equal(P.sizes.length, 4);
+  assert.equal(P.sizes.length, 5);
 });
 test('cover pan and zoom always fill the crop', () => {
   for (const [width, height] of [
