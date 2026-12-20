@@ -24,3 +24,9 @@ node_modules/
 !examples/Night-Ferry-trim.srt
 .vscode/
 .idea/
+
+# Keep the bundled examples used by offline tutorials and tests.
+!examples/Night-Ferry-batch.takekit
+!examples/Night-Ferry-covers.takekit
+!examples/Night-Ferry-motion.takekit
+!examples/Night-Ferry-reframe.takekit

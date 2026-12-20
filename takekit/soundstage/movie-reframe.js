@@ -16,6 +16,12 @@
   // Pan measures the fraction of the discarded span on the left or top.
   function geometry(source, target, pan = 50) {
     if (!Number.isInteger(pan) || pan < 0 || pan > 100) throw Error('取景位置无效。');
+    return windowAt(source, target, pan);
+  }
+  // Key positions are whole percentages. Keep the interpolated position
+  // fractional right up to drawImage, even on small or slow moves.
+  function windowAt(source, target, pan) {
+    if (!Number.isFinite(pan) || pan < 0 || pan > 100) throw Error('取景位置无效。');
     const { width: w, height: h } = source,
       { width: W, height: H } = target;
     const wide = w * H > W * h,
@@ -62,7 +68,7 @@
       try {
         if (!base.axis) ctx.drawImage(image, 0, 0, W, H);
         else if (mode === 'crop') {
-          const { crop } = geometry(meta, size, pan);
+          const { crop } = windowAt(meta, size, pan);
           ctx.drawImage(image, ...crop, 0, 0, W, H);
         } else {
           background(ctx, image);
@@ -80,5 +86,27 @@
     const visible = axis === 'x' ? crop[2] / meta.width : crop[3] / meta.height;
     return Math.max(0, Math.min(100, Math.round(((fraction - visible / 2) / (1 - visible)) * 100)));
   }
-  root.MovieReframe = { dimensions, geometry, create, focus };
+  // Timestamps are the original presentation times in microseconds.
+  // Hold the first/last value outside the path, including any padding.
+  function positionAt(motion, stamp, fallback = 50) {
+    if (!motion) return fallback;
+    const { keys, curve } = motion;
+    if (stamp <= keys[0].stamp) return keys[0].pan;
+    for (let i = 1; i < keys.length; i++) {
+      const a = keys[i - 1], b = keys[i];
+      if (stamp > b.stamp) continue;
+      const t = (stamp - a.stamp) / (b.stamp - a.stamp);
+      const fraction = curve === 'smooth' ? t * t * (3 - 2 * t) : t;
+      return a.pan + (b.pan - a.pan) * fraction;
+    }
+    return keys[keys.length - 1].pan;
+  }
+  function putKey(motion, point) {
+    const keys = (motion?.keys ?? []).filter((k) => k.frame !== point.frame);
+    if (keys.length >= 24) throw Error('每句最多 24 个关键帧。请先移除一个再添加。');
+    keys.push(point);
+    keys.sort((a, b) => a.frame - b.frame);
+    return { curve: motion?.curve ?? 'smooth', keys };
+  }
+  root.MovieReframe = { dimensions, geometry, create, focus, windowAt, positionAt, putKey };
 })(globalThis);

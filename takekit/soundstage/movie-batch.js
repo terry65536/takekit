@@ -49,6 +49,7 @@
       const saved = batch.rows[i];
       if (
         saved.number !== row.number ||
+        saved.motion?.keys.some((k) => k.stamp !== meta.times[k.frame]) ||
         saved.from !== row.from ||
         saved.to !== row.to ||
         (saved.frame !== null && meta.times[saved.frame] !== saved.stamp) ||
@@ -99,7 +100,18 @@
         captionEndMs: cue.end,
         captionFrames: painted,
         text: cue.text,
-        ...(output?.mode === 'crop' && { pan: row.pan ?? 50 }),
+        ...(output?.mode === 'crop' && (row.motion && MovieReframe.geometry(
+          meta, MovieReframe.dimensions(meta, output.aspect),
+        ).axis
+          ? { motion: {
+              curve: row.motion.curve,
+              keys: row.motion.keys.map((k) => ({
+                frame: k.frame - from + 1,
+                timeUs: k.stamp - meta.times[from],
+                pan: k.pan,
+              })),
+            } }
+          : { pan: row.pan ?? 50 })),
         ...(covers && { cover: covers.info[i] }),
       };
     });
@@ -149,7 +161,9 @@
         height: layout.height,
         paint(dest, src, part, ms) {
           job?.capture(src, ms);
-          layout.paint(dest, src.canvas, rows[part].pan);
+          const row = rows[part];
+          const pan = MovieReframe.positionAt(row.motion, Math.round(ms * 1000), row.pan);
+          layout.paint(dest, src.canvas, pan);
         },
       },
       trims: rows,

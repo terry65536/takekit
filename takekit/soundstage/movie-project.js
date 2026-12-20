@@ -52,9 +52,13 @@
         (batch.covers ? CoverSeries.labels[batch.ratio] + ' 封面' : '不导出封面') +
         (batch.output
           ? '\n短片画幅 ' +
-            batch.output.aspect +
-            ' · ' +
-            (batch.output.mode === 'fit' ? '全画面＋柔焦' : '裁切铺满')
+            (batch.output.aspect === 'source'
+              ? '原片'
+              : batch.output.aspect + ' · ' +
+                (batch.output.mode === 'fit' ? '全画面＋柔焦' : '裁切铺满'))
+          : '') +
+        (batch.rows.some((r) => r.motion)
+          ? ' · ' + batch.rows.reduce((n, r) => n + (r.motion?.keys.length ?? 0), 0) + ' 个取景关键帧'
           : '')
       : '';
     $('movieLook').textContent =

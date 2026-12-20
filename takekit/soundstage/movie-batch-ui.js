@@ -23,6 +23,28 @@
   let model, rows, selected, preview, video, job;
   let layout, overlay, showCover;
   const pans = new Map();
+  const play = $('batchPlay');
+  let playing = false, resumable = false, request, shortCursor;
+  const motion = MovieMotion.create({
+    current: () => ({
+      row: preview,
+      frame: seek.valueAsNumber,
+      meta: model.meta,
+      active: !!layout?.axis && !showCover && mode.value === 'crop',
+      busy: !!job,
+    }),
+    pans,
+    status,
+    go(i) {
+      const changed = i !== seek.valueAsNumber;
+      seek.value = i;
+      if (changed) locate();
+      else {
+        motion.sync();
+        paint();
+      }
+    },
+  });
   const guide = $('batchGuide'),
     screenBox = $('batchScreen');
   const guideCtx = guide.getContext('2d', { alpha: false });
@@ -35,7 +57,7 @@
       guide.width = W;
       guide.height = H;
     }
-    const [sx, sy, sw, sh] = MovieReframe.geometry(model.meta, layout, +pan.value).crop;
+    const [sx, sy, sw, sh] = MovieReframe.windowAt(model.meta, layout, motion.position()).crop;
     const x = (sx * W) / w,
       y = (sy * H) / h,
       cw = (sw * W) / w,
@@ -111,15 +133,18 @@
         art.width = width;
         art.height = height;
       }
-      if (layout) layout.paint(ctx, video, +pan.value);
+      if (layout) layout.paint(ctx, video, motion.position());
       else ctx.drawImage(video, 0, 0, art.width, art.height);
       if (burn.checked) overlay(ctx, model.meta.times[i] / 1000);
     }
     label.hidden = true;
     art.hidden = false;
   }
-  function locate() {
-    if (!model) return;
+  function syncTime() {
+    if (!showCover) shortCursor = seek.valueAsNumber;
+    $('batchCrop').hidden = showCover || !layout?.axis || mode.value !== 'crop';
+    play.hidden = showCover || !layout;
+    motion.sync();
     $('batchFrames').textContent = showCover
       ? '封面 · 原片第 ' + (seek.valueAsNumber + 1) + ' 帧'
       : layout
@@ -129,6 +154,80 @@
       seconds(MovieLayer.elapsed(model.meta, preview.from, seek.valueAsNumber)) +
       ' / ' +
       seconds(preview.duration);
+  }
+  function pause() {
+    if (!playing) return;
+    playing = false;
+    if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(request);
+    else cancelAnimationFrame(request);
+    video.pause();
+    play.textContent = '▶ 试看';
+    play.setAttribute('aria-pressed', 'false');
+  }
+  function finish() {
+    if (!playing) return;
+    pause();
+    seek.value = preview.to - 1;
+    locate();
+  }
+  function playLine() {
+    if (playing) {
+      pause();
+      locate();
+      resumable = true;
+      play.textContent = '▶ 继续';
+      return;
+    }
+    if (!model || job || showCover) return;
+    const target = video;
+    const row = preview;
+    const active = () => playing && video === target && preview === row;
+    function tick(_, metadata) {
+      if (!active()) return;
+      if (!video.seeking) {
+        const us = Math.round((metadata?.mediaTime ?? video.currentTime) * 1e6);
+        const frame = MovieLayer.frameAt(model.meta.times, us);
+        if (frame >= row.to - 1) return finish();
+        if (frame >= row.from) {
+          seek.value = frame;
+          syncTime();
+          paint();
+        }
+      }
+      schedule();
+    }
+    function schedule() {
+      request = target.requestVideoFrameCallback
+        ? target.requestVideoFrameCallback(tick)
+        : requestAnimationFrame(tick);
+    }
+    const resume = resumable;
+    resumable = false;
+    playing = true;
+    play.textContent = 'Ⅱ 暂停';
+    play.setAttribute('aria-pressed', 'true');
+    if (!resume) seek.value = preview.from;
+    syncTime();
+    target.currentTime = model.sampleTime(model.meta, seek.valueAsNumber);
+    schedule();
+    target.play().catch(() => {
+      if (!active()) return;
+      pause();
+      status('无法播放，请拖动时间条逐帧检查。', true);
+    });
+  }
+  play.onclick = playLine;
+  // Freeze preview before applying an edit; never change the main player.
+  for (const event of ['pointerdown', 'input', 'change', 'click', 'keydown'])
+    box.addEventListener(event, (e) => {
+      if (e.target !== play && playing) pause();
+    }, true);
+  function locate() {
+    if (!model) return;
+    pause();
+    resumable = false;
+    play.textContent = '▶ 试看';
+    syncTime();
     if (video.readyState < 2 && !video.seeking) return;
     video.currentTime = model.sampleTime(model.meta, seek.valueAsNumber);
     if (!video.seeking) paint();
@@ -150,8 +249,7 @@
     seek.min = row.from;
     seek.max = row.to - 1;
     seek.value = cursor ?? (showCover ? (frames.get(row.number) ?? row.center) : row.center);
-    pan.value = pans.get(row.number) ?? 50;
-    $('batchPanValue').textContent = pan.value + '%';
+    if (showCover) shortCursor = row.center;
     updateCopy();
     locate();
   }
@@ -189,6 +287,8 @@
           (pad.value === '0'
             ? '每句只保留显示歌词的帧。'
             : '两句间的空白帧由相邻片段分配，不会重复。');
+    if (motion.paths.size && (!layout?.axis || mode.value !== 'crop'))
+      $('batchHelp').textContent += '工程保留关键帧，此画幅或模式下不移动。';
     status(
       picked.length
         ? projects
@@ -253,7 +353,17 @@
   }
   function refresh() {
     const current = preview.number;
-    rows = MovieBatch.plan(model.meta, model.timing, +pad.value);
+    const next = MovieBatch.plan(model.meta, model.timing, +pad.value);
+    const conflict = next.find((r) => motion.paths.get(r.number)?.keys.some(
+      (k) => k.frame < r.from || k.frame >= r.to,
+    ));
+    if (conflict) {
+      pad.value = pad.dataset.applied;
+      status('第 ' + conflict.number + ' 句的留白内有关键帧。请先移除该点，再缩短留白。', true);
+      return;
+    }
+    pad.dataset.applied = pad.value;
+    rows = next;
     for (const row of rows) {
       const i = frames.get(row.number);
       if (i < row.from || i >= row.to) frames.delete(row.number);
@@ -264,11 +374,16 @@
   }
   function snapshot() {
     if (!box.open || !model || job) throw Error('请先结束当前导出。');
+    pause();
     const { times } = model.meta;
     const cursor = seek.valueAsNumber;
     return {
       pad: +pad.value,
-      ...(layout && { output: output() }),
+      ...((layout || motion.paths.size) && {
+        output: output() ?? {
+          aspect: 'source', mode: mode.value, position: +position.value, showCover,
+        },
+      }),
       burn: burn.checked,
       covers: covers.checked,
       ratio: +aspect.value,
@@ -283,7 +398,8 @@
           from,
           to,
           selected: selected.has(number),
-          ...(layout && { pan: pans.get(number) ?? 50 }),
+          ...((layout || motion.paths.size) && { pan: pans.get(number) ?? 50 }),
+          ...(motion.paths.size > 0 && { motion: motion.paths.get(number) ?? null }),
           frame,
           stamp: frame === null ? null : times[frame],
           copy: copy.has(number) ? { ...copy.get(number) } : null,
@@ -296,6 +412,8 @@
     model = data;
     const saved = draft?.batch;
     pad.value = String(saved?.pad ?? 0);
+    pad.dataset.applied = pad.value;
+    motion.reset();
     burn.checked = saved?.burn ?? true;
     covers.checked = saved?.covers ?? false;
     shape.value = saved?.output?.aspect ?? 'source';
@@ -317,6 +435,7 @@
     selected = new Set();
     if (saved) {
       for (const r of saved.rows) {
+        if (r.motion) motion.paths.set(r.number, r.motion);
         if (r.pan !== undefined) pans.set(r.number, r.pan);
         if (r.selected) selected.add(r.number);
         if (r.frame !== null) frames.set(r.number, r.frame);
@@ -342,6 +461,7 @@
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
+    video.onended = finish;
     video.onloadeddata = locate;
     video.onseeked = () => {
       // Wait until the decoder has presented the new picture before drawing.
@@ -351,6 +471,7 @@
       });
     };
     video.onerror = () => {
+      pause();
       label.textContent = '无法预览，请重新加载视频。';
       art.hidden = true;
       label.hidden = false;
@@ -379,6 +500,9 @@
       status('正在取消导出…');
       return;
     }
+    pause();
+    motion.reset();
+    video.onended = null;
     const { onClose } = model;
     video.onloadeddata = video.onseeked = video.onerror = null;
     video.removeAttribute('src');
@@ -403,6 +527,7 @@
       if (el.id !== 'batchClose') el.disabled = value;
     $('batchClose').textContent = value ? '取消导出' : '返回视频';
     if (!value) {
+      motion.sync();
       $('batchAll').disabled = $('batchNone').disabled = !list.childElementCount;
       save.disabled = !selected.size;
     }
@@ -418,7 +543,9 @@
     try {
       const blob = await MovieBatch.exportZip({
         ...model,
-        rows: layout ? picked.map((r) => ({ ...r, pan: pans.get(r.number) ?? 50 })) : picked,
+        rows: layout ? picked.map((r) => ({
+          ...r, pan: pans.get(r.number) ?? 50, motion: motion.paths.get(r.number),
+        })) : picked,
         output: output(),
         burn: burn.checked,
         covers: settings(),
@@ -478,7 +605,7 @@
   function switchView(cover) {
     if (showCover !== cover) {
       showCover = cover;
-      if (cover) seek.value = frames.get(preview.number) ?? preview.center;
+      seek.value = cover ? frames.get(preview.number) ?? preview.center : shortCursor;
       locate();
       summary();
     } else paint();
@@ -488,6 +615,7 @@
     mode.onchange =
     position.onchange =
       () => {
+        if (showCover) seek.value = shortCursor;
         configure();
         showCover = !layout && covers.checked;
         if (showCover) seek.value = frames.get(preview.number) ?? preview.center;
@@ -495,9 +623,7 @@
         summary();
       };
   pan.oninput = () => {
-    pans.set(preview.number, +pan.value);
-    $('batchPanValue').textContent = pan.value + '%';
-    switchView(false);
+    motion.set(+pan.value);
   };
   $('batchCenter').onclick = () => {
     pan.value = 50;

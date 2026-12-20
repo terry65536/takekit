@@ -140,6 +140,82 @@
   min-width: 80px;
   flex: 1;
 }
+#batchPlay,
+#batchKey,
+#batchUndo,
+#batchMotion select {
+  font-size: 13px;
+  padding: 6px 9px;
+  margin: 0;
+  min-height: 32px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+#batchPlay,
+#batchKey {
+  color: var(--accent);
+  background: #19332f;
+  border-color: #3f756a;
+}
+#batchMotion:not([hidden]) {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #343f41;
+  background: #171e20;
+}
+.motionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#batchUndo {
+  color: var(--accent);
+  margin-left: auto;
+}
+#batchHint {
+  display: block;
+  color: #bec9ca;
+  margin-top: 7px;
+  line-height: 1.5;
+  font-size: 12px;
+}
+#batchGraph {
+  position: relative;
+  height: 42px;
+  margin: 9px 6px 0;
+  color: var(--accent);
+  background: repeating-linear-gradient(to right, #93a1ac28 0 1px, transparent 1px 10%),
+    linear-gradient(transparent 49%, #93a1ac30 49% 51%, transparent 51%), #0f1617;
+  cursor: pointer;
+}
+#batchGraph svg,
+#batchDots,
+#batchNeedle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#batchNeedle {
+  width: 2px;
+  background: #ffcf78;
+  pointer-events: none;
+}
+#batchDots i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: currentColor;
+  border: 1px solid #132024;
+}
+#batchPlay[hidden],
+#batchMotion [hidden] {
+  display: none;
+}
 .batchSettings {
   border-top: 1px solid var(--edge);
   padding-top: 14px;

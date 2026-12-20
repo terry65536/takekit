@@ -1,4 +1,4 @@
-# TakeKit 工程文件 · 格式 1 至 8
+# TakeKit 工程文件 · 格式 1 至 9
 
 保存路径由浏览器的下载设置决定。打开工程请使用 `studio.html` 里的「打开工程」。保留文件原样即可。示例见 [Night-Ferry.takekit](examples/Night-Ferry.takekit)。
 
@@ -9,7 +9,7 @@
 | 条目 | 内容 | 限制 |
 | --- | --- | --- |
 | `project.json` | UTF-8 编码的名称、界面状态、字幕、素材原文件名和 MIME 类型 | 16 MiB |
-| `movie.mp4` | 格式 5、6、7、8 专用，原片及自带音轨 | 256 MiB |
+| `movie.mp4` | 格式 5、6、7、8、9 专用，原片及自带音轨 | 256 MiB |
 | `sound.*` | 声景原始音轨，示例曲也会内嵌为 WAV | 128 MiB |
 | `reference.*` | 可选的对照视频或音频 | 256 MiB |
 | `cover.*` | 可选的封面配图 | 30 MiB |
@@ -105,3 +105,19 @@ TakeKit 1.16 在存在视频选区时写入格式 6，全部素材与格式 5 �
 [读取器](project.js)核对目录、文件边界、清单结构、字段范围和 CRC32。[工作台](project-ui.js)显示内容清单，常规工程确认后在独立的工具页面载入素材。视频工程先在后台解析和定位，成功后仅打开声景草稿。全部准备就绪才切换视图。浏览器只在加载时检查能否解码和定位，不能保证长视频的每一帧都可用。工程加载失败时，可先保存当前作品，再检查文件和浏览器的格式支持。
 
 开发者可执行 `node --test tests/project.test.cjs tests/series-project.test.cjs`、`python tests/project.py` 与 `python tests/series_project.py`。后者需要 Playwright 和本机 Chrome。
+
+### 格式 9 · 取景关键帧
+
+从 1.21 起，至少有一句设置了关键帧才会写入格式 9。沿用格式 8。批量窗口的 `output.aspect` 可额外为 `source`，此时 `showCover` 与 `covers` 相同。原片、全画面柔焦和无裁切空间时停用移动，继续保存路径供切换回来使用。
+
+每一行新增 `motion`，固定位置填 `null`。其余行写入 `curve` 和 `keys`，`pan` 仍是该句的静态备用位置。
+
+```json
+{"curve":"smooth","keys":[{"frame":16,"stamp":640000,"pan":0},{"frame":66,"stamp":2640000,"pan":75}]}
+```
+
+- `frame` 为从零开始的原片帧序号，在该句含留白的范围内。`stamp` 为原片显示时间戳，单位微秒。两者均严格递增，载入时还会与视频时间表逐项比对。`pan` 为 0 至 100 的整数。每句 1 至 24 个点。
+- 两点之间按已过时间比例 `t` 插值，`linear` 用 `t`，`smooth` 用 `t²(3−2t)`。首尾保持端点位置，取景时保留小数精度。
+- **导出清单**　`clips.json` 里实际使用移动的片段以 `motion` 替代静态 `pan`。这里的 `frame` 改为短片内从 1 开始的帧号，`timeUs` 为相对短片开头的微秒数。原片、柔焦模式不导出路径。未勾选行的路径仅在编辑工程内保留。
+
+[实际工程](examples/Night-Ferry-motion.takekit) · [短片及清单](examples/Night-Ferry-motion.zip)

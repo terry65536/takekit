@@ -703,6 +703,7 @@
                 <span id="batchWaiting">正在定位画面…</span>
               </div>
               <div class="row batchScrub">
+                <button id="batchPlay" title="静音播放当前短片" hidden>▶ 试看</button>
                 <input id="batchSeek" type="range" min="0" step="1" aria-label="逐帧预览当前句" />
                 <span class="num" id="batchClock"></span>
               </div>
@@ -750,6 +751,26 @@
                   <output for="batchPan" id="batchPanValue" class="num"></output>
                   <button id="batchCenter" class="link">居中</button>
                 </div>
+                <section id="batchMotion" aria-label="本句取景关键帧" hidden>
+                  <div class="motionActions">
+                    <button id="batchKey">＋ 关键帧</button>
+                    <select id="batchCurve" aria-label="当前句移动速度" hidden>
+                      <option value="smooth">缓入缓出</option>
+                      <option value="linear">匀速</option>
+                    </select>
+                    <select id="batchKeys" aria-label="跳到关键帧" hidden></select>
+                    <button class="link" id="batchUndo" disabled>撤销</button>
+                  </div>
+                  <div id="batchGraph" aria-hidden="true" hidden>
+                    <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
+                      <path id="batchPath" fill="none" stroke="currentColor"
+                        vector-effect="non-scaling-stroke" stroke-width="2" />
+                    </svg>
+                    <div id="batchDots"></div>
+                    <b id="batchNeedle"></b>
+                  </div>
+                  <small id="batchHint"></small>
+                </section>
               </div>
               <div class="row batchFlags">
                 <label class="batchCheck"
@@ -966,7 +987,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.20.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.21.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -993,6 +1014,7 @@
     <script src="movie-covers.js"></script>
     <script src="movie-reframe.js"></script>
     <script src="movie-batch.js"></script>
+    <script src="movie-motion.js"></script>
     <script src="movie-batch-ui.js"></script>
     <script src="movie-ui.js"></script>
     <script src="karaoke-ui.js"></script>
