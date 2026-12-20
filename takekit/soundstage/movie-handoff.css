@@ -23,3 +23,36 @@
 #handoffHint{color:#bfced5;font-size:13px;line-height:1.65;margin:13px 0}
 #handoffConfirm{margin-left:auto;color:#152d24;background:#92e8ce;font-weight:600}
 #handoffConfirm:disabled{opacity:.5}
+
+#handoffBox[data-multi]{width:min(670px,95vw)}
+#handoffBox[data-multi] #handoffInfo{margin:14px 0 5px;font-weight:600}
+#handoffSources{font-size:13px;color:#c9d2df}
+#handoffSummary{cursor:pointer;max-width:100%;width:fit-content;line-height:1.85}
+#handoffFiles{max-height:110px;overflow:auto;font-size:13px;padding:5px 0 5px 10px;line-height:1.7;overflow-wrap:anywhere}
+#handoffTabs,#handoffPager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+#handoffPager{justify-content:center;margin-bottom:0;font-size:13px}
+#handoffBox #handoffTabs button,#handoffBox #handoffPager button{font-size:13px;padding:5px 11px;border-radius:20px;min-height:32px}
+#handoffTabs [aria-pressed=true]{background:#40354e;color:#ebcdff;border-color:#996eba}
+#handoffBox[data-multi] #handoffRows{max-height:44dvh;overscroll-behavior:contain}
+.handoffRow .groupHead{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:100%}
+.handoffRow .groupHead span{padding:2px 8px;border-radius:12px;background:#3a3048;white-space:nowrap}
+.handoffRow[data-status=conflict]{border-color:#87604a;background:#2c2524}
+.handoffRow[data-status=conflict] .groupHead span{background:#583629;color:#ffca95}
+.handoffRow[data-status=pass] .groupHead span{background:#1e443d}
+.handoffRow .opinions{flex:1 0 100%;min-width:0;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #ffffff18;padding-top:10px}
+.handoffRow .opinions>div{display:flex;gap:8px;align-items:baseline;font-size:13px;flex-wrap:wrap;min-width:0;max-width:100%;padding-right:12px}
+.handoffRow .opinions b{color:#aebdcb;font-variant-numeric:tabular-nums}
+.handoffRow .opinions em{font-style:normal;color:#d8c6eb}
+.handoffRow [data-verdict=pass] em{color:#98efd6}
+.handoffRow [data-verdict=revise] em,.handoffRow [data-verdict=stale] em{color:#ffc792}
+.handoffRow .opinions p{font-size:14px;flex:1 1 170px;min-width:0;color:#fff7e8;unicode-bidi:plaintext}
+#handoffBox #handoffSelect{font-size:13px;background:none;color:#a1e9d4;border:0}
+@media(max-width:530px){
+ #handoffBox[data-multi] .handoffRow{padding:10px}
+ #handoffBox #handoffTabs button{font-size:12px;padding:5px 8px}
+ #handoffBox[data-multi] #handoffConfirm{flex:1 0 100%}
+ #handoffBox[data-multi] footer button{font-size:13px;padding:6px 9px}
+ #handoffBox[data-multi] h2{font-size:18px}
+}
+#handoffBox #handoffReport{color:#e6d2ff;border-color:#756083;background:#342c40}
+#handoffBox[data-multi] footer{padding:8px 0 0;border:0}

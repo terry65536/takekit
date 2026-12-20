@@ -815,8 +815,8 @@
                   </div>
                   <div class="handoffLinks">
                     <button id="reviewBuild">生成复核页</button>
-                    <button id="receiptOpen">导入回执</button>
-                    <input id="receiptFile" type="file" accept=".json,application/json" hidden />
+                    <button id="receiptOpen">导入回执（可多选）</button>
+                    <input id="receiptFile" type="file" multiple accept=".json,application/json" hidden />
                     <button id="receiptAgain" class="link" hidden>查看上次回执</button>
                     <button id="receiptUndo" class="link" hidden>撤回导入</button>
                   </div>
@@ -877,9 +877,25 @@
             <button id="handoffClose">返回</button>
           </header>
           <p id="handoffInfo" role="status"></p>
+          <div id="handoffPanel" hidden>
+            <details id="handoffSources">
+              <summary id="handoffSummary"></summary>
+              <div id="handoffFiles"></div>
+            </details>
+            <div id="handoffTabs" role="group" aria-label="筛选复核区间"></div>
+          </div>
           <div id="handoffRows"></div>
+          <div id="handoffPager" hidden>
+            <button id="handoffPrev">上一页</button>
+            <span id="handoffPage" aria-live="polite"></span>
+            <button id="handoffNext">下一页</button>
+          </div>
           <p id="handoffHint"></p>
-          <footer><button id="handoffConfirm" hidden></button></footer>
+          <footer>
+            <button id="handoffReport" hidden>导出意见清单 TXT</button>
+            <button id="handoffSelect" hidden></button>
+            <button id="handoffConfirm" hidden></button>
+          </footer>
         </dialog>
         <dialog id="followBox" aria-labelledby="followTitle">
           <header>
@@ -1068,7 +1084,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.25.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.26.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -1098,6 +1114,7 @@
     <script src="movie-review.js"></script>
     <script src="movie-review-ui.js"></script>
     <script src="movie-handoff.js"></script>
+    <script src="movie-consensus.js"></script>
     <script src="movie-review-page.js"></script>
     <script src="movie-handoff-ui.js"></script>
     <script src="movie-motion.js"></script>

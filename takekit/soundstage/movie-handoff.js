@@ -85,14 +85,16 @@
         return { r, status:'stale' };
       const status = !state.selected.has(r.line) ? 'excluded' : r.verdict==='revise' ? 'revise'
         : r.verdict==='open' ? 'open' : item.done ? 'same' : 'pass';
-      return {r, item, status, original:state.paths.get(r.line)};
+      return {r, item, status, original:state.paths.get(r.line), aspect:state.aspect, source:state.meta.file};
     });
   }
   function changes(state, entries) {
     const edits = new Map();
     for (const entry of entries) {
       const {r, status, item, original} = entry;
-      check(status==='pass' && state.selected.has(r.line) && original===state.paths.get(r.line) &&
+      check(status==='pass' && state.aspect===entry.aspect && state.meta.file===entry.source &&
+        (!entry.votes || entry.votes.every(v=>v?.status==='pass')) &&
+        state.selected.has(r.line) && original===state.paths.get(r.line) &&
         original.estimates[item.index].reviewedFor!==state.aspect, '取景或核对状态已变化，请重新导入。');
       const path = edits.get(r.line) ?? original;
       check(path.estimates[item.index].reviewedFor!==state.aspect);

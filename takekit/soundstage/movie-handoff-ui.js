@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const api=MovieHandoff;
+  const api=MovieHandoff, team=MovieConsensus;
   function create({current, pause, download, focus, motion, status}) {
     const dlg=$('handoffBox'), confirm=$('handoffConfirm'), list=$('handoffRows');
     const info=$('handoffInfo'), hint=$('handoffHint'), pick=$('receiptFile');
@@ -17,6 +17,11 @@
       controller=null;
       action=null;
       if(dlg.open) dlg.close();
+      delete dlg.dataset.multi;
+      for(const id of ['handoffPanel','handoffPager','handoffSelect','handoffReport']) $(id).hidden=true;
+      for(const id of ['handoffNext','handoffPrev','handoffSelect','handoffReport']) $(id).onclick=null;
+      $('handoffFiles').replaceChildren();
+      $('handoffTabs').replaceChildren();
       list.replaceChildren();
     }
     function reset() {
@@ -75,19 +80,146 @@
         download({items,rows});
       };
     }
-    async function inspect(file) {
-      open('核对回执');
+    // Keep only a screenful of rows in the DOM. Selection is scoped to this
+    // inspection and never survives a new comparison or a change of project.
+    function showBatch(files, groups, aspect) {
+      const panel=$('handoffPanel'), names=$('handoffFiles');
+      const chosen=new Set();
+      const follow=g=>!['pass','same','excluded'].includes(g.status);
+      const attention=groups.filter(follow);
+      const conflicts=groups.filter(g=>g.status==='conflict');
+      const passes=groups.filter(g=>g.status==='pass');
+      const tabs=$('handoffTabs');
+      const size=24;
+      let subset=groups, offset=0;
+      dlg.dataset.multi='true';
+      panel.hidden=false;
+      names.replaceChildren();
+      files.forEach((file,i)=>{
+        const line=text('div','#'+(i+1)+'　');
+        line.append(text('bdi',file.name));
+        names.append(line);
+      });
+      $('handoffSources').open=false;
+      $('handoffSummary').textContent=files.length+' 份回执 · 查看文件顺序';
+      info.textContent=passes.length+' 处可应用 · '+conflicts.length+' 处意见分歧 · 共 '+groups.length+' 处';
+      hint.textContent='本批回执全部通过的区间才可勾选。清单含全部留言，分享前请检查。';
+      function update() {
+        confirm.hidden=!passes.length || subset!==groups;
+        confirm.disabled=!chosen.size;
+        confirm.textContent=chosen.size?'应用 '+chosen.size+' 处通过记录':'请勾选通过记录';
+        $('handoffSelect').hidden=confirm.hidden;
+        $('handoffSelect').textContent=chosen.size===passes.length?'取消全选':'全选一致通过';
+      }
+      function paint() {
+        list.replaceChildren();
+        list.scrollTop=0;
+        for(const match of subset.slice(offset,offset+size)) {
+          const {r,item,votes,status:kind}=match;
+          const el=row();
+          el.dataset.status=kind;
+          const header=document.createElement(kind==='pass'?'label':'div');
+          header.className='groupHead';
+          if(kind==='pass') {
+            const input=document.createElement('input');
+            input.type='checkbox';
+            input.checked=chosen.has(match);
+            input.onchange=()=>{
+              if(input.checked) chosen.add(match);
+              else chosen.delete(match);
+              update();
+            };
+            header.append(input);
+          }
+          header.append(text('strong',team.name(r)),text('span',team.labels[kind]));
+          if(item?.done && kind!=='same') header.append(text('small','本地已核对'));
+          el.append(header);
+          if(item) {
+            const jump=text('button','定位');
+            jump.setAttribute('aria-label','定位到'+team.name(r));
+            jump.onclick=()=>{
+              const mid=MovieReview.context(item,current().meta.times).middle;
+              close();
+              focus(item.row,mid);
+              status(team.name(r)+' · '+team.labels[kind]+'。点「查看上次回执」继续比对。');
+            };
+            el.append(jump);
+          }
+          const detail=document.createElement('div');
+          detail.className='opinions';
+          votes.forEach((v,i)=>{
+            const line=document.createElement('div');
+            line.dataset.verdict=v?.status==='stale'?'stale':(v?.r.verdict||'missing');
+            line.append(text('b','#'+(i+1)),text('em',team.decision(v)));
+            if(v?.r.note) line.append(text('p',v.r.note));
+            detail.append(line);
+          });
+          el.append(detail);
+        }
+        $('handoffPager').hidden=subset.length<=size;
+        $('handoffPage').textContent=(offset+1)+'–'+Math.min(offset+size,subset.length)+' / '+subset.length;
+        $('handoffPrev').disabled=offset===0;
+        $('handoffNext').disabled=offset+size>=subset.length;
+        update();
+      }
+      tabs.replaceChildren();
+      for(const [title,items] of [['全部',groups],['待跟进',attention],['有分歧',conflicts]]) {
+        const btn=text('button',title+' '+items.length);
+        btn.disabled=!items.length;
+        btn.setAttribute('aria-pressed',String(items===groups));
+        btn.onclick=()=>{
+          subset=items;
+          offset=0;
+          for(const tab of tabs.children) tab.setAttribute('aria-pressed',String(tab===btn));
+          paint();
+        };
+        tabs.append(btn);
+      }
+      $('handoffPrev').onclick=()=>{offset-=size;paint();};
+      $('handoffNext').onclick=()=>{offset+=size;paint();};
+      $('handoffSelect').onclick=()=>{
+        if(chosen.size===passes.length) chosen.clear();
+        else for(const g of passes) chosen.add(g);
+        paint();
+      };
+      $('handoffReport').onclick=()=>saveFile(new Blob(['\ufeff',team.report(groups,aspect)],
+        {type:'text/plain;charset=utf-8'}),'TakeKit-review-notes.txt');
+      $('handoffReport').hidden=false;
+      paint();
+      action=()=>{if(subset===groups) apply([...chosen]);};
+    }
+    function apply(chosen) {
+      try {
+        const changes=api.changes(current(),chosen);
+        if(!changes.size) return;
+        close();
+        motion.importReviews(changes);
+        sync();
+        status('已应用 '+chosen.length+' 处通过记录。保存批量工程可保留进度。');
+      } catch(e) {
+        hint.textContent=e.message;
+        confirm.disabled=true;
+      }
+    }
+    async function inspect(files) {
+      const multi=(files || receipt.files).length>1;
+      open(multi?'对照多份回执':'核对回执');
       controller=new AbortController();
       const {signal}=controller;
       info.textContent='正在本机比对原片、区间与取景路径…';
       try {
-        if(file && file.size>api.limit) throw Error('回执文件过大。');
-        const doc=file?api.parse(await file.text()):receipt;
+        const batch=files ? {files:files.map(f=>({name:f.name})),docs:await team.read(files,signal)} : receipt;
         signal.throwIfAborted();
-        const matches=await api.compare(current(),doc,signal);
+        const state=current();
+        const matches=multi ? await team.compare(state,batch.docs,signal)
+          : await api.compare(state,batch.docs[0],signal);
         signal.throwIfAborted();
-        if(matches.some(e=>e.item)) receipt=doc;
+        if(matches.some(e=>e.item)) receipt=batch;
         sync();
+        if(multi) {
+          showBatch(batch.files,matches,state.aspect);
+          return;
+        }
         const options=[];
         const count=key=>matches.filter(m=>m.status===key).length;
         info.textContent=count('pass')+' 处可应用 · '+count('revise')+' 处需调整 · '+
@@ -127,20 +259,7 @@
         hint.textContent='仅将勾选的通过记录标为已核。版本不符、未勾选和需调整的区间保持原状。说明保存在回执中。请确认文件来源可信。';
         confirm.hidden=!options.length;
         update();
-        action=()=>{
-          const chosen=options.filter(o=>o.input.checked).map(o=>o.match);
-          try {
-            const changes=api.changes(current(),chosen);
-            if(!changes.size) return;
-            close();
-            motion.importReviews(changes);
-            sync();
-            status('已应用 '+chosen.length+' 处通过记录。保存批量工程可保留进度。');
-          } catch(e) {
-            hint.textContent=e.message;
-            confirm.disabled=true;
-          }
-        };
+        action=()=>apply(options.filter(o=>o.input.checked).map(o=>o.match));
       } catch(e) {
         if(signal.aborted) return;
         info.textContent='未应用任何改动';
@@ -150,9 +269,9 @@
     $('reviewBuild').onclick=prepare;
     $('receiptOpen').onclick=()=>pick.click();
     pick.onchange=()=>{
-      const file=pick.files[0];
+      const files=Array.from(pick.files);
       pick.value='';
-      if(file) inspect(file);
+      if(files.length) inspect(files);
     };
     previous.onclick=()=>inspect(null);
     undo.onclick=()=>{
