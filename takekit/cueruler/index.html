@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="burn.css" />
     <link rel="stylesheet" href="draft.css" />
     <link rel="stylesheet" href="pair.css" />
+    <link rel="stylesheet" href="soft.css" />
     <style>
       :root {
         --accent: #82e6c2;
@@ -309,7 +310,7 @@
       <header class="head">
         <div>
           <h1>字幕尺 · 制作与校对</h1>
-          <p>文稿打轴、双语合并、校时与字幕压制。</p>
+          <p>文稿打轴、双语合并、软字幕与视频压制。</p>
         </div>
         <div class="actions">
           <button id="draftOpen">文稿打轴</button>
@@ -321,7 +322,7 @@
           >
             ＋ 对照音视频</button
           ><button id="txt">导出 TXT</button><button id="srt">导出 SRT</button
-          ><button id="vtt">导出 VTT</button
+          ><button id="vtt">导出 VTT</button><button id="softOpen">软字幕 MP4</button
           ><button class="primary" id="burnOpen">字幕压制 ↓</button>
         </div>
       </header>
@@ -408,6 +409,82 @@
             </div>
           </aside>
         </div>
+        <dialog id="softDialog" aria-labelledby="softTitle">
+          <div class="between softHead">
+            <div>
+              <span class="num">CUERULER　/　MP4</span>
+              <h2 id="softTitle">可切换字幕</h2>
+            </div>
+            <button id="softClose" class="link">返回校对</button>
+          </div>
+          <div id="softBody" hidden>
+            <section class="softStage">
+              <div id="softScreen">
+                <video id="softVideo" playsinline preload="auto"></video>
+                <div id="softCaption" hidden></div>
+              </div>
+              <div class="row softTransport">
+                <button id="softPlay" aria-label="播放预览">▶</button>
+                <input
+                  type="range"
+                  id="softSeek"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="预览位置（毫秒）"
+                />
+                <output class="num" id="softTime"></output>
+              </div>
+              <div class="between softCueNav">
+                <div class="row">
+                  <button class="link" id="softPrev">← 上一句</button
+                  ><button class="link" id="softNext">下一句 →</button>
+                </div>
+                <span class="note" id="softCounter"></span>
+              </div>
+              <div id="softTracks" role="group" aria-label="预览时切换字幕"></div>
+            </section>
+            <section class="softSettings">
+              <h3 id="softSettingsTitle">写入字幕轨</h3>
+              <div id="softMake">
+                <div id="softModes" class="opts">
+                  <button aria-pressed="true" id="softSingle">完整单轨</button>
+                  <button aria-pressed="false" id="softSplit">双语三轨</button>
+                </div>
+                <p class="note" id="softHint"></p>
+                <div id="softLang">
+                  <label
+                    ><span id="softFirstTitle">字幕语言</span
+                    ><select id="softFirst"></select
+                  ></label>
+                  <label id="softSecondBox" hidden
+                    >第二行语言<select id="softSecond"></select
+                  ></label>
+                </div>
+              </div>
+              <div id="softRead" hidden>
+                <p>正在读取成品中的字幕轨。切换预览后，可以单独下载这一轨的 SRT。</p>
+                <button id="softBack" class="link">← 回到原片设置</button>
+              </div>
+              <div id="softReport">
+                <strong id="softName"></strong>
+                <p id="softInfo"></p>
+                <div id="softTags"></div>
+              </div>
+              <button class="wide" id="softSrt">下载当前轨 SRT</button>
+              <p class="note">
+                播放器决定字体和默认轨道。发布平台可能忽略字幕轨，需要始终显示时请用「字幕压制」。
+              </p>
+            </section>
+          </div>
+          <div class="between softFoot">
+            <p role="status" id="softNote"></p>
+            <div class="row">
+              <button id="softReplay" hidden>回看成品</button
+              ><button class="primary" id="softDownload" disabled>导出软字幕 MP4 ↓</button>
+            </div>
+          </div>
+        </dialog>
         <dialog id="pairDialog" aria-labelledby="pairTitle">
           <div class="between pairHead">
             <div>
@@ -726,7 +803,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.8.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.9.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -735,6 +812,7 @@
     <script src="pair.js"></script>
     <script src="mp4.js"></script>
     <script src="reader.js"></script>
+    <script src="soft.js"></script>
     <script src="captions.js"></script>
     <script src="compose.js"></script>
     <script src="app.js"></script>
@@ -742,5 +820,6 @@
     <script src="timing.js"></script>
     <script src="draft.js"></script>
     <script src="burn.js"></script>
+    <script src="soft-ui.js"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-# TakeKit 1.8 · UP 主的三件套
+# TakeKit 1.9 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -9,8 +9,22 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、示例 WAV |
-| [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
+| [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 软字幕或压制版 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 同一个 MP4，切换双语、中文、英文或关闭字幕
+
+**先试成品。** 打开 [字幕尺](cueruler/index.html)，用「对照音视频」选 [《夜航》三轨样片](examples/Night-Ferry-soft.mp4)，点「软字幕 MP4」。在画面下方切到 English，再点「下载当前轨 SRT」，就能单独拿到英文字幕。
+
+**自己做一份。** 在 [联动工作台](studio.html) 打开 [《夜航》双语工程](examples/Night-Ferry-bilingual.takekit)，进入字幕尺。
+
+1. 点「软字幕 MP4」→「双语三轨」。确认第一行中文、第二行 English。自己的字幕也可以按实际行序选两种不同语言。
+2. 点「导出软字幕 MP4」。导出时复制 H.264 画面和已有的 AAC 声音，逐段核对字幕后下载新文件。点「回看成品」就能检查三条轨道。
+3. 发片前确认目标播放器支持内嵌字幕。平台转码可能忽略字幕轨。需要所有人都看到文字时，可从原片使用「字幕压制」，另存一份带固定字幕的视频。
+
+三轨模式要求每条有效字幕都正好两行。其他排版可选「完整单轨」。保留原片和可编辑字幕，导出的 MP4 只保存字幕的纯文本与时间。详见[输入限制](cueruler/README.md)和[手机预览](previews/soft-mobile.png)。
+
+![在字幕尺检查中文与英文的行序和轨道](previews/soft.png)
 
 ## 把两份字幕合成中英双语
 
@@ -136,7 +150,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。声景和封面台各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -150,7 +164,8 @@ python tests/draft.py
 python tests/series.py
 python tests/series_project.py
 python tests/pair.py
-# 多画幅和字幕压制测试另需 FFmpeg 和 ffprobe
+# 以下测试另需 FFmpeg 和 ffprobe
+python tests/soft.py
 python tests/formats.py
 python tests/captions.py
 ```

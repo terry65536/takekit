@@ -207,7 +207,13 @@ $('undo').onclick = () => {
 };
 let pendingSubtitle = 0;
 function editingSubtitles() {
-  return $('dialog').open || $('burnDialog').open || $('draftDialog').open || $('pairDialog').open;
+  return (
+    $('dialog').open ||
+    $('burnDialog').open ||
+    $('draftDialog').open ||
+    $('pairDialog').open ||
+    $('softDialog').open
+  );
 }
 async function read(file, pairedMedia) {
   if (editingSubtitles()) return;

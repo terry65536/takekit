@@ -6,7 +6,7 @@
   function need(ok, msg = 'MP4 结构不完整或超出支持范围。') {
     if (!ok) throw Error(msg);
   }
-  function parse(input) {
+  function parse(input, { forRemux = false } = {}) {
     const data = new Uint8Array(input),
       view = new DataView(data.buffer, data.byteOffset, data.byteLength);
     const u16 = (p) => view.getUint16(p),
@@ -62,13 +62,106 @@
       return { scale, ticks };
     }
     const movie = times(header);
+    const layout = forRemux
+      ? { movie, header: data.slice(header.start, header.end), tracks: [], embedded: [] }
+      : null;
+    if (forRemux) {
+      need(
+        atoms.filter((a) => a.type === 'moov').length === 1 && !get(moov, 'mvex', 0, false),
+        '请使用未分片的普通 MP4。',
+      );
+      need(
+        header.end - header.p >= (data[header.p] === 1 ? 112 : 100),
+        '影片头不完整，无法添加字幕轨。',
+      );
+    }
     const tracks = list(moov.p, moov.end).filter((x) => x.type === 'trak');
     need(tracks.length > 0 && tracks.length <= 16);
+    // Read the plain UTF-8, one-chunk tx3g layout written by CueSoft.
+    // Do not guess at edit lists, style records, or other subtitle formats.
+    let textBytes = 0;
+    function readTextTrack(tr, media) {
+      const supported = (ok) =>
+        need(ok, '此字幕轨布局暂不支持回读。请使用字幕尺导出的软字幕 MP4。');
+      const mdhd = get(media, 'mdhd', 24);
+      const { scale, ticks } = times(mdhd);
+      supported(
+        data[mdhd.p] === 0 && scale === 1000 && ticks <= 300001 && !get(tr, 'edts', 0, false),
+      );
+      const langBits = u16(mdhd.p + 20);
+      const lang = String.fromCharCode(
+        ...[10, 5, 0].map((shift) => 96 + ((langBits >>> shift) & 31)),
+      );
+      supported(/^[a-z]{3}$/.test(lang));
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      const h = get(media, 'hdlr', 25);
+      supported(h.end - h.p <= 152 && data[h.end - 1] === 0);
+      const label = decoder.decode(data.subarray(h.p + 24, h.end - 1));
+      supported(label.trim() && !/[\u0000-\u001f]/.test(label));
+      const table = get(get(media, 'minf'), 'stbl');
+      const sd = get(table, 'stsd', 16);
+      const entries = list(sd.p + 8, sd.end);
+      supported(u32(sd.p + 4) === 1 && entries.length === 1 && entries[0].type === 'tx3g');
+      const sz = get(table, 'stsz', 12),
+        count = u32(sz.p + 8);
+      supported(count > 0 && count <= MAX && !u32(sz.p + 4) && sz.end - sz.p === 12 + 4 * count);
+      const chunk = get(table, 'stco', 12),
+        sc = get(table, 'stsc', 20);
+      supported(
+        u32(chunk.p + 4) === 1 &&
+          u32(sc.p + 4) === 1 &&
+          u32(sc.p + 8) === 1 &&
+          u32(sc.p + 12) === count &&
+          u32(sc.p + 16) === 1 &&
+          !get(table, 'ctts', 0, false),
+      );
+      let at = u32(chunk.p + 8),
+        index = 0,
+        ms = 0;
+      const mdat = body.find((b) => b.p <= at && at < b.end);
+      supported(mdat);
+      const stts = get(table, 'stts', 8),
+        runs = u32(stts.p + 4);
+      supported(runs > 0 && runs <= count && stts.end - stts.p === 8 + 8 * runs);
+      const cues = [];
+      for (let i = 0; i < runs; i++) {
+        const p = stts.p + 8 + 8 * i,
+          n = u32(p),
+          duration = u32(p + 4);
+        supported(n > 0 && n <= count - index && duration > 0 && duration * n <= ticks - ms);
+        for (let j = 0; j < n; j++) {
+          const len = u32(sz.p + 12 + 4 * index++);
+          textBytes += len;
+          supported(
+            len >= 2 && at + len <= mdat.end && u16(at) === len - 2 && textBytes <= 24 * 1048576,
+          );
+          if (len > 2) {
+            const text = decoder.decode(data.subarray(at + 2, at + len));
+            supported(text.trim() && !text.includes('\0'));
+            cues.push({ start: ms, end: ms + duration, text });
+          }
+          at += len;
+          ms += duration;
+        }
+      }
+      supported(ms === ticks && index === count && cues.length);
+      return { label, lang, cues, length: ticks };
+    }
     let video = null,
       audio = null;
     for (const tr of tracks) {
       const media = get(tr, 'mdia'),
         handler = tag(get(media, 'hdlr', 12).p + 8);
+      if (forRemux && handler === 'sbtl') {
+        need(layout.embedded.length < 3, '最多回读三条内嵌字幕轨。');
+        layout.embedded.push(readTextTrack(tr, media));
+        continue;
+      }
+      if (forRemux)
+        need(
+          ['vide', 'soun'].includes(handler),
+          '原片含其他附加轨道，请选择只有画面和可选音轨的源文件。',
+        );
       if (!['vide', 'soun'].includes(handler)) continue;
       const visual = handler === 'vide';
       need(visual ? !video : !audio, '请使用单视频轨、最多一条音轨的 MP4。');
@@ -134,12 +227,43 @@
       const chunks = get(table, 'stco', 8, false) || get(table, 'co64', 8);
       const large = chunks.type === 'co64';
       const chunkPositions = rows(chunks, large ? 8 : 4);
+      let original;
+      if (forRemux) {
+        const tk = get(tr, 'tkhd', 84);
+        const id = u32(tk.p + (data[tk.p] === 1 ? 20 : 12));
+        need(
+          id > 0 && id < 0xfffffffb && !layout.tracks.some((t) => t.id === id),
+          '原片轨道编号无效。',
+        );
+        need(
+          list(table.p, table.end).filter((b) => ['stco', 'co64'].includes(b.type)).length === 1,
+          '原片分块位置表重复。',
+        );
+        need(
+          !get(table, 'senc', 0, false) && !get(table, 'saio', 0, false),
+          '不支持包含辅助数据位置表的视频。',
+        );
+        const refs = get(get(get(media, 'minf'), 'dinf'), 'dref', 8);
+        const sources = list(refs.p + 8, refs.end);
+        need(
+          u32(refs.p + 4) === 1 &&
+            sources.length === 1 &&
+            sources[0].type === 'url ' &&
+            sources[0].end - sources[0].p >= 4 &&
+            u32(sources[0].p) === 1 &&
+            u16(entry.p + 6) === 1,
+          '请使用所有音视频数据都在文件内的 MP4。',
+        );
+        original = { id, box: data.slice(tr.start, tr.end), chunks: [] };
+        layout.tracks.push(original);
+      }
       need(u32(stsc[0]) === 1);
       let map = 0,
         clock = 0;
       const items = [];
       for (const [j, pos] of chunkPositions.entries()) {
         let start = large ? u64(pos) : u32(pos);
+        const begin = start;
         if (map + 1 < stsc.length && u32(stsc[map + 1]) === j + 1) map++;
         const n = u32(stsc[map] + 4);
         need(n > 0 && n <= count - items.length && u32(stsc[map] + 8) === 1);
@@ -158,6 +282,8 @@
           start += len;
           clock += durations[i];
         }
+        if (forRemux)
+          original.chunks.push({ start: begin, end: start, pos: pos - tr.start, large });
       }
       need(items.length === count && map === stsc.length - 1);
       const length = editDuration
@@ -245,7 +371,12 @@
       }
     }
     need(video, '未找到可用视频轨。');
-    return { video, audio };
+    if (forRemux)
+      need(
+        layout.embedded.every((t) => t.length === video.length),
+        '字幕时间表与原片不一致。',
+      );
+    return forRemux ? { video, audio, layout } : { video, audio };
   }
   root.CueMP4 = { parse };
 })(globalThis);
