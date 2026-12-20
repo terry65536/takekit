@@ -93,14 +93,7 @@
     const before = keep && pack ? cursor + pack.origin : NaN;
     pack = formats = null;
     try {
-      const result = K.make(sourceTrack, {
-        first: +first.value,
-        last: +last.value,
-        zero: zero.checked,
-        bilingual: both.checked,
-        position: positions[position],
-        effect: effects[effect],
-      });
+      const result = K.make(sourceTrack, selection());
       formats = Soundstage.aspects.map((a) => K.format(result, a, measure));
       pack = result;
       const rows = pack.entries,
@@ -141,30 +134,48 @@
   function pressed(id, i) {
     [...$(id).children].forEach((el, j) => el.setAttribute('aria-pressed', String(i === j)));
   }
-  function open(track) {
+  function selection() {
+    return {
+      first: +first.value,
+      last: +last.value,
+      zero: zero.checked,
+      bilingual: both.checked,
+      position: positions[position],
+      effect: effects[effect],
+      aspect: Soundstage.aspects[aspect],
+    };
+  }
+  function open(track, saved = MovieLyrics.selection(), ms = null) {
+    if (saved && saved.last >= track.entries.length) saved = null;
     initial = audio.currentTime;
     audio.pause();
     sourceTrack = track;
-    effect = track.mode === 'line' ? 2 : 0;
-    position = 0;
-    aspect = Soundstage.aspects.indexOf(options.aspect);
+    effect = saved ? effects.indexOf(saved.effect) : track.mode === 'line' ? 2 : 0;
+    position = saved ? positions.indexOf(saved.position) : 0;
+    aspect = Soundstage.aspects.indexOf(saved?.aspect ?? options.aspect);
     pressed('karaEffect', effect);
-    pressed('karaPosition', 0);
+    pressed('karaPosition', position);
     pressed('karaAspect', aspect);
-    both.checked = track.entries.some((e) => e.lines.length > 1);
-    zero.checked = false;
+    both.checked = saved?.bilingual ?? track.entries.some((e) => e.lines.length > 1);
+    zero.checked = saved?.zero ?? false;
     const list = document.createDocumentFragment();
     track.entries.forEach((e, i) => list.append(new Option(i + 1 + '　' + e.lines[0].text, i)));
     first.replaceChildren(list.cloneNode(true));
     last.replaceChildren(list);
-    first.selectedIndex = 0;
-    last.selectedIndex = track.entries.length - 1;
-    dlg.showModal();
+    first.selectedIndex = saved?.first ?? 0;
+    last.selectedIndex = saved?.last ?? track.entries.length - 1;
+    if (!dlg.open) dlg.showModal();
     dlg.scrollTop = 0;
     refresh(false);
+    if (pack && ms !== null) {
+      cursor = bound(Math.round(ms));
+      preview();
+    }
+    return pack;
   }
   function close() {
     if (busy) return;
+    MovieLyrics.remember(selection());
     stop();
     dlg.close();
     pack = sourceTrack = formats = null;
@@ -249,5 +260,5 @@
     e.preventDefault();
     close();
   };
-  root.KaraokeUI = { open, preview };
+  root.KaraokeUI = { open, preview, selection };
 })(globalThis);

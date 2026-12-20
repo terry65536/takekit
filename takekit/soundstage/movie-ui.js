@@ -18,6 +18,7 @@
     timing,
     draw,
     compare,
+    savedSelection,
     index = 0,
     revision = 0;
   const clock = (ms) => CueRuler.stamp(Math.round(ms)).replace(',', '.').replace(/^00:/, '');
@@ -54,11 +55,14 @@
       ready = valid && !!timing?.frames;
     for (const n of dlg.querySelectorAll('button,input')) {
       if (n.id !== 'mixClose')
-        n.disabled = blocked() || (!clip && !['mixPick', 'mixFile', 'mixBrowse'].includes(n.id));
+        n.disabled =
+          blocked() || (!clip && !['mixPick', 'mixFile', 'mixBrowse', 'mixOpen'].includes(n.id));
     }
     $('mixClose').textContent = job ? '取消导出' : pending ? '取消读取' : '返回剪辑包';
     $('mixPick').textContent = clip ? '更换视频' : '选择 MP4';
     $('mixSave').disabled = !ready || compare;
+    $('mixSaveProject').disabled =
+      !valid || !timing || clip.video.seeking || clip.video.readyState < 2;
     $('mixPng').disabled = !ready || compare || clip.video.seeking || clip.video.readyState < 2;
     $('mixPrev').disabled = !valid || index <= 0;
     $('mixNext').disabled = !valid || index >= clip.times.length - 1;
@@ -87,14 +91,17 @@
     $('mixPrev').disabled = blocked() || index === 0;
     $('mixNext').disabled = blocked() || index === times.length - 1;
   }
+  function sampleTime(meta, i) {
+    const from = meta.times[i],
+      to = meta.times[i + 1] ?? meta.duration * 1000;
+    return (from + Math.max(0, to - from) * 0.25) / 1e6;
+  }
   function jump(i) {
     if (!clip || blocked()) return;
     pause();
     index = Math.min(clip.times.length - 1, Math.max(0, i));
     // Seek inside the intended sample to avoid browser rounding to the preceding picture.
-    const from = clip.times[index],
-      to = clip.times[index + 1] ?? clip.duration * 1000;
-    clip.video.currentTime = (from + Math.max(0, to - from) * 0.25) / 1e6;
+    clip.video.currentTime = sampleTime(clip, index);
     seek.value = index;
     sync();
     if (!clip.video.seeking) showFrame();
@@ -212,38 +219,123 @@
     signal.throwIfAborted();
     return M.describe(video, !!audio);
   }
+  function describeClip() {
+    const { width, height, times, duration, file, hasAudio } = clip;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    seek.max = times.length - 1;
+    $('mixInfo').textContent = width + ' × ' + height + ' · ' + clock(duration);
+    $('mixName').textContent = file.name;
+    $('mixTrack').textContent = hasAudio ? '保留原片 AAC 音轨' : '原片无声，导出也无声';
+  }
+  async function stage(file, signal, m) {
+    const video = document.createElement('video');
+    try {
+      const meta = await inspect(file, signal);
+      if (
+        m &&
+        (meta.width !== m.width ||
+          meta.height !== m.height ||
+          meta.times.length !== m.frames ||
+          meta.times[m.frame] !== m.stamp)
+      )
+        throw Error('工程记录的尺寸、帧数或时间与原片不符。');
+      await playable(video, file, signal);
+      signal.throwIfAborted();
+      if (video.videoWidth !== meta.width || video.videoHeight !== meta.height)
+        throw Error('视频显示尺寸与编码尺寸不符，请先应用旋转或裁切。');
+      if (m) {
+        video.currentTime = sampleTime(meta, m.frame);
+        if (video.seeking)
+          await new Promise((resolve, reject) => {
+            const fail = () => finish(Error('无法定位到保存的画面。'));
+            const timer = setTimeout(fail, 15000);
+            function finish(error) {
+              clearTimeout(timer);
+              video.onseeked = video.onerror = null;
+              if (error) reject(error);
+              else resolve();
+            }
+            video.onseeked = () => finish();
+            video.onerror = fail;
+          });
+        if (video.readyState < 2) throw Error('无法读取保存的画面。');
+      }
+      return { file, video, ...meta };
+    } catch (e) {
+      release(video);
+      throw e;
+    }
+  }
+  function snapshot() {
+    if (!dlg.open || blocked() || !clip || !timing || clip.video.seeking)
+      throw Error('请先载入视频，确认时间设置后再保存。');
+    pause();
+    const { width, height, times, file } = clip;
+    const movie = {
+      ...KaraokeUI.selection(),
+      width,
+      height,
+      frames: times.length,
+      frame: index,
+      stamp: times[index],
+      offset: offset.valueAsNumber,
+      y: y.valueAsNumber,
+      size: size.valueAsNumber,
+      plate: plate.checked,
+    };
+    return { file, state: { lyrics: LyricsUI.state(), movie }, name: clip.name };
+  }
+  async function restore({ file, state, name }) {
+    if (blocked() || recording || $('exportBox').open || ($('lyricBox').open && !dlg.open))
+      throw Error('请先结束当前编辑或导出。');
+    const { lyrics, movie: m } = state;
+    const bundle = TakeKaraoke.make(SoundLyrics.compile(lyrics), m);
+    const staged = await stage(file, new AbortController().signal, m);
+    try {
+      // Complete the timeline and media checks before touching any current draft.
+      M.plan(bundle, staged, m.offset);
+      const ms = m.stamp / 1000;
+      const next = KaraokeUI.open(LyricsUI.resume(lyrics), m, ms - m.offset);
+      if (!next) throw Error('无法恢复该歌词选段。');
+      const old = clip;
+      clip = staged;
+      clip.name = name;
+      attach(clip);
+      index = m.frame;
+      offset.value = m.offset;
+      y.value = m.y;
+      size.value = m.size;
+      plate.checked = m.plate;
+      open(next, ms, true);
+      release(old?.video);
+    } catch (e) {
+      if (clip !== staged) release(staged.video);
+      throw e;
+    }
+  }
   async function load(file) {
     if (!dlg.open || blocked()) return;
     pause();
     const task = (pending = new AbortController()),
       signal = task.signal;
-    const video = document.createElement('video');
     status('正在检查本地视频与音轨…');
     sync();
     try {
-      const meta = await inspect(file, signal);
-      await playable(video, file, signal);
-      signal.throwIfAborted();
-      if (video.videoWidth !== meta.width || video.videoHeight !== meta.height)
-        throw Error('视频显示尺寸与编码尺寸不符，请先应用旋转或裁切。');
+      const meta = await stage(file, signal);
+      if (signal.aborted) return release(meta.video);
       const old = clip;
-      clip = { file, video, ...meta };
+      clip = meta;
       pending = null;
       revision++;
       release(old?.video);
-      canvas.width = meta.width;
-      canvas.height = meta.height;
-      seek.max = meta.times.length - 1;
-      $('mixInfo').textContent = meta.width + ' × ' + meta.height + ' · ' + clock(meta.duration);
-      $('mixName').textContent = file.name;
-      $('mixTrack').textContent = meta.hasAudio ? '保留原片 AAC 音轨' : '原片无声，导出也无声';
+      describeClip();
       index = 0;
       attach(clip);
       defaults();
       const pos = M.frameAt(meta.times, initial * 1000);
       jump(SoundLyrics.active(timing.track, meta.times[pos] / 1000) ? pos : (timing.first ?? 0));
     } catch (e) {
-      if (clip?.video !== video) release(video);
       if (pending !== task) return;
       pending = null;
       status((clip ? '已保留上一个视频。' : '') + e.message, true);
@@ -255,15 +347,25 @@
     if (files.length !== 1) return status('请一次选择一个 MP4 文件。', true);
     load(files[0]);
   }
-  function open(data, ms) {
+  function open(data, ms, restoring = false) {
+    const moved = !restoring && pack && pack.position !== data.position;
     pack = data;
     initial = ms;
     compare = false;
-    index = 0;
     revision++;
     const e = pack.entries[0];
     $('mixSource').textContent =
       '第 ' + e.number + ' 句从 ' + clock(e.start) + ' 开始 · 共 ' + pack.entries.length + ' 句';
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+    studioSend('movieEditor', { value: true });
+    if (clip) {
+      describeClip();
+      if (moved) y.value = preset();
+      update();
+      return;
+    }
+    index = 0;
     $('mixCaption').textContent = e.lines[0].text;
     $('mixName').textContent = '本地视频';
     $('mixStats').textContent = '等待载入';
@@ -279,8 +381,6 @@
     defaults();
     sync();
     status('只在此设备处理，不会修改原文件。');
-    dlg.showModal();
-    dlg.scrollTop = 0;
   }
   function close() {
     if (job) {
@@ -295,14 +395,19 @@
       sync();
       return;
     }
+    pause();
+    revision++;
+    dlg.close();
+    studioSend('movieEditor', { value: false });
+    KaraokeUI.preview();
+  }
+  function discard() {
     const old = clip;
     revision++;
-    clip = timing = draw = pack = null;
-    dlg.close();
+    clip = timing = draw = pack = savedSelection = null;
     release(old?.video);
     canvas.width = canvas.height = 1;
     $('mixCaption').textContent = $('mixName').textContent = '';
-    KaraokeUI.preview();
   }
   const filename = () => clip.file.name.replace(/\.[^.]*$/, '') + '.lyrics';
   async function exportMovie() {
@@ -413,5 +518,20 @@
     y.value = [14, 50, clip.height > clip.width ? 83 : 86][i];
     update();
   });
-  root.MovieLyrics = { open, drop, pause };
+  root.MovieLyrics = {
+    open,
+    drop,
+    pause,
+    blocked,
+    restore,
+    snapshot,
+    rename(name) {
+      if (clip) clip.name = name;
+    },
+    discard,
+    remember(s) {
+      if (clip && s.first <= s.last) savedSelection = s;
+    },
+    selection: () => savedSelection,
+  };
 })(globalThis);

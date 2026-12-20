@@ -35,6 +35,10 @@ function assure(i, group = slots) {
         return;
       }
       if (group !== slots) return;
+      if (data.kind === 'movieEditor' && i === 0) {
+        slot.movieEditor = data.value;
+        return;
+      }
       if (data.kind === 'busy') {
         slot.busy = data.value;
         return;

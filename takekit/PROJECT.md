@@ -1,4 +1,4 @@
-# TakeKit 工程文件 · 格式 1、2、3 与 4
+# TakeKit 工程文件 · 格式 1 至 5
 
 保存路径由浏览器的下载设置决定。打开工程请使用 `studio.html` 里的「打开工程」。保留文件原样即可。示例见 [Night-Ferry.takekit](examples/Night-Ferry.takekit)。
 
@@ -9,6 +9,7 @@
 | 条目 | 内容 | 限制 |
 | --- | --- | --- |
 | `project.json` | UTF-8 编码的名称、界面状态、字幕、素材原文件名和 MIME 类型 | 16 MiB |
+| `movie.mp4` | 格式 5 专用，原片及自带音轨 | 256 MiB |
 | `sound.*` | 声景原始音轨，示例曲也会内嵌为 WAV | 128 MiB |
 | `reference.*` | 可选的对照视频或音频 | 256 MiB |
 | `cover.*` | 可选的封面配图 | 30 MiB |
@@ -53,10 +54,20 @@
 
 保存只包含已应用的歌词。示例见[动态歌词工程](examples/Night-Ferry-lyrics.takekit)。分享前检查音频和歌词元信息。移除歌词后再保存可恢复兼容格式。
 
+### 格式 5 · 歌词视频草稿
+
+从 TakeKit 1.15 起，在声景叠加窗口单独保存。文件只有 `project.json`、`movie.mp4` 两项。原片字节保持不变，`asset` 记录原始文件名和 `video/mp4`。`active` 固定为 0，`tools[1]`、`tools[2]` 和 `series` 均为 `null`。`tools[0].state` 只含以下两个对象。
+
+- `lyrics` 沿用格式 4 的歌词字段，`enabled` 为真。保存整个编辑框里的 LRC，保留未选中的句子。`delay` 和文件内偏移在选段前各应用一次。
+- `movie` 记录剪辑包选项、叠加调整和原片定位。`first` 与 `last` 为从 0 开始的句子下标，包含两端。`zero` 表示首句归零，`bilingual` 控制译文。`aspect`、`position` 与 `effect` 用于恢复剪辑包。叠加预览使用原片尺寸，`offset` 是归零后额外偏移的整数毫秒，`y` 和 `size` 是垂直位置和字号百分比，`plate` 控制深色底。
+- `movie.frame` 为从 0 开始的显示帧下标，`stamp` 为该帧的微秒时间戳。读入时解析原片，核对 `width`、`height`、`frames` 和时间戳，再解码定位。恢复后暂停并显示歌词。按实际时间表定位，支持变帧率。
+
+[整段示例](examples/Night-Ferry-video.takekit)和[选段示例](examples/Night-Ferry-cut.takekit)可用工作台或独立声景打开。视频草稿与常规工作台工程分别保存。分享时请检查文件中整段原片的所有轨道、元信息与完整歌词。
+
 ## 读写约定
 
 写入器复用 [CoverArchive](coverpress/archive.js)。文件按上述顺序排列，不包含额外目录、注释、数据描述符或 ZIP64 扩展。读取器只接受 TakeKit 使用的 STORE 布局，普通压缩工具重新打包的版本可能无法打开。CRC32 用于发现传输和保存中的意外损坏。
 
-[读取器](project.js)核对目录、文件边界、清单结构、字段范围和 CRC32。[工作台](project-ui.js)显示内容清单，确认后在独立的工具页面载入素材。全部准备就绪才切换视图。浏览器只在加载时检查能否解码和定位，不能保证长视频的每一帧都可用。工程加载失败时，可先保存当前作品，再检查文件和浏览器的格式支持。
+[读取器](project.js)核对目录、文件边界、清单结构、字段范围和 CRC32。[工作台](project-ui.js)显示内容清单，常规工程确认后在独立的工具页面载入素材。视频工程先在后台解析和定位，成功后仅打开声景草稿。全部准备就绪才切换视图。浏览器只在加载时检查能否解码和定位，不能保证长视频的每一帧都可用。工程加载失败时，可先保存当前作品，再检查文件和浏览器的格式支持。
 
 开发者可执行 `node --test tests/project.test.cjs tests/series-project.test.cjs`、`python tests/project.py` 与 `python tests/series_project.py`。后者需要 Playwright 和本机 Chrome。

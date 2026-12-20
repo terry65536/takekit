@@ -1,3 +1,63 @@
+#movieReview {
+  --accent: #8de6ce;
+  width: min(470px, 94vw);
+  max-height: 95dvh;
+  padding: clamp(16px, 4vw, 28px);
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 25px 80px #0009;
+}
+#movieReview::backdrop {
+  background: #06070aca;
+}
+#movieReview .num,
+#movieAt {
+  color: var(--accent);
+}
+#movieReview h2 {
+  font-size: 24px;
+  margin: 6px 0 22px;
+}
+#movieName {
+  width: 100%;
+  margin: 8px 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  background: #111318;
+  border: 1px solid var(--edge);
+}
+#movieReview .row {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.movieResume {
+  background: #12181a;
+  border-radius: 10px;
+  padding: 14px 16px;
+  line-height: 1.85;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#movieAt {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+#movieMedia,
+#movieMessage {
+  color: #bbc0c9;
+  font-size: 14px;
+}
+#movieMessage {
+  line-height: 1.7;
+  margin: 16px 0 22px;
+}
+#movieMessage.songWarn {
+  color: #ffb58c;
+}
+#mixSaveProject,
 #karaMovie,
 #mixPick {
   border-color: #528f83;

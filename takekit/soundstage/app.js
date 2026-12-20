@@ -139,6 +139,7 @@ function lock(value) {
     'seek',
     'mp4',
     'lyricOpen',
+    'mixLaunch',
     'lyricEdit',
     'lyricEnabled',
   ])
@@ -220,6 +221,8 @@ $('seek').oninput = () => {
 $('import').onclick = () => $('file').click();
 bindFile('file', openTrack);
 acceptDrop((file, files) => {
+  if ($('movieReview').open) return;
+  if (files.length === 1 && /\.takekit$/i.test(file.name)) return MovieProject.review(file);
   if ($('mixBox').open) return MovieLyrics.drop(files);
   if ($('beatBox').open || $('karaBox').open) return;
   if (recording || $('exportBox').open) return;
@@ -417,6 +420,7 @@ studioConnect(
       if ($('mixBox').open) MovieLyrics.pause();
     }
     if (kind === 'lyrics') LyricsUI.file(blob, true);
+    if (kind === 'movieSave') MovieProject.save();
   },
   {
     collect() {
@@ -445,7 +449,8 @@ studioConnect(
         },
       };
     },
-    async restore({ file, state: s }) {
+    async restore({ file, state: s, name }) {
+      if (s.movie) return MovieLyrics.restore({ file, state: s, name });
       load(file, s.title, s.artist, file.name);
       $('themes').children[s.theme].click();
       $('gain').value = s.gain;

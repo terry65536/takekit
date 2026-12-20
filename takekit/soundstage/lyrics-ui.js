@@ -141,7 +141,18 @@
     studioSend('busy', { value: true });
     refresh();
   }
+  function resume(s) {
+    open();
+    if (!dlg.open || reading) throw Error('请先结束当前操作。');
+    text.value = s.raw;
+    delay.value = s.delay;
+    mode = s.mode;
+    color = s.color;
+    refresh();
+    return track;
+  }
   function close(save) {
+    MovieLyrics.discard();
     ++token;
     reading = false;
     text.disabled = false;
@@ -262,5 +273,5 @@
       say(e.message, true);
     }
   };
-  root.LyricsUI = { file, install, preview };
+  root.LyricsUI = { file, install, preview, resume, state };
 })(globalThis);

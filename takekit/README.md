@@ -1,4 +1,4 @@
-# TakeKit 1.14 · UP 主的三件套
+# TakeKit 1.15 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -8,9 +8,21 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
-| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频、ASS 剪辑字幕包、示例 WAV |
+| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 关掉页面，下次从同一帧接着剪
+
+1. 打开 [工作台](studio.html)，点「打开工程」，选 [《夜航》视频工程](examples/Night-Ferry-video.takekit)。也可将工程拖入独立版 [声景](soundstage/index.html)。
+2. 核对片名后确认。现在停在 **第 117 帧（4.640 秒）**，双语歌词居中、字号 115%，已加深底色。点「下一帧」试试，或返回剪辑包换一种逐词效果，再点「叠到视频」。
+3. 在叠加窗口点「保存视频工程」→「下载 .takekit」。确认下载完成后再关页面。想看选段归零的效果，可打开 [只用第二句的短片工程](examples/Night-Ferry-cut.takekit)。
+
+**请检查分享范围。** 即使只选一句，工程也带整段导入视频、其中的音轨、原文件名和全部歌词草稿。单独导入的音乐、字幕尺和封面另存为工作台工程。仅分享成片时，用「导出歌词 MP4」。
+
+[保存清单](previews/movie-save.png) · [打开确认](previews/movie-open.png) · [工程格式](PROJECT.md)
+
+![恢复到第 117 帧并继续编辑](previews/movie-resume.png)
 
 ## 直接把逐词歌词叠到自己的 MP4
 
@@ -161,7 +173,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ![保存工程时可查看包含的素材](previews/project.png)
 
-**工作台可手动保存整个工程，独立封面台可单独保存系列工程。** 工程会记录已打开的工具、当前标签、声景设置、播放位置、字幕正文与时间、筛选条件、压制样式、封面文案和五组裁切。撤销历史、未应用的偏移量、尚未确认的弹窗内容及临时导出结果不在其中。恢复时默认暂停。打开会替换当前工作台，请提前保存。取消或加载失败会保留现有编辑。
+**工作台可手动保存整个工程，独立封面台可单独保存系列工程。** 工程会记录已打开的工具、当前标签、声景设置、播放位置、字幕正文与时间、筛选条件、压制样式、封面文案和五组裁切。撤销历史、未应用的偏移量、尚未确认的弹窗内容及临时导出结果不在其中。恢复时默认暂停。打开常规工作台工程会替换当前工作台，请提前保存。取消或加载失败会保留现有编辑。
 
 **分享前检查素材。** 工程内含原始音频、对照音视频、封面配图及其文件名，字幕保存为可编辑数据。不要把带有个人信息或没有分享权限的工程发到公开仓库。工程限制为声音 128 MiB、对照音视频 256 MiB、单张配图 30 MiB、系列配图合计 256 MiB、文字数据 16 MiB、字幕最多十万条。只打开来源可信的文件。具体格式见[工程文件说明](PROJECT.md)。
 
@@ -210,10 +222,10 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ## 开发与贡献
 
-原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
+原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -232,6 +244,7 @@ python tests/delivery.py
 python tests/lyrics.py
 python tests/word_time.py
 python tests/movie_lyrics.py
+python tests/movie_project.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

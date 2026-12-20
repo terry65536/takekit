@@ -23,7 +23,7 @@
       }
       const timer = setTimeout(
         () => finish({ error: '工具响应超时，请确认素材可正常打开。' }),
-        payload?.series ? 120000 : 30000,
+        payload?.series || payload?.state?.movie ? 120000 : 30000,
       );
       slot.pending.set(id, finish);
       try {
@@ -41,6 +41,12 @@
     });
   }
   async function restore(doc) {
+    if (doc.tools[0]?.state.movie) {
+      await call(assure(0), 'restore', { ...doc.tools[0], name: doc.name });
+      projectLock = false;
+      show(0);
+      return;
+    }
     // Hydrate a separate set of frames. Never partially apply a failed load.
     const staged = [];
     try {
@@ -105,7 +111,9 @@
       label.style.color = colors[i];
       label.textContent = ['声景', '字幕尺', '封面台'][i];
       const s = tool.state;
-      if (i === 1)
+      if (s.movie)
+        detail.textContent = '视频工程 · 第 ' + (s.movie.frame + 1) + ' 帧 · ' + tool.file.name;
+      else if (i === 1)
         detail.textContent = s.cues.length + ' 条字幕' + (tool.file ? ' · ' + tool.file.name : '');
       else
         detail.textContent =
@@ -184,9 +192,12 @@
       describe(doc.tools);
       seriesReview(doc.tools[2], !!file);
       summary.className = file ? 'warning' : '';
-      summary.textContent = file
-        ? '打开后会替换当前工作台的内容，未保存的编辑会丢失。若要先保存，请点取消。'
-        : '工程包含上方素材原件和已应用的编辑，仅下载到本机。分享前请检查文件名和私人内容。';
+      const movie = doc.tools[0]?.state.movie;
+      summary.textContent = movie
+        ? '将打开歌词视频草稿，保留工作台的音频、已应用歌词、字幕和封面。'
+        : file
+          ? '打开后会替换当前工作台的内容，未保存的编辑会丢失。若要先保存，请点取消。'
+          : '工程包含上方素材原件和已应用的编辑，仅下载到本机。分享前请检查文件名和私人内容。';
       confirm.textContent = file ? '确认打开' : '下载 .takekit';
       confirm.disabled = cancel.disabled = input.disabled = working = false;
       confirm.onclick = async () => {
@@ -218,8 +229,10 @@
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 60000);
           }
-          name = next;
-          document.title = next + ' · TakeKit';
+          if (!movie) {
+            name = next;
+            document.title = next + ' · TakeKit';
+          }
           close();
           info(file ? '工程已打开 · ' + next : '已请求下载工程，请确认下载完成后再关闭。');
         } catch (e) {
@@ -240,7 +253,10 @@
     e.preventDefault();
     if (!working) close();
   };
-  $('saveProject').onclick = () => review();
+  $('saveProject').onclick = () => {
+    if (!projectLock && current === 0 && slots[0]?.movieEditor) send(0, { kind: 'movieSave' });
+    else review();
+  };
   $('openProject').onclick = () => {
     if (canStart()) picker.click();
   };

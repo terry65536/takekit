@@ -17,5 +17,7 @@ node_modules/
 !examples/excerpt.lyrics.mp4
 !examples/Night-Ferry-lyrics.takekit
 !examples/Night-Ferry-tapped.takekit
+!examples/Night-Ferry-video.takekit
+!examples/Night-Ferry-cut.takekit
 .vscode/
 .idea/

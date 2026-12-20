@@ -263,7 +263,8 @@
         <div class="actions">
           <input type="file" id="file" accept="audio/*" hidden />
           <button id="import">＋ 导入音频</button><button id="lyricOpen">动态歌词</button
-          ><button id="snap">保存 PNG</button><button id="record">● 录制 WebM</button
+          ><button id="mixLaunch">打开视频工程</button><button id="snap">保存 PNG</button
+          ><button id="record">● 录制 WebM</button
           ><button class="primary" id="mp4">导出 MP4 ↓</button>
         </div>
       </header>
@@ -520,6 +521,25 @@
             </div>
           </div>
         </dialog>
+        <input type="file" id="movieProjectFile" accept=".takekit" hidden />
+        <dialog id="movieReview" aria-labelledby="movieTitle">
+          <span class="num">SOUNDSTAGE　/　.TAKEKIT</span>
+          <h2 id="movieTitle">保存视频工程</h2>
+          <section id="movieDetails" hidden>
+            <label for="movieName">工程名称</label>
+            <input type="text" id="movieName" maxlength="64" autocomplete="off" />
+            <div class="movieResume">
+              <strong id="movieAt"></strong>
+              <div id="movieLook"></div>
+              <div id="movieMedia"></div>
+            </div>
+          </section>
+          <p id="movieMessage" role="status"></p>
+          <div class="row">
+            <button id="movieCancel">取消</button>
+            <button id="movieConfirm" class="primary">下载 .takekit</button>
+          </div>
+        </dialog>
         <dialog id="mixBox" aria-labelledby="mixTitle">
           <div class="between songHead">
             <div>
@@ -529,6 +549,8 @@
             <div class="row">
               <input type="file" accept=".mp4,.m4v,video/mp4" id="mixFile" hidden />
               <button id="mixPick">选择 MP4</button>
+              <button id="mixOpen">打开视频工程</button>
+              <button id="mixSaveProject">保存视频工程</button>
               <button class="link" id="mixClose">返回剪辑包</button>
             </div>
           </div>
@@ -614,7 +636,9 @@
                 <strong id="mixStats">等待载入</strong>
                 <p id="mixTrack">保留视频原声。无声片不会自动配乐。</p>
               </div>
-              <p class="note">歌词会写进新视频的画面。叠加设置和底片仅用于本次导出，请保留原片。</p>
+              <p class="note">
+                要保留原片和编辑设置，请保存视频工程。导出的 MP4 已把歌词写进画面。
+              </p>
             </section>
           </div>
           <div class="songFoot">
@@ -777,7 +801,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.14.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.15.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -788,6 +812,7 @@
     <script src="sing.js"></script>
     <script src="mp4.js"></script>
     <script src="archive.js"></script>
+    <script src="project.js"></script>
     <script src="encode.js"></script>
     <script src="app.js"></script>
     <script src="lyrics-ui.js"></script>
@@ -800,5 +825,6 @@
     <script src="movie-lyrics.js"></script>
     <script src="movie-ui.js"></script>
     <script src="karaoke-ui.js"></script>
+    <script src="movie-project.js"></script>
   </body>
 </html>
