@@ -272,10 +272,11 @@
     status('正在读取本地文件…');
     try {
       if (file.size > 8 * 1024 * 1024) throw Error('文件不能超过 8 MiB。');
-      if (!/\.(srt|vtt)$/i.test(file.name) && (base || !/\.txt$/i.test(file.name)))
-        throw Error(base ? '主字幕请选 SRT 或 VTT。' : '译文请选 SRT、VTT 或 TXT。');
-      const raw = await file.text();
+      if (!/\.(srt|vtt|bcc)$/i.test(file.name) && (base || !/\.txt$/i.test(file.name)))
+        throw Error(base ? '主字幕请选 SRT、VTT 或 BCC。' : '译文请选 SRT、VTT、BCC 或 TXT。');
+      let raw = await file.text();
       if (token !== serial) return;
+      if (/\.bcc$/i.test(file.name)) raw = C.serialize(CueDelivery.read(raw).cues);
       const kind = /\.txt$/i.test(file.name) ? 'lines' : 'timed';
       const track = P.read(raw, kind);
       if (base) changeMain(track.cues, file.name);

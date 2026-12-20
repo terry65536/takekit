@@ -212,7 +212,8 @@ function editingSubtitles() {
     $('burnDialog').open ||
     $('draftDialog').open ||
     $('pairDialog').open ||
-    $('softDialog').open
+    $('softDialog').open ||
+    $('deliveryDialog').open
   );
 }
 async function read(file, pairedMedia) {
@@ -224,11 +225,13 @@ async function read(file, pairedMedia) {
     if (file.size > 8 * 1024 * 1024) throw Error('请选择小于 8 MiB 的 UTF-8 字幕文件。');
     const raw = await file.text();
     if (id !== request || editingSubtitles()) return;
-    const { cues: data, extras } = C.parse(raw);
+    const bcc = /\.bcc$/i.test(file.name);
+    const { cues: data, extras } = bcc ? CueDelivery.read(raw) : C.parse(raw);
     if (historyStack.length && !confirm('导入会替换当前修改，继续吗？')) return;
     if (pairedMedia) preview(pairedMedia);
     setData(data, file.name);
-    if (extras) notify('检测到附加信息。导出只会保留时间和正文，请保留原文件。');
+    if (bcc) notify('已读取 BCC，时间按毫秒取整。保留正文和时间，样式与位置请参照原文件。');
+    else if (extras) notify('检测到附加信息。导出只会保留时间和正文，请保留原文件。');
   } catch (e) {
     notify('未导入，当前字幕未更改。' + e.message);
   } finally {
@@ -289,14 +292,14 @@ function onDrop(file, files) {
   if ($('pairDialog').open) return PairUI.drop(files);
   if ($('draftDialog').open) return CueDraft.drop(files);
   if (files.length > 1) {
-    const sub = files.find((f) => /\.(srt|vtt|txt)$/i.test(f.name));
+    const sub = files.find((f) => /\.(srt|vtt|bcc|txt)$/i.test(f.name));
     const media = files.find((f) => /\.(mp4|webm|m4v|wav|mp3|ogg|m4a|mov)$/i.test(f.name));
     if (files.length !== 2 || !sub || !media)
-      return notify('请一次拖入一份 TXT、SRT 或 VTT 和一个音视频文件。');
+      return notify('请一次拖入一份 TXT、SRT、VTT 或 BCC 和一个音视频文件。');
     return read(sub, media);
   }
   if (
-    (/^(audio|video)\//.test(file.type) && !/\.(srt|vtt)$/i.test(file.name)) ||
+    (/^(audio|video)\//.test(file.type) && !/\.(srt|vtt|bcc)$/i.test(file.name)) ||
     /\.(mp4|webm|m4v|wav|mp3|ogg|m4a|mov)$/i.test(file.name)
   )
     preview(file);

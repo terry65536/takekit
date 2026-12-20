@@ -1,6 +1,14 @@
-# TakeKit 1.9
+# TakeKit 1.10
 
 Three offline tools with a Simplified Chinese UI. Unzip the project and open **studio.html** in desktop Chrome, or use **index.html** for individual apps. No account, external services, installation or build required. Save manually before closing or refreshing.
+
+## Prepare captions for publishing
+
+In [CueRuler](cueruler/index.html) select 投稿字幕包 → 试用双语示例. Preview each language and click 下载当前轨 BCC for one file or 下载字幕包 ZIP for all tracks. The ZIP contains BCC, SRT and WebVTT per track and a JSON inventory. It contains no video. All processing happens locally. Check language and format compatibility on the intended platform before posting.
+
+Open [the BCC example](examples/night.mul.bcc) with 导入字幕. Select 双语拆分 for exactly two nonempty lines per cue, match the selectors to the line order and check the preview. Choose 完整单轨 for other arrangements. To extract embedded tracks instead, open the [sample MP4](examples/Night-Ferry-soft.mp4) with 对照音视频, then choose 软字幕 MP4 → 全部轨道 → 投稿字幕包.
+
+BCC times are rounded to the nearest millisecond. The tool keeps text and timing and generates default style fields. Overlaps, reversed order, invalid intervals and empty captions must be fixed before bundling. Short intervals and cues past the reference end trigger warnings. A ZIP includes the entire list regardless of filters. The reader validates each file before saving. Keep original files for styling and metadata.
 
 ## Switchable MP4 subtitles
 
@@ -59,7 +67,7 @@ Studio can save all open tools together. Files contain original media, filenames
 ## Limitations
 
 - Soundstage MP4 requires H.264 and AAC encoding through WebCodecs. Clip length is 0.2–300 seconds, rounded to the nearest 25 fps frame. Input is limited to 20 minutes and 128 MiB, mono or stereo. Real-time WebM recording works on compatible browsers but can drop frames. Keep the tab in the foreground.
-- CueRuler accepts UTF-8 TXT, SRT and WebVTT. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
+- CueRuler accepts UTF-8 TXT, SRT, WebVTT and BCC. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
 - Frame hand-offs are only available in the integrated workspace. Each tool is also usable from its own folder.
 
-Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py`, `python tests/draft.py`, `python tests/series.py`, `python tests/series_project.py` and `python tests/pair.py`. If available, ffprobe also checks media tracks. Run `python tests/formats.py` and `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. `python tests/soft.py` uses the same dependencies to compare packet times, compressed media and independently extracted captions. Created with AI assistance. [MIT](LICENSE).
+Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py`, `python tests/draft.py`, `python tests/series.py`, `python tests/series_project.py`, `python tests/pair.py` and `python tests/delivery.py`. If available, ffprobe also checks media tracks. Run `python tests/formats.py` and `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. `python tests/soft.py` uses the same dependencies to compare packet times, compressed media and independently extracted captions. Created with AI assistance. [MIT](LICENSE).

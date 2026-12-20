@@ -225,7 +225,7 @@
       !mediaURL ||
       (!/\.(mp4|m4v)$/i.test(mediaFile.name) && mediaFile.type !== 'video/mp4')
     )
-      return notify('请先用「对照音视频」打开 MP4。如需制作字幕轨，请同时导入 SRT 或 VTT。');
+      return notify('请先用「对照音视频」打开 MP4。如需制作字幕轨，请同时导入 SRT、VTT 或 BCC。');
     player.pause();
     const token = ++serial;
     $('softBody').hidden = download.hidden = replay.hidden = true;
@@ -275,6 +275,11 @@
     close();
   };
   $('softBack').onclick = () => show(source, movie.currentTime);
+  $('softPack').onclick = () => {
+    if (locked || !current?.layout.embedded.length) return;
+    movie.pause();
+    DeliveryUI.fromMovie(current.layout.embedded, $('softName').textContent);
+  };
   replay.onclick = () => show(product, movie.currentTime);
   srt.onclick = () => {
     const tr = tracks[selected];
