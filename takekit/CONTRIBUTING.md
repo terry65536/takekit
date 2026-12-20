@@ -4,13 +4,13 @@
 
 1. **声景的画幅快捷键**。让用户不离开预览区就能切换画幅，确保录制期间锁定，输入框和弹窗内不拦截按键。
 2. **字幕尺的上一条与下一条问题快捷键**。跳转应正确处理只看问题、正文搜索和翻页，输入框内不应拦截按键。
-3. **封面台的可选尺寸包**。让用户选要打包的画幅，保持五种全选为默认值。没有选择时禁用下载。
+3. **封面台的系列排序**。为每期提供上移、下移按钮，更新清单行序和导出编号。保留引号内的换行、配图关联与键盘焦点。
 
 以上都是待开发任务。可以先提 Issue 说明使用场景，再提交一个范围清晰的 PR。
 
 ## 提交之前
 
 - 保持双击本地 HTML 可用，无需运行服务器。工具目录可以分别复制。
-- 有算法修改时执行 `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs`。浏览器自动化见主 README。若修改公共界面，检查三个应用的 `ui.css` 和 `ui.js` 副本。
+- 有算法修改时执行 `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs`。浏览器自动化见主 README。若修改公共界面，检查三个应用的 `ui.css` 和 `ui.js` 副本。
 - 分享截图时请使用示例素材。报告故障时附系统、浏览器版本、最小复现步骤、预期与实际结果，不要上传含私人信息的文件。工程包含音视频和图片原件，复现时请先用示例替换私人素材。
 - 视觉调整请附一张窄屏和一张桌面截图。请注明哪些浏览器已验证，哪些还未验证。

@@ -88,13 +88,18 @@ $('reset').onclick = () => {
 };
 $('import').onclick = () => $('file').click();
 bindFile('file', read);
-acceptDrop(read);
+acceptDrop((file, files) => {
+  if ($('seriesDialog').open || files.some((f) => /\.(csv|tsv|txt)$/i.test(f.name))) {
+    return SeriesUI.drop(files);
+  }
+  read(file);
+});
 // All images are drawn before yielding so one ZIP always uses the same edit.
-function renderPNG(ratio) {
+function renderPNG(ratio, settings = { ...o, ...crops[ratio] }) {
   const output = document.createElement('canvas');
   // Use the same CPU rasterization path for PNGs across new and restored frames.
   output.getContext('2d', { willReadFrequently: true });
-  CoverPress.draw(output, { ...o, ...crops[ratio], ratio, guides: false });
+  CoverPress.draw(output, { ...settings, ratio, guides: false });
   return new Promise((resolve, reject) =>
     output.toBlob((blob) => {
       const name = 'cover-' + output.width + 'x' + output.height + '.png';
@@ -130,6 +135,7 @@ $('batch').onclick = async () => {
   }
 };
 window.addEventListener('paste', (e) => {
+  if ($('seriesDialog').open) return;
   const file = Array.from(e.clipboardData?.files || []).find((f) => /^image\//.test(f.type));
   if (file) {
     e.preventDefault();
@@ -165,13 +171,14 @@ refresh();
 
 studioConnect(
   async ({ kind, blob }) => {
-    if (kind !== 'cover') return;
+    if (kind !== 'cover' || $('seriesDialog').open) return;
     if (o.image && !confirm('用新画面替换当前配图？标题和颜色会保留。')) return;
     await read(blob);
     if (o.image) studioSend('notice', { text: '画面已放入封面。选「铺满裁切」可调整取景。' });
   },
   {
     collect() {
+      if ($('seriesDialog').open) throw Error('请先返回单张编辑，再保存工程。');
       if (pendingImage || $('batch').disabled) throw Error('请等封面台完成图片处理。');
       return {
         file: attachedImage,

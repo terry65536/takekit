@@ -9,6 +9,7 @@
     />
     <title>封面台 · 多尺寸排版 · CoverPress | TakeKit</title>
     <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="series.css" />
     <style>
       :root {
         --accent: #ffd75a;
@@ -120,10 +121,11 @@
       <header class="head">
         <div>
           <h1>封面台 · 多尺寸排版</h1>
-          <p>输入标题或放入图片，切换比例对比排版，导出干净的 PNG。</p>
+          <p>制作单张封面，或用一份标题清单生成整季封面。</p>
         </div>
         <div class="actions">
           <input type="file" accept="image/png,image/jpeg,image/webp" id="file" hidden />
+          <button id="seriesOpen">系列封面</button>
           <button id="import">＋ 放入图片</button><button id="save">保存 PNG</button
           ><button id="batch" class="primary">下载全部 ZIP ↓</button>
         </div>
@@ -187,16 +189,116 @@
             <p class="note" id="help">内置磁带插画。也可以拖入或粘贴 PNG、JPG、WebP 即可替换。</p>
           </aside>
         </div>
+        <dialog id="seriesDialog" aria-labelledby="seriesTitle">
+          <div class="seriesTop between">
+            <div>
+              <span class="num">COVERPRESS　/　SERIES</span>
+              <h2 id="seriesTitle">系列封面</h2>
+            </div>
+            <button class="link" id="seriesClose">返回单张编辑</button>
+          </div>
+          <div class="seriesBody">
+            <section class="seriesSettings">
+              <div class="between">
+                <h3>标题清单</h3>
+                <div class="seriesInline">
+                  <button class="link" id="seriesCurrent">当前标题</button>
+                  <button class="link" id="seriesSample">填入示例</button>
+                </div>
+              </div>
+              <div class="seriesInline fileOps">
+                <select id="seriesFormat" aria-label="清单格式">
+                  <option value="auto">自动识别</option>
+                  <option value="lines">每行一题</option>
+                  <option value="csv">逗号 CSV</option>
+                  <option value="tsv">表格 TSV</option>
+                </select>
+                <button id="seriesPick">导入清单</button>
+                <input type="file" hidden accept=".csv,.txt,.tsv" id="seriesTable" />
+                <button id="seriesTemplate" class="link">下载模板</button>
+              </div>
+              <textarea
+                id="seriesInput"
+                rows="6"
+                aria-label="标题清单"
+                spellcheck="false"
+                placeholder="每行一个标题，也可粘贴表格内容"
+              ></textarea>
+              <p class="note">
+                每行一期，最多 30 期。标题里写
+                <code>\n</code> 可换行。表格可填主标题、上标、副标题、配色、配图。
+              </p>
+              <div class="between seriesImages">
+                <button id="seriesAdd">＋ 选择配图</button>
+                <input
+                  type="file"
+                  id="seriesImages"
+                  multiple
+                  accept="image/png,image/webp,image/jpeg"
+                  hidden
+                />
+                <span class="note" id="seriesPool">沿用当前配图</span>
+                <button class="link" id="seriesClear" hidden>清空配图</button>
+              </div>
+              <p class="note">按文件名匹配。配图留空沿用当前画面，各画幅使用原有裁切设置。</p>
+              <hr />
+              <div class="between">
+                <h3>导出画幅</h3>
+                <div class="seriesInline">
+                  <button class="link" id="seriesVideo">视频三种</button>
+                  <button class="link" id="seriesAll">全选</button>
+                </div>
+              </div>
+              <div id="seriesRatios" role="group" aria-label="选择导出画幅"></div>
+            </section>
+            <section class="seriesPreview">
+              <div class="between seriesPreviewHead">
+                <h3>排版预览</h3>
+                <div class="seriesInline">
+                  <label class="note" for="seriesView">预览画幅</label>
+                  <select id="seriesView"></select>
+                </div>
+              </div>
+              <div id="seriesGallery" aria-label="点击放大查看封面"></div>
+              <div id="seriesEmpty" hidden><p></p></div>
+              <p class="note seriesTip">点封面可放大。清单与配图仅保留在当前页面，不会写入工程。</p>
+            </section>
+          </div>
+          <div class="seriesBottom">
+            <div class="seriesStatus">
+              <p id="seriesStatus" role="status"></p>
+              <progress id="seriesProgress" hidden max="1" value="0"></progress>
+            </div>
+            <div class="seriesInline">
+              <button id="seriesSheet" disabled>保存总览图</button>
+              <button class="primary" id="seriesPack" disabled>打包下载 ZIP ↓</button>
+              <button id="seriesCancel" hidden>取消导出</button>
+            </div>
+          </div>
+        </dialog>
+        <dialog id="seriesInspect" aria-labelledby="inspectTitle">
+          <div class="between">
+            <strong id="inspectTitle"></strong
+            ><button class="link" id="inspectClose">返回预览</button>
+          </div>
+          <canvas id="inspectArt" aria-label="封面放大预览"></canvas>
+          <div class="between">
+            <button id="inspectPrev">← 上一期</button><span class="num" id="inspectIndex"></span
+            ><button id="inspectNext">下一期 →</button>
+          </div>
+        </dialog>
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.5.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.6.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="layout.js"></script>
     <script src="archive.js"></script>
+    <script src="series.js"></script>
     <script src="app.js"></script>
+    <script src="series-ui.js"></script>
   </body>
 </html>

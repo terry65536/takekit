@@ -1,4 +1,4 @@
-# TakeKit 1.5 · UP 主的三件套
+# TakeKit 1.6 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -10,7 +10,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | --- | --- | --- |
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 把纯文稿变成字幕，修正已有字幕的时间偏差 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
-| [封面台 CoverPress](coverpress/) | 同一份标题换成竖版时，文字挤在一起 | 五种比例的 PNG、整包 ZIP |
+| [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 六期视频，一次做好三十张封面
+
+1. 在 [封面台](coverpress/index.html) 点「系列封面」→「填入示例」，先用磁带插画看效果。也可以直接粘贴自己的标题，每行一期。
+2. 想给每期配不同的图，把 [season.csv](examples/series/season.csv) 和同目录下的三张 PNG 一次拖入封面台。也可以先用「导入清单」，再点「选择配图」多选图片。缺图时会列出对应的行号。
+3. 切换「预览画幅」，点缩略图放大，按左右方向键逐期检查。点「保存总览图」可将当前预览拼成一张 PNG。
+4. 选「视频三种」导出 18 张，或「全选」后打包 30 张。ZIP 内每期一个目录，如 `02-沿着-极光出发/cover-1080x1920.png`。
+
+![六期夜航封面在封面台中的预览](previews/series.png)
+
+一次最多 30 期。清单和系列配图只保留在当前页面，保存工程仅保留单张编辑内容。关闭前请另存清单原件与配图。详见[表格字段及限制](coverpress/README.md)。
 
 ## 一段音乐，导出三个画幅
 
@@ -99,7 +110,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。声景和封面台各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -110,6 +121,7 @@ python tests/browser.py
 python tests/studio.py
 python tests/project.py
 python tests/draft.py
+python tests/series.py
 # 多画幅和字幕压制测试另需 FFmpeg 和 ffprobe
 python tests/formats.py
 python tests/captions.py

@@ -1,6 +1,12 @@
-# TakeKit 1.5
+# TakeKit 1.6
 
 Three offline tools with a Simplified Chinese UI. Unzip the project and open **studio.html** in desktop Chrome, or use **index.html** for individual apps. No account, external services, installation or build required. Save manually before closing or refreshing.
+
+## Make a season of covers
+
+Open [CoverPress](coverpress/index.html) and click 系列封面. Paste one title per line or drag [season.csv](examples/series/season.csv) and the three PNGs in its folder into the tool together. For a quick demo with the built-in artwork, click 填入示例. Click a thumbnail and use the arrow keys to inspect individual covers. 保存总览图 downloads a contact sheet for the preview format. Choose the output formats separately. 视频三种 selects 16:9, 9:16 and 1:1. 全选 selects all five for a ZIP of 30 PNGs in six numbered folders.
+
+Use UTF-8 CSV or TSV with optional headers `title,tag,sub,theme,image`. Only `title` is required. Type `\n` in a title for an explicit line break. Unspecified columns inherit the single cover settings. An empty tag or subtitle clears that field. Themes are 柠黄, 薄荷 or 夜紫. Supply the local filename in the image column and select the actual files separately. A blank image reuses the current artwork. The limit is 30 rows, 30 images and 256 MiB of generated PNGs per archive. Keep the table and source files separately. The batch only lives in the open page and is omitted from .takekit projects.
 
 ## Render one song in three formats
 
@@ -34,4 +40,4 @@ Only the studio saves projects. Files contain original media, filenames and appl
 - CueRuler accepts UTF-8 TXT, SRT and WebVTT. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
 - Frame hand-offs are only available in the integrated workspace. Each tool is also usable from its own folder.
 
-Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py` and `python tests/draft.py`. If available, ffprobe also checks media tracks. Run `python tests/formats.py` and `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).
+Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py`, `python tests/draft.py` and `python tests/series.py`. If available, ffprobe also checks media tracks. Run `python tests/formats.py` and `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).
