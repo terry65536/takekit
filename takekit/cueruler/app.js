@@ -1,0 +1,212 @@
+'use strict';
+const C = CueRuler,
+  sample = [
+    [800, 3500, '如果音乐能变成一幅画，'],
+    [3000, 5800, '你会给它选什么颜色？'],
+    [6100, 9200, '低音落下，太阳沉进了海里。'],
+    [9000, 12000, '远处的山也染上了橘红色。'],
+    [12200, 11900, '天黑了。'],
+    [14800, 17500, '一艘小船正驶向对岸。'],
+  ].map(([start, end, text]) => ({ start, end, text }));
+let cues = [],
+  filename = '',
+  historyStack = [],
+  page = 0,
+  editing = 0,
+  request = 0;
+const pageSize = 40;
+document.querySelector('main').prepend($('status'));
+function setData(data, name) {
+  filename = name;
+  cues = data;
+  page = 0;
+  historyStack = [];
+  $('only').checked = false;
+  $('shift').value = $('drift').value = 0;
+  notify('');
+  render();
+}
+function commit(next, msg) {
+  if (
+    next.every(
+      (c, i) => c.start === cues[i].start && c.end === cues[i].end && c.text === cues[i].text,
+    )
+  )
+    return notify('没有需要改动的内容。');
+  historyStack.push(cues);
+  if (historyStack.length > 20) historyStack.shift();
+  cues = next;
+  notify(msg);
+  render();
+}
+function el(tag, cl, content) {
+  const node = document.createElement(tag);
+  node.className = cl;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+function render() {
+  $('undo').disabled = !historyStack.length;
+  $('filename').textContent = filename;
+  const flags = C.inspect(cues, +$('rate').value);
+  const length = cues.reduce((n, c) => Math.max(n, c.start, c.end), 1);
+  $('total').textContent = cues.length;
+  $('alerts').textContent = flags.filter((x) => x.length).length;
+  $('duration').textContent = C.stamp(length).split(',')[0];
+  const g = $('line').getContext('2d');
+  g.fillStyle = '#101215';
+  g.fillRect(0, 0, 1600, 78);
+  for (let x = 0; x < 1600; x += 32) {
+    g.fillStyle = '#464953';
+    g.fillRect(x, 0, 2, x % 160 ? 6 : 13);
+  }
+  const filtered = [];
+  cues.forEach((c, i) => {
+    const problem = flags[i].length > 0;
+    const left = (c.start * 1592) / length;
+    g.fillStyle = problem ? '#ffac76' : '#82e6c2';
+    g.fillRect(
+      4 + left,
+      17 + (i % 2) * 24,
+      Math.max(4, ((c.end - c.start) * 1592) / length - 2),
+      21,
+    );
+    if (!$('only').checked || problem) filtered.push(i);
+  });
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  page = Math.max(0, Math.min(page, pages - 1));
+  $('prev').disabled = page === 0;
+  $('next').disabled = page === pages - 1;
+  $('count').textContent = page + 1 + ' / ' + pages + ' 页';
+  document.querySelector('.paging').hidden = pages === 1;
+  const list = $('list');
+  list.replaceChildren();
+  if (!filtered.length) list.append(el('div', 'bar ok', '当前没有需要检查的字幕。'));
+  for (const i of filtered.slice(page * pageSize, (page + 1) * pageSize)) {
+    const c = cues[i],
+      row = el('div', 'entry'),
+      timing = el('div', 'timing'),
+      check = el('div', 'check'),
+      marks = el('div', '');
+    timing.append(el('span', '', C.stamp(c.start)), el('br', ''), el('span', '', C.stamp(c.end)));
+    for (const f of flags[i]) marks.append(el('span', 'issue', f));
+    if (!flags[i].length) marks.append(el('span', 'ok', '✓ 正常'));
+    const btn = el('button', 'link', '编辑');
+    btn.onclick = () => openEdit(i);
+    btn.setAttribute('aria-label', '编辑第 ' + (i + 1) + ' 条');
+    check.append(marks, btn);
+    row.append(
+      el('span', 'num', String(i + 1).padStart(2, '0')),
+      timing,
+      el('div', 'caption', c.text),
+      check,
+    );
+    list.append(row);
+  }
+}
+function openEdit(i) {
+  editing = i;
+  const c = cues[i];
+  $('heading').textContent = '编辑第 ' + (i + 1) + ' 条';
+  $('invalid').textContent = '';
+  $('start').value = C.stamp(c.start);
+  $('end').value = C.stamp(c.end);
+  $('text').value = c.text;
+  $('dialog').showModal();
+}
+$('close').onclick = () => $('dialog').close();
+$('edit').onsubmit = (e) => {
+  e.preventDefault();
+  try {
+    const start = C.parseTime($('start').value),
+      end = C.parseTime($('end').value),
+      text = C.cleanText($('text').value);
+    if (end <= start) throw Error('结束时间必须晚于开始时间。');
+    const next = cues.slice();
+    next[editing] = { start, end, text };
+    commit(next, '已更新第 ' + (editing + 1) + ' 条。');
+    $('dialog').close();
+  } catch (err) {
+    $('invalid').textContent = err.message;
+  }
+};
+function run(action) {
+  try {
+    action();
+  } catch (e) {
+    notify(e.message);
+  }
+}
+$('prev').onclick = () => {
+  page--;
+  render();
+};
+$('next').onclick = () => {
+  page++;
+  render();
+};
+$('only').onchange = () => {
+  page = 0;
+  render();
+};
+$('rate').oninput = () => {
+  $('rateText').textContent = $('rate').value + ' 字 / 秒';
+  render();
+};
+$('earlier').onclick = () => {
+  $('shift').value = Number($('shift').value) - 500;
+};
+$('later').onclick = () => {
+  $('shift').value = Number($('shift').value) + 500;
+};
+$('apply').onclick = () =>
+  run(() => {
+    const next = C.adjust(cues, $('shift').valueAsNumber, $('drift').valueAsNumber);
+    commit(next, '时间已更新，可撤销。');
+    $('shift').value = $('drift').value = 0;
+  });
+$('repair').onclick = () =>
+  run(() => commit(C.repair(cues), '已整理时间轴。请复查过短或语速过快的字幕。'));
+$('undo').onclick = () => {
+  if (historyStack.length) {
+    cues = historyStack.pop();
+    notify('已撤销上一次修改。');
+    render();
+  }
+};
+async function read(file) {
+  if ($('dialog').open) return;
+  const id = ++request;
+  try {
+    if (file.size > 8 * 1024 * 1024) throw Error('请选择小于 8 MiB 的 UTF-8 字幕文件。');
+    const raw = await file.text();
+    if (id !== request) return;
+    const { cues: data, extras } = C.parse(raw);
+    if (historyStack.length && !confirm('导入会替换当前修改，继续吗？')) return;
+    setData(data, file.name);
+    if (extras) notify('检测到附加信息。导出只会保留时间和正文，请保留原文件。');
+  } catch (e) {
+    notify('未导入，当前字幕未更改。' + e.message);
+  }
+}
+$('import').onclick = () => $('file').click();
+bindFile('file', read);
+acceptDrop(read);
+for (const fmt of ['srt', 'vtt'])
+  $(fmt).onclick = () =>
+    run(() => {
+      const raw = C.serialize(cues, fmt);
+      saveFile(
+        new Blob([raw], {
+          type: fmt === 'srt' ? 'application/x-subrip;charset=utf-8' : 'text/vtt;charset=utf-8',
+        }),
+        filename.replace(/\.[^.]*$/, '') + '.fixed.' + fmt,
+      );
+      notify('已请求下载 ' + fmt.toUpperCase() + '，共 ' + cues.length + ' 条。');
+    });
+$('sample').onclick = () => {
+  if (historyStack.length && !confirm('恢复示例会替换当前修改，继续吗？')) return;
+  request++;
+  setData(sample, '夜航 · 示例.srt');
+};
+$('sample').click();

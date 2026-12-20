@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'"
+    />
+    <title>TakeKit · UP 主的三件套</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #111216;
+        color: #f7f6f3;
+        font:
+          16px/1.55 'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        width: min(92%, 1410px);
+        margin: auto;
+      }
+      nav,
+      footer,
+      .title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+      }
+      nav,
+      footer {
+        padding: 26px 0;
+        border-bottom: 1px solid #323439;
+        color: #a6abb4;
+        font-size: 14px;
+      }
+      b {
+        color: white;
+        letter-spacing: -0.5px;
+        font-size: 23px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      b span {
+        display: flex;
+        gap: 3px;
+        transform: skewX(-20deg);
+        padding: 0 4px;
+      }
+      i {
+        display: block;
+        width: 8px;
+        height: 24px;
+        border-radius: 1px;
+        background: #ffac76;
+      }
+      i:nth-child(2) {
+        transform: translateY(-4px);
+        background: #82e6c2;
+      }
+      i:last-child {
+        background: #ffda54;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      header {
+        margin: clamp(44px, 7vh, 89px) 0 40px;
+      }
+      h1 {
+        font-size: clamp(32px, 4vw, 65px);
+        line-height: 1.22;
+        letter-spacing: -1.8px;
+      }
+      p {
+        color: #adb1bc;
+        font-size: clamp(15px, 1.3vw, 19px);
+        margin-top: 16px;
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 21px;
+      }
+      a {
+        display: block;
+        border: 1px solid #33353b;
+        border-radius: 22px;
+        background: #1c1e23;
+        color: inherit;
+        text-decoration: none;
+        padding: 14px;
+        transition:
+          transform 0.2s,
+          border 0.2s;
+        --theme: #ffac76;
+      }
+      a:hover,
+      a:focus-visible {
+        transform: translateY(-5px);
+        border-color: var(--theme);
+        outline: none;
+      }
+      a:nth-child(2) {
+        --theme: #82e6c2;
+      }
+      a:nth-child(3) {
+        --theme: #ffda54;
+      }
+      figure {
+        aspect-ratio: 16/9;
+        position: relative;
+        overflow: hidden;
+        border-radius: 13px;
+      }
+      img {
+        position: absolute;
+        width: 146.94%;
+        top: -36.55%;
+        left: -4.49%;
+      }
+      a:nth-child(2) img {
+        top: -34.8%;
+        left: -4.25%;
+        width: 146.4%;
+      }
+      a:nth-child(3) img {
+        top: -55.71%;
+        left: -7.3%;
+        width: 154.52%;
+      }
+      article {
+        padding: 21px 11px 14px;
+      }
+      h2 {
+        font-size: 28px;
+      }
+      .title span {
+        font:
+          bold 14px Consolas,
+          monospace;
+        color: var(--theme);
+        letter-spacing: 1px;
+      }
+      article p {
+        font-size: 15px;
+        line-height: 1.8;
+        margin: 8px 0 23px;
+      }
+      strong {
+        font-size: 15px;
+        color: var(--theme);
+      }
+      footer {
+        margin-top: 58px;
+        border-bottom: none;
+        border-top: 1px solid #323439;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      @media (max-width: 880px) {
+        section {
+          grid-template-columns: 1fr;
+        }
+        main {
+          max-width: 590px;
+        }
+        nav {
+          padding: 18px 0;
+          font-size: 12px;
+        }
+        header {
+          margin: 38px 0 27px;
+        }
+        article {
+          padding: 13px 7px 6px;
+        }
+        article p {
+          margin: 6px 0 13px;
+        }
+        footer {
+          margin-top: 30px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <b
+          ><span aria-hidden="true"><i></i><i></i><i></i></span>TakeKit</b
+        ><span>离线可用　 /　 MIT 开源</span>
+      </nav>
+      <header>
+        <h1>UP 主的三件套</h1>
+        <p>给音乐配画面，给字幕对时间，再给视频做张封面。文件留在你的设备上。</p>
+      </header>
+      <section>
+        <a href="soundstage/index.html"
+          ><figure><img src="previews/soundstage.png" alt="夜航落日频谱画面" /></figure>
+          <article>
+            <div class="title">
+              <h2>声景</h2>
+              <span>01 / SOUNDSTAGE</span>
+            </div>
+            <p>让频谱跟着音乐跳动。用示例曲《夜航》试听，或录制自己的音乐短片。</p>
+            <strong>制作音乐可视化　↗</strong>
+          </article></a
+        >
+        <a href="cueruler/index.html"
+          ><figure><img src="previews/cueruler.png" alt="字幕问题与时间线" /></figure>
+          <article>
+            <div class="title">
+              <h2>字幕尺</h2>
+              <span>02 / CUERULER</span>
+            </div>
+            <p>检查重叠、语速和时长，修正整段延迟或逐渐累积的时间偏差。</p>
+            <strong>校对 SRT / VTT　↗</strong>
+          </article></a
+        >
+        <a href="coverpress/index.html"
+          ><figure><img src="previews/coverpress.png" alt="柠黄色磁带视频封面" /></figure>
+          <article>
+            <div class="title">
+              <h2>封面台</h2>
+              <span>03 / COVERPRESS</span>
+            </div>
+            <p>同一份标题排出四种比例。换配色、放图片，检查角标后下载 PNG。</p>
+            <strong>设计视频封面　↗</strong>
+          </article></a
+        >
+      </section>
+      <footer>
+        <span>TakeKit　1.0.0</span><span>建议使用桌面版 Chrome 或 Edge，关闭页面前请先导出。</span>
+      </footer>
+    </main>
+  </body>
+</html>

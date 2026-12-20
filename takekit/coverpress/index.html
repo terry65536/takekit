@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'"
+    />
+    <title>封面台 · 多尺寸排版 · CoverPress | TakeKit</title>
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      :root {
+        --accent: #ffd75a;
+      }
+
+      .topline,
+      .bottom {
+        padding: 15px 20px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .topline .opts {
+        margin-top: 0;
+      }
+      .topline button {
+        padding: 0 18px;
+        min-height: 36px;
+        font: 600 15px var(--mono);
+      }
+      .desk {
+        display: grid;
+        place-items: center;
+        background-color: #141519;
+        background-image: radial-gradient(#33343a 1px, transparent 1px);
+        background-size: 16px 16px;
+        padding: 24px;
+        min-height: clamp(360px, 38vw, 650px);
+        border-block: 1px solid var(--edge);
+      }
+      #poster {
+        max-height: min(65vh, 720px);
+        max-width: 100%;
+        width: auto;
+        height: auto;
+        box-shadow: 0 10px 25px #0004;
+      }
+      .bottom {
+        font-size: 14px;
+      }
+      #themes i {
+        border-radius: 50%;
+        width: 17px;
+        height: 17px;
+        display: block;
+        background: #ffd752;
+      }
+      #themes button:nth-child(2) i {
+        background: #a5f0d8;
+      }
+      #themes button:last-child i {
+        background: #7258aa;
+      }
+      #help {
+        margin-top: 10px;
+      }
+      #transform label {
+        margin-top: 10px;
+      }
+      @media (max-width: 650px) {
+        .topline,
+        .bottom {
+          padding: 12px;
+        }
+        .topline button {
+          padding: 0 9px;
+          font-size: 13px;
+        }
+        .desk {
+          padding: 12px;
+          min-height: 210px;
+        }
+        #poster {
+          max-height: 52vh;
+        }
+        .bottom {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav>
+        <div class="brand">
+          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>TakeKit
+          <b>03 / COVERPRESS</b>
+        </div>
+        <span class="local">本地处理 · 无需联网</span>
+      </nav>
+      <header class="head">
+        <div>
+          <h1>封面台 · 多尺寸排版</h1>
+          <p>输入标题或放入图片，切换比例对比排版，导出干净的 PNG。</p>
+        </div>
+        <div class="actions">
+          <input type="file" accept="image/png,image/jpeg,image/webp" id="file" hidden />
+          <button id="import">＋ 放入图片</button
+          ><button id="save" class="primary">下载当前 PNG ↓</button>
+        </div>
+      </header>
+      <main>
+        <div class="grid">
+          <section class="panel stage">
+            <div class="between topline">
+              <div id="formats" class="opts">
+                <button aria-pressed="true">16:9</button><button aria-pressed="false">4:3</button>
+                <button aria-pressed="false">3:4</button><button aria-pressed="false">9:16</button>
+              </div>
+              <output class="num" id="size"></output>
+            </div>
+            <div class="desk"><canvas id="poster" aria-label="封面预览"></canvas></div>
+            <div class="between bottom">
+              <label class="row"><input type="checkbox" id="guides" />模拟安全线与时长角标</label
+              ><span class="note">辅助线不会导出</span>
+            </div>
+          </section>
+          <aside class="panel controls">
+            <div class="between">
+              <h2>封面文案</h2>
+              <button class="link" id="reset">恢复示例</button>
+            </div>
+            <label
+              >主标题<textarea rows="2" id="title" maxlength="64">
+我做了3个
+开源工具</textarea
+              >
+            </label>
+            <label>上标<input id="tag" maxlength="40" value="GPT-6.3 ASTRA" /></label>
+            <label
+              >副标题<input id="sub" maxlength="48" value="音乐可视化  /  字幕校时  /  封面"
+            /></label>
+            <hr />
+            <h2>配色</h2>
+            <div class="opts" id="themes">
+              <button aria-pressed="true"><i></i>柠黄</button>
+              <button aria-pressed="false"><i></i>薄荷</button>
+              <button aria-pressed="false"><i></i>夜紫</button>
+            </div>
+            <hr />
+            <div class="between">
+              <h2>配图</h2>
+              <button class="link" id="clear" hidden>换回插画</button>
+            </div>
+            <div id="transform" hidden>
+              <label>缩放<input type="range" id="zoom" min="100" max="300" value="100" /></label>
+              <label>水平位置<input type="range" id="x" min="-100" max="100" value="0" /></label>
+              <label>垂直位置<input type="range" id="y" min="-100" max="100" value="0" /></label>
+            </div>
+            <p class="note" id="help">
+              内置磁带插画。也可以拖入本地 PNG、JPG 或 WebP，替换右侧或下方的主体。
+            </p>
+          </aside>
+        </div>
+      </main>
+      <div role="status" id="status"></div>
+      <footer>
+        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.0.0 &nbsp;·&nbsp; MIT</span
+        ><span>刷新会清空编辑，请及时导出</span>
+      </footer>
+    </div>
+    <script src="ui.js"></script>
+    <script src="layout.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

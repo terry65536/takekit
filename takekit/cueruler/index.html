@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'"
+    />
+    <title>字幕尺 · 时间轴校对 · CueRuler | TakeKit</title>
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      :root {
+        --accent: #82e6c2;
+      }
+
+      .overview {
+        padding: 16px 22px;
+      }
+      #filename {
+        font-size: 16px;
+        overflow-wrap: anywhere;
+      }
+      .stats {
+        gap: 30px;
+        margin: 6px 0 10px;
+        font-size: 13px;
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+      .stats b {
+        font: 600 18px var(--mono);
+        color: #eee;
+      }
+      .stats #alerts,
+      .warn,
+      #invalid {
+        color: #ffac76;
+      }
+      #line {
+        width: 100%;
+        height: 46px;
+        border-radius: 8px;
+      }
+      .sheet {
+        margin-top: 16px;
+        overflow: hidden;
+      }
+      .bar,
+      .paging {
+        padding: 12px 20px;
+      }
+      .paging {
+        border-top: 1px solid var(--edge);
+      }
+      .entry {
+        display: grid;
+        grid-template-columns: 32px 115px 1fr auto;
+        gap: 14px;
+        align-items: center;
+        border-top: 1px solid var(--edge);
+        padding: 12px 20px;
+      }
+      .entry .num {
+        color: var(--muted);
+      }
+      .timing {
+        font: 14px/1.6 var(--mono);
+        color: #c9cdd5;
+      }
+      .caption {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .issue {
+        display: inline-block;
+        color: #ffbc8e;
+        background: #483328;
+        font-size: 12px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        margin: 3px 0 2px 4px;
+      }
+      .ok {
+        color: var(--accent);
+        font-size: 13px;
+      }
+      .check {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .controls p {
+        margin: 10px 0 0;
+      }
+      .controls .wide {
+        margin-top: 15px;
+      }
+      dialog {
+        width: min(92vw, 460px);
+        border: 1px solid var(--edge);
+        background: var(--card);
+        border-radius: 16px;
+        padding: 24px;
+      }
+      dialog::backdrop {
+        background: #0009;
+      }
+      dialog label {
+        display: block;
+        font-size: 14px;
+        margin: 16px 0;
+      }
+      dialog input,
+      dialog textarea {
+        display: block;
+        margin-top: 5px;
+      }
+      #invalid {
+        margin: 12px 0;
+      }
+      @media (max-width: 650px) {
+        .overview {
+          padding: 12px;
+        }
+        .stats {
+          gap: 8px 12px;
+        }
+        .stats b {
+          font-size: 14px;
+        }
+        .entry {
+          grid-template-columns: 22px 1fr auto;
+          gap: 4px 8px;
+          padding: 10px 12px;
+        }
+        .timing {
+          font-size: 12px;
+        }
+        .timing br {
+          display: none;
+        }
+        .timing span:first-child:after {
+          content: ' – ';
+        }
+        .caption {
+          grid-column: 2/4;
+        }
+        .check {
+          grid-column: 2/4;
+          justify-content: space-between;
+        }
+        .bar,
+        .paging {
+          padding: 10px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav>
+        <div class="brand">
+          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>TakeKit
+          <b>02 / CUERULER</b>
+        </div>
+        <span class="local">本地处理 · 无需联网</span>
+      </nav>
+      <header class="head">
+        <div>
+          <h1>字幕尺 · 时间轴校对</h1>
+          <p>导入已有的 SRT 或 WebVTT，检查重叠、时长和阅读速度。</p>
+        </div>
+        <div class="actions">
+          <input type="file" id="file" accept=".srt,.vtt,text/vtt" hidden />
+          <button id="import">＋ 导入字幕</button><button id="undo" disabled>撤销</button
+          ><button id="srt" class="primary">导出 SRT</button><button id="vtt">导出 VTT</button>
+        </div>
+      </header>
+      <main>
+        <div class="grid">
+          <div>
+            <section class="panel overview">
+              <div class="between">
+                <strong id="filename"></strong><button class="link" id="sample">恢复示例</button>
+              </div>
+              <div class="row stats">
+                <span>共 <b id="total"></b> 条</span><span>需检查 <b id="alerts"></b> 条</span
+                ><span>片长 <b id="duration"></b></span>
+              </div>
+              <canvas
+                id="line"
+                height="78"
+                width="1600"
+                aria-label="字幕概览，橙色表示有问题的字幕"
+              ></canvas>
+            </section>
+            <section class="panel sheet">
+              <div class="between bar">
+                <h2>字幕列表</h2>
+                <label class="row note"><input type="checkbox" id="only" />只看问题</label>
+              </div>
+              <div class="list" id="list"></div>
+              <div class="between paging">
+                <button class="link" id="prev">← 上一页</button><span class="note" id="count"></span
+                ><button class="link" id="next">下一页 →</button>
+              </div>
+            </section>
+          </div>
+          <aside class="panel controls">
+            <h2>批量校时</h2>
+            <label>整体偏移 · 毫秒<input type="number" step="1" value="0" id="shift" /></label>
+            <div class="opts">
+              <button id="earlier">− 500 ms</button><button id="later">＋ 500 ms</button>
+            </div>
+            <label>片尾额外偏移 · 毫秒<input type="number" step="1" value="0" id="drift" /></label>
+            <p class="note">负数提前，正数推迟。片尾偏移从第一句起点到最后一句终点线性增加。</p>
+            <button class="wide primary" id="apply">应用到全部字幕</button>
+            <hr />
+            <div class="between">
+              <h2>检查与修复</h2>
+              <span id="rateText" class="num">10 字 / 秒</span>
+            </div>
+            <label>阅读速度上限<input type="range" id="rate" value="10" min="4" max="30" /></label>
+            <button class="wide" id="repair">排序并修复时间冲突</button>
+            <p class="note">截短重叠的前一句，补齐无效时长。双语等有意重叠的字幕请逐条编辑。</p>
+            <hr />
+            <p class="note">
+              仅导出时间与正文，重新编号。样式块、定位和注释不保留。正文内标签按原文保留。
+            </p>
+          </aside>
+        </div>
+        <dialog id="dialog">
+          <form id="edit">
+            <div class="between">
+              <h2 id="heading">编辑</h2>
+              <button type="button" id="close" class="link">取消</button>
+            </div>
+            <label>开始<input id="start" required /></label
+            ><label>结束<input id="end" required /></label>
+            <label>字幕正文<textarea id="text" rows="4" required></textarea></label>
+            <p class="note" id="invalid" role="alert"></p>
+            <button class="primary wide">保存修改</button>
+          </form>
+        </dialog>
+      </main>
+      <div role="status" id="status"></div>
+      <footer>
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.0.0 &nbsp;·&nbsp; MIT</span
+        ><span>刷新会清空编辑，请及时导出</span>
+      </footer>
+    </div>
+    <script src="ui.js"></script>
+    <script src="core.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+node_modules/
+*.webm
+*.wav
+*.mp4
+.vscode/
+.idea/
