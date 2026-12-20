@@ -12,6 +12,9 @@ node_modules/
 !examples/Night-Ferry-series.takekit
 !examples/Night-Ferry-bilingual.takekit
 !examples/Night-Ferry-soft.mp4
+!examples/landscape-clean.mp4
+!examples/excerpt-clean.mp4
+!examples/excerpt.lyrics.mp4
 !examples/Night-Ferry-lyrics.takekit
 !examples/Night-Ferry-tapped.takekit
 .vscode/

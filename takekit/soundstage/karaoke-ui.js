@@ -30,43 +30,9 @@
     $('karaStatus').textContent = message;
     $('karaStatus').classList.toggle('songWarn', warning);
   }
-  function font(size, index) {
-    return (index ? 500 : 700) + ' ' + size + 'px "Microsoft YaHei", "Segoe UI", sans-serif';
-  }
   function measure(text, size, index) {
-    c.font = font(size, index);
+    c.font = MovieLayer.font(size, index);
     return c.measureText(text).width;
-  }
-  function overlay(hit, format, ms) {
-    const e = hit.entry;
-    for (const [j, line] of e.lines.entries()) {
-      const { x, y, scale, size } = format.layouts[hit.index][j];
-      c.save();
-      c.translate(x, y);
-      c.scale(scale / 100, 1);
-      c.font = font(size, j);
-      c.textBaseline = 'middle';
-      c.textAlign = 'center';
-      c.lineJoin = 'round';
-      c.strokeStyle = '#1d1120';
-      c.lineWidth = j ? 4 : 6;
-      c.strokeText(line.text, 0, 0);
-      c.fillStyle = j ? '#ebe6ef' : '#fffaf4';
-      c.fillText(line.text, 0, 0);
-      if (!j) {
-        const width = (s) => c.measureText(s).width;
-        const fill = K.fraction(e, ms, pack.effect, width);
-        if (fill > 0) {
-          const w = width(line.text);
-          c.beginPath();
-          c.rect(-w / 2 - 4, -size, w * fill + (fill >= 1 ? 8 : 4), size * 2);
-          c.clip();
-          c.fillStyle = pack.color;
-          c.fillText(line.text, 0, 0);
-        }
-      }
-      c.restore();
-    }
   }
   function stop() {
     if (playing && pack) cursor = bound(now() - pack.origin);
@@ -100,7 +66,7 @@
       audio.duration || 0,
     );
     const hit = L.active(pack, ms);
-    if (hit) overlay(hit, f, ms);
+    if (hit) MovieLayer.draw(c, hit.entry, f.layouts[hit.index], pack, ms);
     $('karaSize').textContent = f.width + ' × ' + f.height;
     $('karaCount').textContent = hit ? '第 ' + hit.entry.number + ' 句' : '间奏';
     $('karaText').textContent = hit ? hit.entry.body : '此处无字幕';
@@ -109,7 +75,7 @@
     const ready = !!pack;
     screen.hidden = !ready;
     $('karaEmpty').hidden = ready;
-    $('karaZip').disabled = $('karaSave').disabled = busy || !ready;
+    $('karaMovie').disabled = $('karaZip').disabled = $('karaSave').disabled = busy || !ready;
     $('karaPlay').disabled = seek.disabled = !ready;
     for (const n of dlg.querySelectorAll(
       'select, input[type="checkbox"], .opts button,#karaAll,#karaClose',
@@ -251,6 +217,12 @@
     position = i;
     refresh();
   });
+  $('karaMovie').onclick = () => {
+    if (!pack || busy) return;
+    stop();
+    preview();
+    MovieLyrics.open(pack, cursor);
+  };
   $('karaSave').onclick = () => {
     const f = formats[aspect];
     saveFile(new Blob([f.text], { type: 'text/plain;charset=utf-8' }), f.name);

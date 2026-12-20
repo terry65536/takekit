@@ -220,6 +220,7 @@ $('seek').oninput = () => {
 $('import').onclick = () => $('file').click();
 bindFile('file', openTrack);
 acceptDrop((file, files) => {
+  if ($('mixBox').open) return MovieLyrics.drop(files);
   if ($('beatBox').open || $('karaBox').open) return;
   if (recording || $('exportBox').open) return;
   if (files.length !== 1) return notify('请分别导入音频和歌词。');
@@ -411,7 +412,10 @@ $('sendMovie').onclick = () => {
 };
 studioConnect(
   ({ kind, blob }) => {
-    if (kind === 'pause' && !recording) audio.pause();
+    if (kind === 'pause' && !recording) {
+      audio.pause();
+      if ($('mixBox').open) MovieLyrics.pause();
+    }
     if (kind === 'lyrics') LyricsUI.file(blob, true);
   },
   {

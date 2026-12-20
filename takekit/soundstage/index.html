@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="lyrics.css" />
     <link rel="stylesheet" href="word-time.css" />
     <link rel="stylesheet" href="karaoke.css" />
+    <link rel="stylesheet" href="movie-lyrics.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -447,7 +448,10 @@
               <span class="num">SOUNDSTAGE　/　ASS</span>
               <h2 id="karaTitle">剪辑字幕包</h2>
             </div>
-            <button id="karaClose" class="link">返回歌词</button>
+            <div class="row">
+              <button id="karaMovie">叠到视频 →</button>
+              <button id="karaClose" class="link">返回歌词</button>
+            </div>
           </div>
           <div class="karaBody">
             <section class="karaStage">
@@ -505,7 +509,7 @@
                 <strong>ZIP · 5 个文件</strong>
                 <p>横屏、竖屏、方形各一份 ASS<br />另附按句 SRT 和毫秒级 LRC</p>
               </div>
-              <p class="note">只导出字幕。这里展示大致布局，实际字形和位置取决于播放器与字体。</p>
+              <p class="note">ZIP 仅含字幕。可点「叠到视频」预览自己的 MP4 并导出带歌词的新片。</p>
             </section>
           </div>
           <div class="between songFoot">
@@ -513,6 +517,114 @@
             <div class="row">
               <button id="karaSave">下载当前 ASS</button>
               <button id="karaZip" class="primary">下载剪辑包 ZIP</button>
+            </div>
+          </div>
+        </dialog>
+        <dialog id="mixBox" aria-labelledby="mixTitle">
+          <div class="between songHead">
+            <div>
+              <span class="num">SOUNDSTAGE　/　MP4</span>
+              <h2 id="mixTitle">歌词叠到视频</h2>
+            </div>
+            <div class="row">
+              <input type="file" accept=".mp4,.m4v,video/mp4" id="mixFile" hidden />
+              <button id="mixPick">选择 MP4</button>
+              <button class="link" id="mixClose">返回剪辑包</button>
+            </div>
+          </div>
+          <div class="mixBody">
+            <section class="mixStage">
+              <div class="between mixMeta">
+                <span id="mixName">本地视频</span>
+                <span id="mixInfo" class="num"></span>
+              </div>
+              <div class="mixScreen">
+                <canvas id="mixArt" aria-label="视频和逐词歌词合成预览" hidden></canvas>
+                <div id="mixEmpty">
+                  <div class="mixMark" aria-hidden="true">▶</div>
+                  <h3>把视频拖到这里</h3>
+                  <p>
+                    选择与歌词对应的无字幕底片。<br />支持 H.264 MP4，最长 5 分钟，最大 256 MiB。
+                  </p>
+                  <button id="mixBrowse" class="primary">打开本地视频</button>
+                </div>
+              </div>
+              <div class="row mixControls">
+                <button id="mixPlay">播放</button>
+                <input id="mixSeek" type="range" min="0" step="1" value="0" aria-label="按帧定位" />
+                <span id="mixClock" class="num">00:00.000</span>
+              </div>
+              <div class="between">
+                <div class="row mixSteps">
+                  <button id="mixPrev">上一帧</button>
+                  <button id="mixNext">下一帧</button>
+                  <span id="mixFrame" class="num"></span>
+                </div>
+                <button id="mixCompare" aria-pressed="false">对比原片</button>
+              </div>
+              <div class="mixCaption" id="mixCaption"></div>
+            </section>
+            <section class="mixSide">
+              <div class="between">
+                <h3>歌词同步</h3>
+                <button class="link" id="mixReset">恢复默认</button>
+              </div>
+              <p class="note" id="mixSource"></p>
+              <div class="row mixDelay">
+                <button id="mixEarly">− 100</button>
+                <label
+                  ><input
+                    id="mixOffset"
+                    type="number"
+                    min="-300000"
+                    max="300000"
+                    value="0"
+                    step="1"
+                    aria-label="歌词偏移毫秒"
+                  />
+                  ms</label
+                >
+                <button id="mixLate">＋ 100</button>
+              </div>
+              <button class="wide" id="mixAlign">将首句对齐到当前帧</button>
+              <hr />
+              <div class="between">
+                <h3>字幕位置</h3>
+                <span id="mixYRead" class="num"></span>
+              </div>
+              <input id="mixY" aria-label="垂直位置" type="range" min="10" max="90" value="86" />
+              <div class="opts" id="mixPositions">
+                <button>上方</button><button>居中</button><button>下方</button>
+              </div>
+              <div class="between">
+                <h3>歌词大小</h3>
+                <span id="mixSizeRead" class="num"></span>
+              </div>
+              <input
+                id="mixSize"
+                aria-label="歌词大小"
+                type="range"
+                min="65"
+                max="140"
+                value="100"
+                step="5"
+              />
+              <label class="mixCheck"><input id="mixPlate" type="checkbox" />加深字幕底色</label>
+              <div class="mixStats">
+                <strong id="mixStats">等待载入</strong>
+                <p id="mixTrack">保留视频原声。无声片不会自动配乐。</p>
+              </div>
+              <p class="note">歌词会写进新视频的画面。叠加设置和底片仅用于本次导出，请保留原片。</p>
+            </section>
+          </div>
+          <div class="songFoot">
+            <progress id="mixProgress" max="1" value="0" hidden></progress>
+            <div class="between">
+              <p id="mixStatus" role="status"></p>
+              <div class="row">
+                <button id="mixPng">保存预览 PNG</button>
+                <button class="primary" id="mixSave">导出歌词 MP4</button>
+              </div>
             </div>
           </div>
         </dialog>
@@ -665,7 +777,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.13.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.14.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -683,6 +795,10 @@
     <script src="word-ui.js"></script>
     <script src="cue-core.js"></script>
     <script src="karaoke.js"></script>
+    <script src="reader.js"></script>
+    <script src="compose.js"></script>
+    <script src="movie-lyrics.js"></script>
+    <script src="movie-ui.js"></script>
     <script src="karaoke-ui.js"></script>
   </body>
 </html>

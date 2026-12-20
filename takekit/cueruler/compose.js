@@ -25,17 +25,28 @@
     }
     throw Error('当前浏览器不能编码此尺寸的 H.264 视频。');
   }
-  async function burn({ file, cues, style, signal, progress }) {
+  // Layer creation is shared by plain captions and timed karaoke overlays.
+  function burn({ file, cues, style, signal, progress }) {
+    return render({
+      file,
+      signal,
+      progress,
+      layer(v) {
+        const { usable } = CueCaption.inspect(cues, v.length);
+        return CueCaption.create(usable, style);
+      },
+    });
+  }
+  async function render({ file, layer, signal, progress }) {
     if (file.size > 256 * 1024 * 1024) throw Error('请选择不超过 256 MiB 的短片。');
     const { video: v, audio } = CueMP4.parse(await file.arrayBuffer());
     signal.throwIfAborted();
-    const { usable } = CueCaption.inspect(cues, v.length);
+    const draw = layer(v);
     const config = await settings(v);
     const canvas = document.createElement('canvas');
     canvas.width = v.width;
     canvas.height = v.height;
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-    const draw = CueCaption.create(usable, style);
     const output = { items: [], config: null, timeScale: v.scale, ticks: v.ticks };
     let encoder,
       decoder,
@@ -107,8 +118,10 @@
           }
         },
       });
-      const preferred={...v.decoder,hardwareAcceleration:'prefer-software'};
-      decoder.configure((await VideoDecoder.isConfigSupported(preferred)).supported?preferred:v.decoder);
+      const preferred = { ...v.decoder, hardwareAcceleration: 'prefer-software' };
+      decoder.configure(
+        (await VideoDecoder.isConfigSupported(preferred)).supported ? preferred : v.decoder,
+      );
       for (const [i, sample] of v.items.entries()) {
         check();
         decoder.decode(
@@ -154,5 +167,5 @@
       canvas.width = 1;
     }
   }
-  root.CueCompose = { burn };
+  root.CueCompose = { burn, render, settings };
 })(globalThis);
