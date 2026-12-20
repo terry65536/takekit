@@ -86,7 +86,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-of
 <body>
 <main>
 <header>
-<div><small>TAKEKIT　/　1.27</small><h1>取景复核</h1></div>
+<div><small>TAKEKIT　/　1.28</small><h1>取景复核</h1></div>
 <nav>
 <label class="open">继续上次复核<input id="resume" type="file" accept=".json,application/json"></label>
 <button id="download">下载回执</button>

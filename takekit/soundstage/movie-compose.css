@@ -1,0 +1,46 @@
+#batchPinAdjust{color:#102b24;background:#93ebd1;padding:5px 9px;min-height:32px;font-size:13px}
+#framePlan{box-sizing:border-box;width:min(1030px,96vw);max-width:96vw;max-height:95dvh;padding:clamp(12px,2.2vw,24px);overflow:auto;border:1px solid #45505d;border-radius:18px;background:#161b21;color:#f0f4f5;box-shadow:0 30px 90px #0009;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+#framePlan::backdrop{background:#06090eeb}
+#framePlan header,.fpReadout,.fpTransport,.fpStops,.fpModes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#framePlan header{margin-bottom:16px}
+#framePlan header small{font-size:12px;letter-spacing:.09em;color:#99eacf}
+#framePlan h2{font-size:clamp(19px,2.2vw,25px);margin:2px 0 0}
+#framePlan button{min-height:35px;padding:7px 10px;font-size:14px;line-height:1.3}
+#framePlan button:disabled{opacity:.5}
+#framePlan button[aria-pressed=true]{background:#18443e;color:#acffdf;border-color:#71bfaa}
+.fpLayout,.fpViews{display:grid;gap:18px;grid-template-columns:minmax(0,1.75fr) minmax(310px,1fr);align-items:start}
+.fpViews{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fpViews figure{background:#080d11;border:1px solid #36414e;border-radius:12px;overflow:hidden;margin:0}
+.fpViews figure+figure{border-color:#549783}
+.fpViews figcaption{color:#d2d7e0;background:#232a32;padding:8px 12px;font-size:14px}
+.fpViews figure+figure figcaption{color:#a1f4d7;background:#1b3733}
+#framePlan canvas{display:block;width:100%;height:clamp(268px,50dvh,480px);object-fit:contain;box-sizing:border-box}
+#fpAfter{cursor:crosshair}
+#framePlan[data-wide] .fpViews{grid-template-columns:minmax(0,1fr)}
+#framePlan[data-wide] canvas{height:clamp(135px,24dvh,270px)}
+#framePlan .fpReadout{margin:12px 0;font-size:14px;line-height:1.5}
+#framePlan input[type=range]{display:block;width:100%;height:22px;margin:10px 0;accent-color:#97eacf}
+#framePlan .fpReadout label{display:flex;align-items:center;gap:5px;font-size:13px}
+#framePlan input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:#97eacf}
+#fpFrame,#fpValue{color:#aaeeda}
+#fpPlay{color:#98efd3}
+#fpHome{color:#ffdb8b}
+.fpTools{padding:16px;border-radius:14px;border:1px solid #3a424a;background:#1e252d}
+#framePlan p{margin:8px 0;font-size:14px;line-height:1.6;color:#c6d0dc;overflow-wrap:anywhere}
+.fpNote{border-left:3px solid #ffca72;padding-left:12px;color:#ffda94;font-size:14px}
+#framePlan #fpNote{max-height:86px;overflow:auto;white-space:pre-wrap;unicode-bidi:plaintext;color:#f3e8d9}
+#framePlan #fpNote:empty,#framePlan #fpWarning:empty{display:none}
+.fpStops button,.fpModes button{flex:auto}
+.fpModes{border-top:1px solid #46505e;padding-top:16px;margin-top:16px}
+#framePlan #fpWarning{color:#ffcf89}
+#framePlan #fpApply{margin-top:8px;width:100%;min-height:42px;color:#112923;background:#97eacf;font-size:15px;font-weight:650}
+#framePlan .fpHelp{margin-bottom:0;font-size:12px;color:#b7c2cf}
+@media(max-width:800px){
+ .fpLayout{grid-template-columns:minmax(0,1fr);gap:12px}
+ #framePlan canvas{height:clamp(165px,35dvh,365px)}
+ #framePlan[data-wide] canvas{height:clamp(120px,20dvh,205px)}
+ .fpViews{gap:6px}
+ .fpTools{padding:11px}
+ #framePlan button{padding:6px 8px;font-size:13px}
+ #framePlan .fpReadout{font-size:13px;gap:5px;margin:9px 0}
+}

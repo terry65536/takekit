@@ -67,6 +67,26 @@
     $('batchPinText').textContent='';
   }
   $('batchPinHide').onclick=()=>{clearPin();paint();};
+  $('batchPinAdjust').onclick=()=>{
+    if(!model || job || !annotation) return;
+    pause();
+    validatePin();
+    if(!annotation) return;
+    const source=annotation;
+    try {
+      MovieComposeUI.open({
+        ...source, meta:model.meta, layout, overlay:burn.checked?overlay:null,
+        sampleTime:model.sampleTime,
+        commit(result) {
+          validatePin();
+          if(job || annotation!==source) throw Error('取景已变化，请重新导入回执。');
+          clearPin();
+          motion.apply(result.path);
+          status('已调整第 '+preview.number+' 句的取景，可点「撤销」恢复。请重新复核受影响的区间。');
+        }
+      });
+    } catch(e) { status(e.message,true); }
+  };
   const handoff = MovieHandoffUI.create({
     current: () => ({meta:model.meta, rows, selected, paths:motion.paths,
       aspect:shape.value, burn:burn.checked}),
@@ -579,6 +599,7 @@
       return;
     }
     pause();
+    MovieComposeUI.close();
     clearPin();
     handoff.reset();
     review.reset();

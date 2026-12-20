@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="movie-follow.css" />
     <link rel="stylesheet" href="movie-review.css" />
     <link rel="stylesheet" href="movie-handoff.css" />
+    <link rel="stylesheet" href="movie-compose.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -705,8 +706,9 @@
                 <canvas id="batchArt" aria-label="单句视频画面"></canvas>
                 <span id="batchWaiting">正在定位画面…</span>
               </div>
-                              <div id="batchPin" hidden>
+              <div id="batchPin" hidden>
                   <span id="batchPinText" role="status"></span>
+                  <button id="batchPinAdjust" type="button">按标注调整构图</button>
                   <button id="batchPinHide" type="button">隐藏标注</button>
                 </div>
                 <div class="row batchScrub">
@@ -873,6 +875,48 @@
               </div>
               <button id="batchSave" class="primary">下载 ZIP</button>
             </div>
+          </div>
+        </dialog>
+        <dialog id="framePlan" aria-labelledby="fpTitle">
+          <header>
+            <div><small>TAKEKIT　/　FRAMING</small><h2 id="fpTitle">按标注调整构图</h2></div>
+            <button id="fpCancel">取消</button>
+          </header>
+          <div class="fpLayout">
+            <div class="fpPlayer">
+              <div class="fpViews">
+                <figure><figcaption>当前取景</figcaption><canvas id="fpBefore" aria-label="当前的短片画面"></canvas></figure>
+                <figure><figcaption>调整预览</figcaption><canvas id="fpAfter" aria-label="新取景预览，点画面可选目标位置"></canvas></figure>
+              </div>
+              <div class="fpReadout">
+                <span id="fpFrame"></span>
+                <label><input id="fpGuides" type="checkbox" checked />辅助线与标注</label>
+              </div>
+              <input id="fpSeek" type="range" aria-label="对比预览帧号" step="1" />
+              <div class="fpTransport">
+                <button id="fpPlay" aria-pressed="false">▶ 同步试看</button>
+                <button id="fpHome">回到标注帧</button>
+              </div>
+            </div>
+            <section class="fpTools">
+              <div class="fpNote"><strong id="fpSource"></strong><p id="fpNote"></p></div>
+              <div class="fpReadout"><strong id="fpAxis"></strong><output id="fpValue" for="fpTarget"></output></div>
+              <div class="fpStops">
+                <button id="fpFirst">左三分线</button>
+                <button id="fpCenter">居中</button>
+                <button id="fpLast">右三分线</button>
+              </div>
+              <input id="fpTarget" type="range" min="1" max="99" step="1" value="50" aria-labelledby="fpAxis" />
+              <p id="fpActual"></p>
+              <div class="fpModes" role="group" aria-label="选择关键帧调整方式">
+                <button id="fpLinked">联动调整</button>
+                <button id="fpSingle">单点调整</button>
+              </div>
+              <p id="fpEffect" role="status"></p>
+              <p id="fpWarning" role="alert"></p>
+              <button id="fpApply" disabled>应用构图</button>
+              <p class="fpHelp">确认后可用「撤销」恢复。修改过的句子需重新生成复核页，旧回执会显示版本不符。</p>
+            </section>
           </div>
         </dialog>
         <dialog id="handoffBox" aria-labelledby="handoffTitle">
@@ -1088,7 +1132,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.27.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.28.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -1125,6 +1169,8 @@
     <script src="movie-motion.js"></script>
     <script src="movie-follow.js"></script>
     <script src="movie-follow-ui.js"></script>
+    <script src="movie-compose.js"></script>
+    <script src="movie-compose-ui.js"></script>
     <script src="movie-batch-ui.js"></script>
     <script src="movie-ui.js"></script>
     <script src="karaoke-ui.js"></script>
