@@ -106,7 +106,9 @@
       const s = tool.state;
       if (i === 1)
         detail.textContent = s.cues.length + ' 条字幕' + (tool.file ? ' · ' + tool.file.name : '');
-      else detail.textContent = tool.file?.name || '文案与配色';
+      else
+        detail.textContent =
+          (i === 0 && s.aspect ? s.aspect + ' · ' : '') + (tool.file?.name || '文案与配色');
       detail.title = detail.textContent;
       size.textContent = tool.file
         ? tool.file.size < 104858

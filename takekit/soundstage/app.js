@@ -2,7 +2,7 @@
 const audio = new Audio(),
   art = $('art'),
   render = Soundstage.scene(art);
-const options = { theme: 0, gain: 1.2 },
+const options = { theme: 0, gain: 1.2, aspect: '16:9', showTime: true },
   exampleBands = Array.from(
     { length: 112 },
     (_, i) =>
@@ -112,6 +112,7 @@ function openTrack(file) {
 }
 function lock(value) {
   recording = value;
+  for (const btn of $('aspects').children) btn.disabled = value;
   studioSend('busy', { value });
   $('sendArt').disabled = value;
   for (const id of ['import', 'reset', 'play', 'seek', 'mp4']) $(id).disabled = value;
@@ -156,7 +157,10 @@ $('record').onclick = async () => {
       lock(false);
       $('record').disabled = false;
       if (chunks.length && !failed) {
-        saveFile(new Blob(chunks, { type: 'video/webm' }), 'soundstage.webm');
+        saveFile(
+          new Blob(chunks, { type: 'video/webm' }),
+          'Soundstage-' + art.width + 'x' + art.height + '.webm',
+        );
         notify('录制结束，已请求下载 WebM。');
       } else notify('没有录到可用片段，请重试。');
     };
@@ -179,7 +183,10 @@ $('play').onclick = () => {
   if (audio.paused) start().catch(() => notify('播放失败，请换一种音频格式。'));
   else audio.pause();
 };
-$('snap').onclick = () => art.toBlob((b) => b && saveFile(b, 'soundstage.png'));
+$('snap').onclick = () => {
+  const name = 'Soundstage-' + art.width + 'x' + art.height + '.png';
+  art.toBlob((b) => b && saveFile(b, name));
+};
 $('seek').oninput = () => {
   if (Number.isFinite(audio.duration)) audio.currentTime = Number($('seek').value);
 };
@@ -192,6 +199,25 @@ choose('themes', (i) => {
   options.theme = i;
   paint();
 });
+const aspectNames = ['横屏', '竖屏', '方形'];
+function sizeText(aspect, tier) {
+  const { width, height } = Soundstage.dimensions(aspect, tier);
+  return width + ' × ' + height;
+}
+choose('aspects', (i) => {
+  options.aspect = Soundstage.aspects[i];
+  const { width, height } = Soundstage.dimensions(options.aspect);
+  if (art.width !== width) art.width = width;
+  if (art.height !== height) art.height = height;
+  $('viewfinder').dataset.aspect = options.aspect;
+  $('artSize').textContent = sizeText(options.aspect);
+  $('aspectLabel').textContent = aspectNames[i];
+  paint();
+});
+$('showTime').onchange = () => {
+  options.showTime = $('showTime').checked;
+  paint();
+};
 $('gain').oninput = () => {
   options.gain = Number($('gain').value) / 100;
   $('level').textContent = $('gain').value + '%';
@@ -206,16 +232,34 @@ let job;
 let lastDownload = null;
 function discardDownload() {
   lastDownload = null;
-  $('sendMovie').hidden = true;
+  $('transfer').hidden = $('sendMovie').hidden = true;
+}
+function exportAspects() {
+  return $('allRatios').checked ? Soundstage.aspects : [options.aspect];
 }
 function rangePlan() {
+  const all = $('allRatios').checked;
+  for (const opt of $('resolution').options) {
+    const tier = +opt.value;
+    opt.textContent =
+      (tier === 1920 ? '1080p' : '720p') +
+      ' · ' +
+      (all ? '全部画幅' : sizeText(options.aspect, tier));
+  }
+  $('exportSizes').textContent = exportAspects()
+    .map((a) => sizeText(a, +$('resolution').value))
+    .join('　/　');
+  $('encode').textContent = all ? '导出三个 MP4 并打包' : '开始导出';
   try {
     const { frames } = TakeEncode.plan(
       $('from').valueAsNumber,
       $('to').valueAsNumber,
       audio.duration,
     );
-    $('plan').textContent = (frames / 25).toFixed(2) + ' 秒 · ' + frames + ' 帧 · H.264 + AAC';
+    if (all && $('to').valueAsNumber - $('from').valueAsNumber > 60.001)
+      throw Error('请选取 60 秒以内的片段，或取消三画幅打包。');
+    $('plan').textContent =
+      (frames / 25).toFixed(2) + ' 秒 · ' + (all ? '每份 ' : '') + frames + ' 帧 · H.264 + AAC';
     $('encode').disabled = !!job;
   } catch (e) {
     $('plan').textContent = e.message;
@@ -224,6 +268,7 @@ function rangePlan() {
 }
 $('from').oninput =
   $('to').oninput =
+  $('allRatios').oninput =
   $('resolution').oninput =
     () => {
       discardDownload();
@@ -242,7 +287,7 @@ $('mp4').onclick = () => {
   if (audio.duration > 1200 || trackBlob.size > 128 * 1024 * 1024)
     return notify('逐帧导出需解码整首音频，请使用 20 分钟且 128 MiB 以内的音源，或用 WebM 录制。');
   audio.pause();
-  $('message').textContent = '单次最多 5 分钟，实际时长按帧取整。';
+  $('message').textContent = '单画幅最长 5 分钟，打包最长 60 秒。时长按帧取整。';
   $('progress').hidden = true;
   if (audio.duration <= 300) $('whole').click();
   else $('clip').click();
@@ -265,32 +310,41 @@ $('encode').onclick = async () => {
   job = new AbortController();
   discardDownload();
   studioSend('busy', { value: true });
-  const controls = ['from', 'to', 'clip', 'whole', 'resolution', 'encode'];
+  const controls = ['from', 'to', 'clip', 'whole', 'resolution', 'allRatios', 'encode'];
   for (const id of controls) $(id).disabled = true;
   $('back').textContent = '取消导出';
   $('progress').hidden = false;
   $('progress').value = 0;
   $('message').textContent = '正在解码并准备音轨…';
   try {
-    const result = await TakeEncode.encode({
+    const files = await TakeEncode.renderSet({
       blob: trackBlob,
       start: $('from').valueAsNumber,
       end: $('to').valueAsNumber,
       options: { ...options },
-      width: +$('resolution').value,
+      tier: +$('resolution').value,
+      aspects: exportAspects(),
       signal: job.signal,
-      progress(n, total) {
+      progress(n, total, aspect) {
         $('progress').value = n / total;
-        $('message').textContent = '已绘制 ' + n + ' / ' + total + ' 帧';
+        $('message').textContent = aspect + ' · 已绘制 ' + n + ' / ' + total + ' 帧';
       },
     });
     job.signal.throwIfAborted();
+    const batch = files.length > 1;
+    if (batch) $('message').textContent = '正在打包三个画幅…';
+    const result = batch ? await CoverArchive.zip(files) : files[0].blob;
+    job.signal.throwIfAborted();
     if (studioPort) {
-      lastDownload = result;
-      $('sendMovie').hidden = false;
+      lastDownload = files;
+      $('transferRatio').replaceChildren(...files.map((f) => new Option(f.aspect, f.aspect)));
+      $('transferRatio').value = options.aspect;
+      $('transferRatio').hidden = !batch;
+      $('transfer').hidden = $('sendMovie').hidden = false;
     }
-    saveFile(result, 'Soundstage-' + $('resolution').value + '.mp4');
-    $('message').textContent = '已请求下载 MP4 · ' + (result.size / 1048576).toFixed(1) + ' MiB';
+    saveFile(result, batch ? 'Soundstage-3-formats.zip' : files[0].name);
+    $('message').textContent =
+      '已请求下载 ' + (batch ? 'ZIP' : 'MP4') + ' · ' + (result.size / 1048576).toFixed(1) + ' MiB';
   } catch (e) {
     $('progress').hidden = true;
     $('message').textContent = job.signal.aborted
@@ -318,7 +372,8 @@ $('sendArt').onclick = () => {
 };
 $('sendMovie').onclick = () => {
   studioSend('busy', { value: false });
-  if (lastDownload) studioSend('movie', { blob: lastDownload });
+  const movie = lastDownload?.find((x) => x.aspect === $('transferRatio').value);
+  if (movie) studioSend('movie', { blob: movie.blob });
   $('exportBox').close();
 };
 studioConnect(
@@ -345,6 +400,9 @@ studioConnect(
           still: $('still').checked,
           position: audio.currentTime,
           resolution: $('resolution').value,
+          ...(options.aspect === '16:9' && options.showTime
+            ? {}
+            : { aspect: options.aspect, showTime: options.showTime }),
         },
       };
     },
@@ -356,6 +414,9 @@ studioConnect(
       $('still').checked = s.still;
       $('still').onchange();
       $('resolution').value = s.resolution;
+      $('showTime').checked = s.showTime ?? true;
+      $('showTime').onchange();
+      $('aspects').children[Soundstage.aspects.indexOf(s.aspect ?? '16:9')].click();
       await restorePosition(audio, s.position, '声景音频');
       paint();
     },

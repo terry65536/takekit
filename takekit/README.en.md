@@ -1,6 +1,12 @@
-# TakeKit 1.4
+# TakeKit 1.5
 
 Three offline tools with a Simplified Chinese UI. Unzip the project and open **studio.html** in desktop Chrome, or use **index.html** for individual apps. No account, external services, installation or build required. Save manually before closing or refreshing.
+
+## Render one song in three formats
+
+In Soundstage select landscape (16:9), portrait (9:16) or square (1:1). For subtitles, uncheck 显示时间码和进度条 to lift the spectrum and clear space below it. Open 导出 MP4, select 从当前位置取 10 秒 and check 三个画幅一起导出 ZIP. The three H.264 files share one AAC stream. The quality tiers use a short edge of 1080 or 720 pixels. A single clip can last up to 300 seconds, a three-format batch up to 60 seconds. PNG and WebM always use the 1080 tier.
+
+In Studio choose a format in the result dialog to send its MP4 to CueRuler. Try [the portrait project](examples/Night-Ferry-vertical.takekit). Classic projects still open. Saving a custom format or hiding the timeline produces a version 2 file for TakeKit 1.5 or later. The batch checkbox and the rendered ZIP are temporary.
 
 ## Time a plain-text script
 
@@ -28,4 +34,4 @@ Only the studio saves projects. Files contain original media, filenames and appl
 - CueRuler accepts UTF-8 TXT, SRT and WebVTT. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
 - Frame hand-offs are only available in the integrated workspace. Each tool is also usable from its own folder.
 
-Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py` and `python tests/draft.py`. If available, ffprobe also checks media tracks. Run `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).
+Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py` and `python tests/draft.py`. If available, ffprobe also checks media tracks. Run `python tests/formats.py` and `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).

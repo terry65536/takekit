@@ -8,5 +8,6 @@ node_modules/
 *.mp4
 *.takekit
 !examples/Night-Ferry.takekit
+!examples/Night-Ferry-vertical.takekit
 .vscode/
 .idea/

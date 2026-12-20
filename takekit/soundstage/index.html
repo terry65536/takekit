@@ -17,6 +17,112 @@
       .player {
         overflow: hidden;
       }
+      .formatBar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 18px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--edge);
+      }
+      #aspects {
+        margin: 0;
+        width: min(100%, 352px);
+      }
+      #aspects button {
+        gap: 6px;
+        min-height: 35px;
+      }
+      #aspects i {
+        width: 18px;
+        height: 11px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+      }
+      #aspects button:nth-child(2) i {
+        width: 10px;
+        height: 16px;
+      }
+      #aspects button:last-child i {
+        width: 13px;
+        height: 13px;
+      }
+      .viewfinder {
+        display: flex;
+        justify-content: center;
+        background:
+          radial-gradient(#ffffff16 0.8px, transparent 1px) 0 0/15px 15px,
+          #111216;
+      }
+      .viewfinder:not([data-aspect='16:9']) {
+        padding: 16px;
+        background:
+          radial-gradient(#ffffff14 0.8px, transparent 1px) 0 0/15px 15px,
+          radial-gradient(ellipse at center, #40303f88, transparent 78%),
+          #101115;
+      }
+      .viewfinder:not([data-aspect='16:9']) #art {
+        max-height: clamp(420px, calc(100dvh - 332px), 840px);
+        box-shadow: 0 8px 36px #0006;
+      }
+      #safeHint {
+        margin: 7px 0 0 25px;
+        font-size: 12px;
+      }
+      #exportBox .bundle {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        color: var(--text);
+        margin-top: 18px;
+      }
+      #exportBox .bundle input {
+        margin: 0;
+      }
+      #exportBox #exportSizes {
+        margin: 6px 0 0;
+        overflow-wrap: anywhere;
+      }
+      #exportBox .transfer {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 13px;
+      }
+      #exportBox #transferRatio {
+        width: 96px;
+        flex: none;
+        padding: 9px 6px;
+      }
+      #exportBox #sendMovie {
+        margin: 0;
+        flex: 1;
+        white-space: normal;
+      }
+      @media (max-width: 640px) {
+        .formatBar {
+          padding: 11px;
+          gap: 8px;
+        }
+        #aspects {
+          width: 100%;
+        }
+        #aspects button {
+          gap: 4px;
+          font-size: 12px;
+          padding: 0 3px;
+        }
+        #exportBox {
+          padding: 16px;
+        }
+        #exportBox .opts button {
+          white-space: normal;
+        }
+        #exportBox .transfer {
+          flex-wrap: wrap;
+        }
+      }
       .transport {
         display: flex;
         align-items: center;
@@ -148,7 +254,7 @@
       <header class="head">
         <div>
           <h1>声景 · 音乐可视化</h1>
-          <p>拖入一首歌，给它配一幅跟着节拍变化的风景。</p>
+          <p>给一首歌配上动态风景，导出横屏、竖屏和方形视频。</p>
         </div>
         <div class="actions">
           <input type="file" id="file" accept="audio/*" hidden />
@@ -160,7 +266,17 @@
       <main>
         <div class="grid">
           <section class="panel player">
-            <canvas id="art" width="1920" height="1080" aria-label="实时音频频谱画面"></canvas>
+            <div class="formatBar">
+              <div id="aspects" class="opts" role="group" aria-label="画面比例">
+                <button aria-pressed="true"><i aria-hidden="true"></i>横屏 16:9</button>
+                <button aria-pressed="false"><i aria-hidden="true"></i>竖屏 9:16</button>
+                <button aria-pressed="false"><i aria-hidden="true"></i>方形 1:1</button>
+              </div>
+              <span class="num" id="artSize">1920 × 1080</span>
+            </div>
+            <div class="viewfinder" id="viewfinder" data-aspect="16:9">
+              <canvas id="art" width="1920" height="1080" aria-label="实时音频频谱画面"></canvas>
+            </div>
             <div class="transport">
               <button class="primary" id="play" aria-label="播放">▶</button>
               <div class="scrub">
@@ -187,7 +303,7 @@
           <aside class="panel controls">
             <div class="between">
               <h2>画面设置</h2>
-              <span class="num">1920 × 1080</span>
+              <span class="num" id="aspectLabel">横屏</span>
             </div>
             <div class="field">场景</div>
             <div class="opts" id="themes">
@@ -196,6 +312,10 @@
               <button aria-pressed="false"><i></i>黑胶</button>
             </div>
             <label class="switch"><input type="checkbox" id="still" /> 静止背景，保留频谱</label>
+            <label class="switch"
+              ><input type="checkbox" id="showTime" checked /> 显示时间码和进度条</label
+            >
+            <p id="safeHint" class="note">关闭后频谱上移，底部留给字幕。</p>
             <label>曲名<input id="title" value="夜航" maxlength="42" /></label>
             <label
               >副标题<input id="artist" value="NIGHT FERRY  /  120 BPM" maxlength="64"
@@ -236,16 +356,23 @@
               <option value="1280">720p · 1280 × 720</option>
             </select></label
           >
+          <label class="bundle"
+            ><input id="allRatios" type="checkbox" /> 三个画幅一起导出 ZIP · 最长 60 秒</label
+          >
+          <p class="note" id="exportSizes"></p>
           <p id="plan" class="num"></p>
           <progress id="progress" max="1" value="0" hidden></progress>
           <p class="note" id="message" role="status"></p>
-          <button class="primary wide" id="encode">开始导出</button
-          ><button class="wide" id="sendMovie" hidden>把这段 MP4 送到字幕尺 →</button>
+          <button class="primary wide" id="encode">开始导出</button>
+          <div id="transfer" class="transfer" hidden>
+            <select id="transferRatio" aria-label="送到字幕尺的画幅" hidden></select>
+            <button class="wide" id="sendMovie" hidden>把这段 MP4 送到字幕尺 →</button>
+          </div>
         </dialog>
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.4.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.5.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -253,6 +380,7 @@
     <script src="music.js"></script>
     <script src="scene.js"></script>
     <script src="mp4.js"></script>
+    <script src="archive.js"></script>
     <script src="encode.js"></script>
     <script src="app.js"></script>
   </body>

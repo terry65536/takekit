@@ -87,7 +87,7 @@
         width,
         height,
         framerate: FPS,
-        bitrate: width === 1920 ? 7200000 : 4000000,
+        bitrate: Math.min(width, height) === 1080 ? 7200000 : 4000000,
         hardwareAcceleration,
         avc: { format: 'avc' },
         latencyMode: 'quality',
@@ -96,10 +96,20 @@
     }
     return null;
   }
-  async function encode({ blob, start, end, width, options, signal, progress }) {
-    const height = (width * 9) / 16;
-    const config = await configurations(width, height);
-    if (!config) throw Error('当前浏览器缺少 H.264 或 AAC 编码器，请改用实时 WebM。');
+  // Decode once and encode just one AAC stream for all selected sizes.
+  async function renderSet({ blob, start, end, tier, options, signal, progress, aspects }) {
+    if (aspects.length > 1 && end - start > 60.001)
+      throw Error('三画幅打包每次最多 60 秒，请缩短片段。');
+    const jobs = [];
+    for (const aspect of aspects) {
+      signal.throwIfAborted();
+      const { width, height } = Soundstage.dimensions(aspect, tier);
+      const config = await configurations(width, height);
+      if (!config)
+        throw Error('当前浏览器缺少 ' + aspect + ' 的 H.264 或 AAC 编码支持，请换用实时 WebM。');
+      jobs.push({ aspect, width, height, config });
+    }
+    signal.throwIfAborted();
     const data = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(
       await blob.arrayBuffer(),
     );
@@ -108,12 +118,10 @@
     const L = data.getChannelData(0),
       R = data.getChannelData(data.numberOfChannels - 1);
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
     const draw = Soundstage.scene(canvas),
       analyze = analyzer();
-    const video = receiver(),
-      audio = receiver();
+    const audio = receiver(),
+      outputs = [];
     let failure, ve, ae;
     const error = (err) => {
       failure = err;
@@ -152,35 +160,63 @@
       await ae.flush();
       check();
       ae.close();
-      ve = new VideoEncoder({ output: video.output, error });
-      ve.configure(config);
+      const spectra = [];
       for (let i = 0; i < frames; i++) {
-        check();
         const pos = startSample + (i * RATE) / FPS;
-        const bars = Soundstage.spectrum(analyze(L, R, pos), RATE, N);
-        draw(options, bars, pos / RATE, data.duration);
-        const frame = new VideoFrame(canvas, { timestamp: i * 40000, duration: 40000 });
-        try {
-          ve.encode(frame, { keyFrame: i % 50 === 0 });
-        } finally {
-          frame.close();
-        }
-        if (ve.encodeQueueSize > 12) await ve.flush();
-        if (i % 5 === 0) {
-          progress(i + 1, frames);
+        spectra.push(Soundstage.spectrum(analyze(L, R, pos), RATE, N));
+        if (i % 64 === 0) {
           await yieldUI();
+          check();
         }
       }
-      await ve.flush();
-      check();
-      if (video.items.length !== frames) throw Error('导出帧数不符，请尝试较低分辨率。');
-      progress(frames, frames);
-      return TakeMP4.mux({ video, audio, width, height });
+      for (const { width, height, aspect, config } of jobs) {
+        check();
+        canvas.width = width;
+        canvas.height = height;
+        const video = receiver();
+        ve = new VideoEncoder({ output: video.output, error });
+        ve.configure(config);
+        for (let i = 0; i < frames; i++) {
+          check();
+          const pos = startSample + (i * RATE) / FPS;
+          const bars = spectra[i];
+          draw(options, bars, pos / RATE, data.duration);
+          const frame = new VideoFrame(canvas, { timestamp: i * 40000, duration: 40000 });
+          try {
+            ve.encode(frame, { keyFrame: i % 50 === 0 });
+          } finally {
+            frame.close();
+          }
+          if (ve.encodeQueueSize > 12) await ve.flush();
+          if (i % 5 === 0) {
+            progress(outputs.length * frames + i + 1, frames * jobs.length, aspect);
+            await yieldUI();
+          }
+        }
+        await ve.flush();
+        check();
+        if (video.items.length !== frames) throw Error('导出帧数不符，请尝试较低分辨率。');
+        ve.close();
+        const movie = TakeMP4.mux({ video, audio, width, height });
+        outputs.push({ aspect, name: 'Soundstage-' + width + 'x' + height + '.mp4', blob: movie });
+        progress(outputs.length * frames, frames * jobs.length, aspect);
+        await yieldUI();
+        check();
+      }
+      return outputs;
     } finally {
       for (const enc of [ae, ve]) if (enc && enc.state !== 'closed') enc.close();
       canvas.width = 1;
       canvas.height = 1;
     }
   }
-  root.TakeEncode = { plan, analyzer, encode, configurations };
+  async function encode(args) {
+    const [single] = await renderSet({
+      ...args,
+      tier: args.tier ?? args.width,
+      aspects: [args.options?.aspect ?? '16:9'],
+    });
+    return single.blob;
+  }
+  root.TakeEncode = { plan, analyzer, encode, configurations, renderSet };
 })(globalThis);

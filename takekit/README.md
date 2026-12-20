@@ -1,4 +1,4 @@
-# TakeKit 1.4 · UP 主的三件套
+# TakeKit 1.5 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -8,9 +8,20 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
-| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 逐帧 MP4、实时 WebM、PNG、示例 WAV |
+| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 把纯文稿变成字幕，修正已有字幕的时间偏差 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
 | [封面台 CoverPress](coverpress/) | 同一份标题换成竖版时，文字挤在一起 | 五种比例的 PNG、整包 ZIP |
+
+## 一段音乐，导出三个画幅
+
+1. 打开 [联动工作台](studio.html)，在声景左上切换横屏、竖屏和方形。落日、极光、黑胶都有各自的构图。竖屏和方形会把曲名移到上方，较长的曲名可折成两行。
+2. 如果之后要加字幕，关闭「显示时间码和进度条」。频谱会自动上移，给字幕留出位置。
+3. 点「导出 MP4」→「从当前位置取 10 秒」，勾选「三个画幅一起导出 ZIP」，再点「导出三个 MP4 并打包」。压缩包里有三份各 250 帧的 MP4，音轨相同。单独导出时只生成当前画幅。
+4. 导出完成后，在同一窗口选 9:16，点「把这段 MP4 送到字幕尺」。导入 [night.srt](examples/night.srt)，打开「字幕压制」检查位置，再压制或做封面。
+
+![横屏、竖屏与方形导出效果](previews/formats.jpg)
+
+想直接看效果，可在工作台打开 [《夜航》竖屏工程](examples/Night-Ferry-vertical.takekit)。切到字幕尺后点「字幕压制」，可看到 4.2 秒的画面。竖屏参考视频自带音轨，字幕和封面仍可编辑。旧版工程仍能打开，使用新画幅或关闭时间信息的工程需要 TakeKit 1.5 或更新版本。
 
 ## 从纯文稿制作字幕
 
@@ -78,17 +89,17 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 ## 使用边界
 
 - 文件在当前页面处理，项目代码不发起网络请求。刷新或关闭前请导出，编辑记录不会自动保存。
-- 声景生成 MP4 需要 WebCodecs 的 H.264 与 AAC 编码支持，优先使用桌面 Chrome。逐帧导出支持 720p / 1080p、25 fps，单段 0.2–300 秒，原始音频不超过 20 分钟和 128 MiB。WebM 录制按实际播放时间进行，请保持页面在前台。低性能设备可能掉帧，长音频会占用更多内存。请先试录短片，检查声音和画面。
+- 声景生成 MP4 需要 WebCodecs 的 H.264 与 AAC 编码支持，优先使用桌面 Chrome。逐帧导出支持 720p / 1080p、25 fps，单画幅 0.2–300 秒，三画幅打包 0.2–60 秒，原始音频不超过 20 分钟和 128 MiB。WebM 录制按实际播放时间进行，请保持页面在前台。低性能设备可能掉帧，长音频会占用更多内存。请先试录短片，检查声音和画面。
 - 字幕尺支持 UTF-8 TXT 文稿、SRT 和 WebVTT，需要自行提供文字，不含语音转写。导出字幕文件只保留时间和正文，样式块、注释、定位和自定义编号会丢失。请保留原文件。
 - 封面台使用本机字体，不同平台的换行可能略有差异。安全线和时长角标是示意，发布前请在目标平台复核。
 - 运行三个工具都不需要 AI 服务。项目的代码、示例及文档由 AI 辅助制作。
 
 ## 开发与贡献
 
-原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
+原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。声景和封面台各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -99,7 +110,8 @@ python tests/browser.py
 python tests/studio.py
 python tests/project.py
 python tests/draft.py
-# 字幕压制测试另需 FFmpeg 和 ffprobe
+# 多画幅和字幕压制测试另需 FFmpeg 和 ffprobe
+python tests/formats.py
 python tests/captions.py
 ```
 

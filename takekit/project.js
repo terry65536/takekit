@@ -55,9 +55,17 @@
   function position(v) {
     check(Number.isFinite(v) && v >= 0 && v < 36000000);
   }
-  function validateState(i, s) {
+  function validateState(i, s, version) {
     if (i === 0) {
-      record(s, 'title artist theme gain still position resolution');
+      record(
+        s,
+        'title artist theme gain still position resolution' +
+          (version === 2 ? ' aspect showTime' : ''),
+      );
+      if (version === 2) {
+        check(['16:9', '9:16', '1:1'].includes(s.aspect), '不支持的声景画幅。');
+        bool(s.showTime);
+      }
       str(s.title, 42);
       str(s.artist, 64);
       int(s.gain, 10, 240);
@@ -124,7 +132,7 @@
     return role[i] + '.' + (extensions.get(mime) || 'bin');
   }
   function validate(doc) {
-    check(doc?.version === 1, '工程版本不受支持，请使用对应版本的 TakeKit。');
+    check([1, 2].includes(doc?.version), '工程版本不受支持，请使用对应版本的 TakeKit。');
     record(doc, 'version name active tools');
     str(doc.name, 64);
     check(doc.name.trim(), '请填写工程名称。');
@@ -136,7 +144,7 @@
       const tool = doc.tools[i];
       if (tool === null) continue;
       record(tool, 'state asset');
-      validateState(i, tool.state);
+      validateState(i, tool.state, doc.version);
       if (tool.asset !== null) assetName(i, tool.asset);
       else check(i !== 0 && (i !== 1 || tool.state.position === 0));
     }
@@ -147,7 +155,7 @@
   }
   function prepare(name, active, tools) {
     const doc = {
-      version: 1,
+      version: Object.hasOwn(tools[0]?.state ?? {}, 'aspect') ? 2 : 1,
       name,
       active,
       tools: tools.map(
