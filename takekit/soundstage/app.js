@@ -21,11 +21,23 @@ let ctx,
   frame,
   recording = false;
 let bands = exampleBands,
-  trackBlob;
+  trackBlob,
+  lyricState = null;
 function paint() {
+  if ($('lyricBox').open && window.LyricsUI) return LyricsUI.preview();
   options.title = $('title').value;
   options.artist = $('artist').value;
   render(options, bands, audio.currentTime, audio.duration || 0);
+  if (lyricState) {
+    const hit =
+      options.lyrics && SoundLyrics.active(options.lyrics, Math.round(audio.currentTime * 1000));
+    const now = !lyricState.enabled
+      ? '已隐藏，保留歌词与设置'
+      : hit
+        ? hit.entry.lines[0].text
+        : '等待下一句';
+    if ($('lyricNow').textContent !== now) $('lyricNow').textContent = now;
+  }
   $('seek').value = audio.currentTime;
   $('clock').textContent =
     Soundstage.timecode(audio.currentTime) + ' / ' + Soundstage.timecode(audio.duration);
@@ -87,7 +99,7 @@ audio.onerror = () => {
   notify('这个文件无法播放。请换用浏览器能解码的 MP3、WAV 或 OGG。');
 };
 function load(blob, title, sub, description) {
-  if (recording || $('exportBox').open) return;
+  if (recording || $('exportBox').open || $('lyricBox').open) return;
   trackBlob = blob;
   audio.pause();
   if (url) URL.revokeObjectURL(url);
@@ -98,7 +110,10 @@ function load(blob, title, sub, description) {
   $('artist').value = sub;
   bands = exampleBands;
   paint();
-  notify('');
+  if (lyricState) {
+    LyricsUI.install({ ...lyricState, enabled: false });
+    notify('换曲后已隐藏原歌词，可点击「显示歌词」继续使用。');
+  } else notify('');
 }
 function sample() {
   if (!example) example = new Blob([NightFerry.wave(NightFerry.track())], { type: 'audio/wav' });
@@ -115,7 +130,17 @@ function lock(value) {
   for (const btn of $('aspects').children) btn.disabled = value;
   studioSend('busy', { value });
   $('sendArt').disabled = value;
-  for (const id of ['import', 'reset', 'play', 'seek', 'mp4']) $(id).disabled = value;
+  for (const id of [
+    'import',
+    'reset',
+    'play',
+    'seek',
+    'mp4',
+    'lyricOpen',
+    'lyricEdit',
+    'lyricEnabled',
+  ])
+    $(id).disabled = value;
   $('record').textContent = value ? '■ 结束并保存' : '● 录制 WebM';
 }
 function finish() {
@@ -192,7 +217,12 @@ $('seek').oninput = () => {
 };
 $('import').onclick = () => $('file').click();
 bindFile('file', openTrack);
-acceptDrop(openTrack);
+acceptDrop((file, files) => {
+  if (recording || $('exportBox').open) return;
+  if (files.length !== 1) return notify('请分别导入音频和歌词。');
+  if (/\.lrc$/i.test(file.name)) return LyricsUI.file(file);
+  if (!$('lyricBox').open) openTrack(file);
+});
 $('reset').onclick = sample;
 $('wav').onclick = () => saveFile(example, 'Night-Ferry.wav');
 choose('themes', (i) => {
@@ -377,13 +407,14 @@ $('sendMovie').onclick = () => {
   $('exportBox').close();
 };
 studioConnect(
-  ({ kind }) => {
+  ({ kind, blob }) => {
     if (kind === 'pause' && !recording) audio.pause();
+    if (kind === 'lyrics') LyricsUI.file(blob, true);
   },
   {
     collect() {
-      if (recording || job || $('exportBox').open)
-        throw Error('请先关闭声景的导出窗口或结束录制。');
+      if (recording || job || $('exportBox').open || $('lyricBox').open)
+        throw Error('请先关闭声景的导出或歌词窗口，或结束录制。');
       if (audio.error || !Number.isFinite(audio.duration))
         throw Error('请等声景音频加载完成，或换一个能播放的文件。');
       const file =
@@ -400,6 +431,7 @@ studioConnect(
           still: $('still').checked,
           position: audio.currentTime,
           resolution: $('resolution').value,
+          ...(lyricState ? { lyrics: { ...lyricState } } : {}),
           ...(options.aspect === '16:9' && options.showTime
             ? {}
             : { aspect: options.aspect, showTime: options.showTime }),
@@ -417,6 +449,7 @@ studioConnect(
       $('showTime').checked = s.showTime ?? true;
       $('showTime').onchange();
       $('aspects').children[Soundstage.aspects.indexOf(s.aspect ?? '16:9')].click();
+      if (s.lyrics) LyricsUI.install(s.lyrics);
       await restorePosition(audio, s.position, '声景音频');
       paint();
     },

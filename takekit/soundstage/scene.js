@@ -445,12 +445,20 @@
       lastTitle,
       lastArtist;
     return function draw(
-      { theme = 0, title = '', artist = '', gain = 1, still = false, showTime = true },
+      {
+        theme = 0,
+        title = '',
+        artist = '',
+        gain = 1,
+        still = false,
+        showTime = true,
+        lyrics = null,
+      },
       bands,
       t = 0,
       duration = 0,
     ) {
-      const g = geometry(canvas.width, canvas.height, showTime);
+      const g = geometry(canvas.width, canvas.height, showTime && !lyrics);
       if (
         cache !== theme ||
         bg.width !== canvas.width ||
@@ -514,7 +522,8 @@
         c.roundRect(x, g.barY - h, Math.max(2, (barWidth / bands.length) * 0.58), h, 5);
         c.fill();
       }
-      if (showTime) {
+      if (lyrics) SingLayer.draw(c, g, lyrics, Math.round(t * 1000));
+      else if (showTime) {
         if (g.wide) {
           label(c, timecode(t), 98, 825, 24, 600);
           line(c, 202, 816, 1398, 816, '#fff4', 3);

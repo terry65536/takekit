@@ -1,0 +1,220 @@
+#lyricOpen {
+  color: #ffba88;
+  border-color: #7e513c;
+  background: #39281f;
+}
+#lyricStrip {
+  padding: 12px 22px;
+  border-top: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+#lyricStrip label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+#lyricNow {
+  font-size: 14px;
+  color: #f4d3c4;
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 95px;
+}
+#lyricBox {
+  width: min(1220px, 96vw);
+  max-width: 96vw;
+  max-height: 95dvh;
+  padding: 0;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  box-shadow: 0 30px 80px #0009;
+}
+#lyricBox::backdrop {
+  background: #05060ad1;
+}
+#lyricBox .between {
+  flex-wrap: wrap;
+}
+.songHead,
+.songFoot {
+  padding: 16px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--edge);
+}
+.songHead .num {
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+#lyricTitle {
+  font-size: 24px;
+  margin-top: 2px;
+}
+.songBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 31%);
+}
+.songStage,
+.songSide {
+  min-width: 0;
+  padding: 22px;
+}
+.songStage {
+  background: #121317;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.songScreen {
+  display: flex;
+  justify-content: center;
+  border-radius: 12px;
+  background: #101115;
+}
+#songArt {
+  max-width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  display: block;
+}
+.songControl {
+  margin: 15px 0 8px;
+}
+#lyricPlay {
+  min-height: 38px;
+  flex: 0 0 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+#lyricSeek {
+  min-width: 0;
+  flex: 1;
+}
+#lyricCounter {
+  color: #ccccd4;
+}
+.songSide {
+  border-left: 1px solid var(--edge);
+}
+#lyricBox h3 {
+  font-size: 16px;
+  margin: 0;
+}
+#lyricBox .link {
+  font-size: 14px;
+}
+#lyricText {
+  font:
+    14px/1.7 Consolas,
+    'Microsoft YaHei',
+    monospace;
+  min-height: 140px;
+  margin: 12px 0 6px;
+  border-radius: 10px;
+}
+.songSide .note {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.songKey {
+  margin: 19px 0 10px;
+}
+.songDelay {
+  gap: 8px;
+}
+.songDelay label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+#lyricDelay {
+  text-align: right;
+  margin: 0;
+}
+#lyricColors {
+  gap: 10px;
+}
+#lyricColors button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ffdc62;
+  border: 2px solid #22232a;
+}
+#lyricColors button:nth-child(2) {
+  background: #73ffe1;
+}
+#lyricColors button:last-child {
+  background: #ff9bce;
+}
+#lyricColors button[aria-pressed='true'] {
+  outline: 1.5px solid white;
+  outline-offset: 1px;
+}
+#lyricModes {
+  margin: 0 0 10px;
+}
+.songFoot {
+  position: sticky;
+  bottom: 0;
+  border: 0;
+  border-top: 1px solid var(--edge);
+}
+#lyricStatus {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  flex: 1 1 220px;
+}
+#lyricStatus.songWarn {
+  color: #ffb38d;
+}
+@media (max-width: 820px) {
+  .songBody {
+    display: block;
+  }
+  .songStage,
+  .songSide,
+  .songHead,
+  .songFoot {
+    padding: 14px;
+  }
+  .songSide {
+    border: 0;
+    border-top: 1px solid var(--edge);
+  }
+  #songArt {
+    max-height: 39dvh;
+  }
+  #lyricText {
+    height: 150px;
+  }
+  #lyricBox .link {
+    font-size: 13px;
+  }
+  #lyricStatus {
+    font-size: 12px;
+  }
+  #lyricTitle {
+    font-size: 21px;
+  }
+  #lyricApply {
+    flex: 1 1 160px;
+  }
+  #lyricStrip {
+    padding: 12px;
+  }
+}
+@media (max-height: 480px) {
+  .songFoot {
+    position: static;
+  }
+}

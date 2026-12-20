@@ -239,6 +239,20 @@ async function read(file, pairedMedia) {
   }
 }
 $('import').onclick = () => $('file').click();
+function lyricFile() {
+  if (editingSubtitles() || pendingSubtitle) throw Error('请先完成导入或编辑。');
+  const raw = SoundLyrics.serialize(cues.map((c) => ({ ...c, text: C.plain(c.text) })));
+  return new Blob([raw], { type: 'text/plain' });
+}
+$('lrcSave').onclick = () =>
+  run(() => {
+    saveFile(lyricFile(), filename.replace(/\.[^.]+$/, '') + '.lrc');
+    notify('已请求下载 LRC，保留每句的起止时间。');
+  });
+$('lrcSend').onclick = () =>
+  run(() => {
+    studioSend('lyrics', { blob: lyricFile() });
+  });
 bindFile('file', read);
 acceptDrop(onDrop);
 for (const fmt of ['srt', 'vtt'])

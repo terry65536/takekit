@@ -61,11 +61,17 @@
       record(
         s,
         'title artist theme gain still position resolution' +
-          (version >= 2 ? ' aspect showTime' : ''),
+          (version >= 2 ? ' aspect showTime' : '') +
+          (version === 4 ? ' lyrics' : ''),
       );
       if (version >= 2) {
         check(['16:9', '9:16', '1:1'].includes(s.aspect), '不支持的声景画幅。');
         bool(s.showTime);
+      }
+      if (version === 4) {
+        record(s.lyrics, 'raw enabled delay mode color');
+        check(!!root.SoundLyrics, '请用联动工作台打开歌词工程。');
+        root.SoundLyrics.compile(s.lyrics);
       }
       str(s.title, 42);
       str(s.artist, 64);
@@ -184,8 +190,8 @@
     }
   }
   function validate(doc) {
-    check([1, 2, 3].includes(doc?.version), '工程版本不受支持，请使用对应版本的 TakeKit。');
-    const modern = doc.version === 3;
+    check([1, 2, 3, 4].includes(doc?.version), '工程版本不受支持，请使用对应版本的 TakeKit。');
+    const modern = doc.version >= 3;
     record(doc, 'version name active tools' + (modern ? ' series' : ''));
     str(doc.name, 64);
     check(doc.name.trim(), '请填写工程名称。');
@@ -194,9 +200,12 @@
       Array.isArray(doc.tools) &&
         doc.tools.length === 3 &&
         doc.tools[doc.active] &&
-        (modern ? doc.tools[2] : doc.tools[0]),
+        (doc.version === 3 ? doc.tools[2] : doc.tools[0]),
     );
-    if (modern && doc.series !== null) validateSeries(doc.series);
+    if (modern && doc.series !== null) {
+      check(!!doc.tools[2]);
+      validateSeries(doc.series);
+    }
     for (let i = 0; i < 3; i++) {
       const tool = doc.tools[i];
       if (tool === null) continue;
@@ -212,7 +221,13 @@
   }
   function prepare(name, active, tools) {
     const series = tools[2]?.series;
-    const version = series || !tools[0] ? 3 : Object.hasOwn(tools[0].state ?? {}, 'aspect') ? 2 : 1;
+    const version = Object.hasOwn(tools[0]?.state ?? {}, 'lyrics')
+      ? 4
+      : series || !tools[0]
+        ? 3
+        : Object.hasOwn(tools[0].state ?? {}, 'aspect')
+          ? 2
+          : 1;
     const doc = {
       version,
       name,
@@ -221,12 +236,12 @@
         (t, i) =>
           t && {
             state:
-              i === 0 && version === 3 ? { aspect: '16:9', showTime: true, ...t.state } : t.state,
+              i === 0 && version >= 3 ? { aspect: '16:9', showTime: true, ...t.state } : t.state,
             asset: t.file ? { name: t.file.name, type: t.file.type } : null,
           },
       ),
     };
-    if (version === 3) doc.series = series ? describeSeries(series).data : null;
+    if (version >= 3) doc.series = series ? describeSeries(series).data : null;
     validate(doc);
     const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
     check(blob.size <= jsonMax, '工程文字数据超过 16 MiB，请拆分后保存。');

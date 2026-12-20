@@ -385,6 +385,13 @@
               <button data-studio class="link" id="pickStill" hidden>用当前帧做封面 →</button>
             </div>
             <div class="tools">
+              <div class="between">
+                <h2>动态歌词</h2>
+                <button class="link" id="lrcSave">下载 LRC ↓</button>
+              </div>
+              <button data-studio hidden class="wide" id="lrcSend">送到声景预览 →</button>
+              <p class="note">以完整列表生成歌词，沿用原时间和双语行序。</p>
+              <hr />
               <h2>批量校时</h2>
               <label>整体偏移 · 毫秒<input type="number" step="1" value="0" id="shift" /></label>
               <div class="opts">
@@ -870,12 +877,13 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.10.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.11.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="core.js"></script>
+    <script src="lrc.js"></script>
     <script src="pair.js"></script>
     <script src="mp4.js"></script>
     <script src="reader.js"></script>

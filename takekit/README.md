@@ -1,4 +1,4 @@
-# TakeKit 1.10 · UP 主的三件套
+# TakeKit 1.11 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 给音乐加上动态歌词
+
+打开 [声景](soundstage/index.html)，点「动态歌词」→「试用《夜航》」→ 播放。第一行随时间变色，第二行显示译文。调整颜色和偏移后，点「应用到画面」。示例曲是纯音乐，三句示例文字按节拍标记，没有人声。
+
+- **已有 LRC**　打开自己的音频，再拖入歌词文件。普通 LRC 按句长均匀高亮，带词时间的 LRC 可控制每段文字的进度。只想整句变色时选「整句亮起」。
+- **已有字幕**　在 [工作台](studio.html) 先给声景选好音乐。切到字幕尺，导入 SRT、VTT 或 BCC，点「送到声景预览」。仅传递文字和时间，确认音频与字幕对应再应用。也可以单独下载 LRC。
+- **想看成品**　在工作台打开 [《夜航》动态歌词工程](examples/Night-Ferry-lyrics.takekit)。点「导出 MP4」，将开始和结束设为 0 秒与 10 秒，勾选「三个画幅一起导出 ZIP」。歌词会写进画面，另请保留原始音频和歌词。
+
+[逐词示例](examples/Night-Ferry.lrc) · [按句示例](examples/night.bilingual.lrc) · [窄屏预览](previews/lyrics-mobile.png) · [详细说明](soundstage/README.md)
+
+![声景的动态歌词编辑器](previews/lyrics.png)
 
 ## 一份双语字幕，打包九个文件
 
@@ -161,10 +173,10 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ## 开发与贡献
 
-原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查每组副本是否一致。
+原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -180,6 +192,7 @@ python tests/series_project.py
 python tests/pair.py
 python tests/delivery.py
 # 以下测试另需 FFmpeg 和 ffprobe
+python tests/lyrics.py
 python tests/soft.py
 python tests/formats.py
 python tests/captions.py

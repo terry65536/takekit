@@ -9,6 +9,7 @@
     />
     <title>声景 · 音乐可视化 · Soundstage | TakeKit</title>
     <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="lyrics.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -254,12 +255,12 @@
       <header class="head">
         <div>
           <h1>声景 · 音乐可视化</h1>
-          <p>给一首歌配上动态风景，导出横屏、竖屏和方形视频。</p>
+          <p>给音乐配上风景和同步歌词，导出横屏、竖屏和方形视频。</p>
         </div>
         <div class="actions">
           <input type="file" id="file" accept="audio/*" hidden />
-          <button id="import">＋ 导入音频</button><button id="snap">保存 PNG</button
-          ><button id="record">● 录制 WebM</button
+          <button id="import">＋ 导入音频</button><button id="lyricOpen">动态歌词</button
+          ><button id="snap">保存 PNG</button><button id="record">● 录制 WebM</button
           ><button class="primary" id="mp4">导出 MP4 ↓</button>
         </div>
       </header>
@@ -294,6 +295,11 @@
                   aria-label="播放位置"
                 />
               </div>
+            </div>
+            <div class="between" id="lyricStrip" hidden>
+              <label><input type="checkbox" id="lyricEnabled" />显示歌词</label>
+              <span id="lyricNow"></span>
+              <button class="link" id="lyricEdit">调整歌词 →</button>
             </div>
             <div data-studio hidden class="between handoff">
               <span class="note">导出 MP4 后可送到字幕尺</span
@@ -337,6 +343,97 @@
             </p>
           </aside>
         </div>
+        <dialog id="lyricBox" aria-labelledby="lyricTitle">
+          <div class="between songHead">
+            <div>
+              <span class="num">SOUNDSTAGE　/　LRC</span>
+              <h2 id="lyricTitle">动态歌词</h2>
+            </div>
+            <button class="link" id="lyricCancel">取消</button>
+          </div>
+          <div class="songBody">
+            <section class="songStage">
+              <div class="songScreen">
+                <canvas id="songArt" width="960" height="540" aria-label="动态歌词预览"></canvas>
+              </div>
+              <div class="row songControl">
+                <button id="lyricPlay" aria-label="播放预览">▶</button>
+                <input
+                  type="range"
+                  id="lyricSeek"
+                  min="0"
+                  max="64000"
+                  value="0"
+                  step="1"
+                  aria-label="歌词预览时间"
+                />
+                <span id="lyricClock" class="num"></span>
+              </div>
+              <div class="between">
+                <div class="row">
+                  <button class="link" id="lyricPrev">← 上一句</button>
+                  <button class="link" id="lyricNext">下一句 →</button>
+                </div>
+                <span id="lyricCounter" class="num"></span>
+              </div>
+            </section>
+            <section class="songSide">
+              <div class="between">
+                <h3>LRC 歌词</h3>
+                <div class="row">
+                  <button id="lyricDemo" class="link">试用《夜航》</button>
+                  <button id="lyricLoad" class="link">导入文件</button>
+                </div>
+              </div>
+              <input type="file" accept=".lrc" id="lyricFile" hidden />
+              <textarea
+                spellcheck="false"
+                aria-label="LRC 歌词原文"
+                id="lyricText"
+                rows="7"
+                placeholder="[00:00.30]落日染红了海面。&#10;[00:03.00]&#10;&#10;粘贴带时间的歌词，或试用示例"
+              ></textarea>
+              <p class="note">同一时间写两行可显示双语。只写时间能结束上一句。</p>
+              <div class="between songKey">
+                <h3>整体偏移</h3>
+                <span class="note">负数提前，正数延后</span>
+              </div>
+              <div class="row songDelay">
+                <button id="lyricEarly">− 100</button>
+                <label
+                  ><input
+                    id="lyricDelay"
+                    type="number"
+                    min="-60000"
+                    max="60000"
+                    step="1"
+                    value="0"
+                    aria-label="歌词偏移毫秒"
+                  />
+                  ms</label
+                >
+                <button id="lyricLate">＋ 100</button>
+              </div>
+              <div class="between songKey">
+                <h3>高亮样式</h3>
+                <div id="lyricColors" class="row">
+                  <button aria-pressed="true" data-color="gold" aria-label="暖黄"></button>
+                  <button aria-pressed="false" data-color="mint" aria-label="薄荷"></button>
+                  <button aria-pressed="false" data-color="rose" aria-label="粉色"></button>
+                </div>
+              </div>
+              <div class="opts" id="lyricModes">
+                <button aria-pressed="true">跟随时间</button>
+                <button aria-pressed="false">整句亮起</button>
+              </div>
+              <p class="note" id="lyricHint">逐词时间控制高亮进度，普通 LRC 按整句时长均匀推进。</p>
+            </section>
+          </div>
+          <div class="between songFoot">
+            <p id="lyricStatus" role="status"></p>
+            <button id="lyricApply" class="primary">应用到画面</button>
+          </div>
+        </dialog>
         <dialog id="exportBox" aria-labelledby="exportHeading">
           <div class="between">
             <h2 id="exportHeading">逐帧导出 MP4</h2>
@@ -372,16 +469,19 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.10.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.11.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="music.js"></script>
     <script src="scene.js"></script>
+    <script src="lrc.js"></script>
+    <script src="sing.js"></script>
     <script src="mp4.js"></script>
     <script src="archive.js"></script>
     <script src="encode.js"></script>
     <script src="app.js"></script>
+    <script src="lyrics-ui.js"></script>
   </body>
 </html>

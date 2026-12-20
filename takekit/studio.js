@@ -45,11 +45,16 @@ function assure(i, group = slots) {
       }
       if (projectLock || !(data.blob instanceof Blob)) return;
       const destination =
-        data.kind === 'cover' && i < 2 && data.blob.type === 'image/png'
-          ? 2
-          : data.kind === 'movie' && i === 0 && data.blob.type === 'video/mp4'
-            ? 1
-            : -1;
+        data.kind === 'lyrics' &&
+        i === 1 &&
+        data.blob.type === 'text/plain' &&
+        data.blob.size <= 524288
+          ? 0
+          : data.kind === 'cover' && i < 2 && data.blob.type === 'image/png'
+            ? 2
+            : data.kind === 'movie' && i === 0 && data.blob.type === 'video/mp4'
+              ? 1
+              : -1;
       if (destination === -1) return;
       if (!show(destination)) return;
       send(destination, data);
