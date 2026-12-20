@@ -1,4 +1,4 @@
-# TakeKit 1.21 · UP 主的三件套
+# TakeKit 1.22 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,20 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 点一下气球，让竖屏镜头跟着它走
+
+用桌面 Chrome 打开 [工作台](studio.html)，点「打开工程」，选择 [《风起》起始工程](examples/Sky-Drift-start.takekit)。示例已经选好竖屏和裁切铺满。
+
+1. 点「目标跟随」，再点大气球中间的菱形。尽量把选框放在目标上。
+2. 点「开始跟随」。浏览器会从当前帧向两边匹配，分析范围限于当前句。拖动「检查轨迹」看黄线和绿色取景框，检查两头和转弯处。
+3. 点「应用关键帧」，再点「试看」。可以继续手动修正，也可点「撤销」恢复旧路径。离开前点「保存批量工程」。
+
+![气球跟随的取景范围和匹配轨迹](previews/follow.png)
+
+[直接打开已跟随的工程](examples/Sky-Drift-follow.takekit) · [实际导出的两条短片](examples/Sky-Drift-follow.zip) · [窄屏预览](previews/follow-mobile.png) · [使用范围](soundstage/README.md)
+
+跟随根据局部图案匹配，视频在本机处理，不用下载模型。遮挡、相似图案、快速移动和明显变焦可能让目标丢失或错配，应用前请检查结果。保存的工程带完整原片。
 
 ## 让竖屏镜头从片名移到月亮
 
@@ -295,7 +309,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -321,6 +335,7 @@ python tests/movie_covers.py
 python tests/batch_project.py
 python tests/reframe.py
 python tests/motion.py
+python tests/follow.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

@@ -74,6 +74,19 @@
     c.strokeStyle = '#8de6ce';
     c.strokeRect(x + edge / 2, y + edge / 2, cw - edge, ch - edge);
   }
+  $('batchFollow').onclick = () => {
+    if (!model || job || showCover || !layout?.axis || mode.value !== 'crop') return;
+    pause();
+    MovieFollowUI.open({
+      meta: model.meta, row: preview, seed: seek.valueAsNumber, layout,
+      sampleTime: model.sampleTime,
+      replace: motion.paths.has(preview.number),
+      apply(path) {
+        motion.apply(path);
+        status('已应用 ' + path.keys.length + ' 个取景关键帧。可试看、微调或撤销。');
+      },
+    });
+  };
   function guideMove(e) {
     if (!layout?.axis || !model || job || showCover || mode.value !== 'crop') return;
     const r = guide.getBoundingClientRect();
@@ -373,6 +386,7 @@
     summary();
   }
   function snapshot() {
+    if ($('followBox').open) throw Error('请先完成目标跟随或返回。');
     if (!box.open || !model || job) throw Error('请先结束当前导出。');
     pause();
     const { times } = model.meta;
@@ -649,7 +663,7 @@
   root.MovieBatchUI = {
     open,
     snapshot,
-    busy: () => !!job,
+    busy: () => !!job || $('followBox').open,
     saved: () => status('已请求下载批量工程，请确认保存完成后再关闭。'),
   };
 })(globalThis);

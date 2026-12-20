@@ -30,3 +30,6 @@ node_modules/
 !examples/Night-Ferry-covers.takekit
 !examples/Night-Ferry-motion.takekit
 !examples/Night-Ferry-reframe.takekit
+
+!examples/Sky-Drift-start.takekit
+!examples/Sky-Drift-follow.takekit

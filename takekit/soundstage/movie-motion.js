@@ -114,8 +114,16 @@
       else commit(null, +slider.value);
     };
     undo.onclick = () => {
-      const previous = history.get(current().row.number)?.pop();
-      if (previous) commit(previous.path, previous.pan);
+      const { row } = current();
+      const stack = history.get(row.number);
+      const previous = stack?.at(-1);
+      if (!previous) return;
+      if (previous.path?.keys.some(k => k.frame < row.from || k.frame >= row.to)) {
+        status('上一次取景包含留白帧。请先恢复留白，再撤销。', true);
+        return;
+      }
+      stack.pop();
+      commit(previous.path, previous.pan);
     };
     curve.onchange = () => {
       remember();
@@ -139,6 +147,10 @@
     }
     return {
       paths, position, sync, set,
+      apply(path) {
+        remember();
+        commit(path);
+      },
       reset() {
         displayed = drag = last = null;
         paths.clear();

@@ -1,0 +1,76 @@
+#batchFollow {
+  padding: 6px 9px;
+  min-height: 32px;
+  font-size: 13px;
+  color: #ffdc85;
+  border-color: #816536;
+  background: #382c1f;
+}
+#batchFollow:hover { background: #4b3a21; }
+#followBox {
+  --accent: #8de6ce;
+  max-width: 96vw;
+  width: min(846px, 96vw);
+  max-height: 95dvh;
+  overflow: auto;
+  padding: 0;
+  color: var(--text);
+  background: #171b20;
+  border: 1px solid #445055;
+  border-radius: 16px;
+  box-shadow: 0 30px 80px #000a;
+}
+#followBox::backdrop { background: #040a0edb; }
+#followBox [hidden] { display: none; }
+#followBox header,
+#followPick,
+#followReview,
+.followActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#followBox header {
+  padding: 16px 20px;
+  justify-content: space-between;
+  position: static;
+  background: none;
+  border: none;
+}
+#followWhere { color: var(--accent); }
+#followTitle { font-size: 22px; margin: 3px 0 0; }
+#followStage {
+  background: #080d11;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+#followArt {
+  display: block;
+  max-width: 100%;
+  max-height: 51dvh;
+  min-width: 0;
+}
+#followArt.picking { cursor: crosshair; touch-action: none; }
+#followArt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.followControls { padding: 15px 20px 17px; font-size: 14px; }
+#followBox input {
+  flex: 1;
+  margin: 0;
+  min-width: 64px;
+  accent-color: var(--accent);
+}
+#followBox output { font-variant-numeric: tabular-nums; color: var(--accent); }
+#followProgress { display: block; width: 100%; accent-color: var(--accent); }
+#followNote { font-size: 14px; line-height: 1.6; margin: 10px 0 16px; color: #d0d5db; }
+#followNote.warning { color: #ffbf86; }
+#followTip { margin-right: auto; color: #bac5c8; font-size: 13px; }
+#followBox .primary { color: #102622; background: var(--accent); border-color: var(--accent); }
+@media (max-width: 530px) {
+  #followBox header, .followControls { padding: 12px; }
+  #followBox button { padding: 8px 10px; font-size: 14px; }
+  #followTitle { font-size: 19px; }
+  #followTip { width: 100%; }
+  #followArt { max-height: 39dvh; }
+}

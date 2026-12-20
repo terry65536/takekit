@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="karaoke.css" />
     <link rel="stylesheet" href="movie-lyrics.css" />
     <link rel="stylesheet" href="movie-batch.css" />
+    <link rel="stylesheet" href="movie-follow.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -753,6 +754,7 @@
                 </div>
                 <section id="batchMotion" aria-label="本句取景关键帧" hidden>
                   <div class="motionActions">
+                    <button id="batchFollow" title="点选当前句的局部特征，生成取景关键帧">目标跟随</button>
                     <button id="batchKey">＋ 关键帧</button>
                     <select id="batchCurve" aria-label="当前句移动速度" hidden>
                       <option value="smooth">缓入缓出</option>
@@ -835,6 +837,39 @@
                 <p id="batchStatus" role="status"></p>
               </div>
               <button id="batchSave" class="primary">下载 ZIP</button>
+            </div>
+          </div>
+        </dialog>
+        <dialog id="followBox" aria-labelledby="followTitle">
+          <header>
+            <div>
+              <small id="followWhere"></small>
+              <h2 id="followTitle">点选跟随目标</h2>
+            </div>
+            <button id="followCancel">返回</button>
+          </header>
+          <div id="followStage">
+            <canvas id="followArt" tabindex="0" role="group"
+              aria-label="点击需要跟随的位置，方向键微调，按空格选择中心"></canvas>
+          </div>
+          <div class="followControls">
+            <div id="followPick">
+              <label for="followSize">选框大小</label>
+              <input id="followSize" type="range" min="6" max="32" step="1" value="18" />
+              <output id="followSizeValue" for="followSize"></output>
+            </div>
+            <div id="followReview" hidden>
+              <label for="followSeek">检查轨迹</label>
+              <input id="followSeek" type="range" min="0" step="1" />
+              <output id="followAt" for="followSeek"></output>
+            </div>
+            <progress id="followProgress" max="1" hidden></progress>
+            <p id="followNote" role="status"></p>
+            <div class="followActions">
+              <small id="followTip">分析仅在本机进行</small>
+              <button id="followRedo" hidden>重新选点</button>
+              <button class="primary" id="followRun" disabled>开始跟随</button>
+              <button class="primary" id="followApply" hidden>应用关键帧</button>
             </div>
           </div>
         </dialog>
@@ -987,7 +1022,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.21.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.22.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -1015,6 +1050,8 @@
     <script src="movie-reframe.js"></script>
     <script src="movie-batch.js"></script>
     <script src="movie-motion.js"></script>
+    <script src="movie-follow.js"></script>
+    <script src="movie-follow-ui.js"></script>
     <script src="movie-batch-ui.js"></script>
     <script src="movie-ui.js"></script>
     <script src="karaoke-ui.js"></script>
