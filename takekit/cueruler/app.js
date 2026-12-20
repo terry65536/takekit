@@ -206,15 +206,18 @@ $('undo').onclick = () => {
   }
 };
 let pendingSubtitle = 0;
+function editingSubtitles() {
+  return $('dialog').open || $('burnDialog').open || $('draftDialog').open || $('pairDialog').open;
+}
 async function read(file, pairedMedia) {
-  if ($('dialog').open || $('burnDialog').open || $('draftDialog').open) return;
+  if (editingSubtitles()) return;
   if (/\.txt$/i.test(file.name)) return CueDraft.open(file, pairedMedia);
   const id = ++request;
   pendingSubtitle = id;
   try {
     if (file.size > 8 * 1024 * 1024) throw Error('请选择小于 8 MiB 的 UTF-8 字幕文件。');
     const raw = await file.text();
-    if (id !== request || $('burnDialog').open || $('draftDialog').open) return;
+    if (id !== request || editingSubtitles()) return;
     const { cues: data, extras } = C.parse(raw);
     if (historyStack.length && !confirm('导入会替换当前修改，继续吗？')) return;
     if (pairedMedia) preview(pairedMedia);
@@ -264,7 +267,7 @@ function detach() {
   render();
 }
 function preview(file) {
-  if ($('dialog').open || $('burnDialog').open || $('draftDialog').open) return;
+  if (editingSubtitles()) return;
   if (mediaURL) detach();
   mediaFile = file;
   mediaURL = URL.createObjectURL(file);
@@ -277,6 +280,7 @@ function preview(file) {
   render();
 }
 function onDrop(file, files) {
+  if ($('pairDialog').open) return PairUI.drop(files);
   if ($('draftDialog').open) return CueDraft.drop(files);
   if (files.length > 1) {
     const sub = files.find((f) => /\.(srt|vtt|txt)$/i.test(f.name));
@@ -362,9 +366,7 @@ document.addEventListener('keydown', (e) => {
   if (
     !(e.ctrlKey || e.metaKey) ||
     e.altKey ||
-    $('dialog').open ||
-    $('draftDialog').open ||
-    $('burnDialog').open ||
+    editingSubtitles() ||
     e.target.matches('input,textarea,[contenteditable]')
   )
     return;
@@ -393,7 +395,7 @@ studioConnect(
   ({ kind, blob }) => {
     if (kind === 'pause') player.pause();
     if (kind === 'movie') {
-      if ($('dialog').open || $('burnDialog').open || $('draftDialog').open) {
+      if (editingSubtitles()) {
         notify('请先保存或取消当前编辑，再发送视频。');
         return;
       }
@@ -403,8 +405,7 @@ studioConnect(
   },
   {
     collect() {
-      if ($('dialog').open || $('burnDialog').open || $('draftDialog').open)
-        throw Error('请先确认或取消字幕编辑，再关闭压制预览。');
+      if (editingSubtitles()) throw Error('请先确认或取消字幕编辑，再关闭压制预览。');
       if (pendingSubtitle || (mediaFile && !Number.isFinite(player.duration)))
         throw Error('请等字幕和对照素材加载完成。');
       return {

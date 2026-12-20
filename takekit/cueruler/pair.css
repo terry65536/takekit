@@ -1,0 +1,430 @@
+#pairOpen {
+  color: var(--accent);
+  border-color: #437663;
+  background: #1b302b;
+}
+#pairDialog {
+  width: min(1160px, 96vw);
+  max-width: 96vw;
+  max-height: 95dvh;
+  padding: 0;
+  box-shadow: 0 24px 80px #0009;
+}
+#pairDialog::backdrop,
+#pairMap::backdrop {
+  background: #040509d6;
+}
+#pairDialog h2 {
+  font-size: 24px;
+  margin-top: 2px;
+}
+#pairDialog h3 {
+  font-size: 16px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#pairDialog h3 b {
+  display: inline-grid;
+  place-items: center;
+  font: 700 14px var(--mono);
+  border-radius: 6px;
+  width: 25px;
+  height: 25px;
+  color: var(--accent);
+  background: #223933;
+}
+#pairDialog .pairInputs > div:nth-of-type(3) b {
+  background: #242e46;
+  color: #b7caff;
+}
+#pairDialog .between,
+#pairMap .between,
+.pairTools .row {
+  flex-wrap: wrap;
+}
+#pairDialog button.link {
+  font-size: 13px;
+  min-height: 30px;
+}
+#pairDialog select {
+  width: auto;
+  font-size: 13px;
+  padding: 7px 9px;
+}
+#pairDialog .pairHead {
+  padding: 17px 24px;
+  border-bottom: 1px solid var(--edge);
+}
+#pairDialog .pairHead .num {
+  font-weight: 600;
+  letter-spacing: 1.1px;
+}
+#pairDialog .pairHead .row {
+  gap: 20px;
+}
+.pairBody {
+  display: grid;
+  grid-template-columns: minmax(332px, 34%) minmax(0, 1fr);
+}
+.pairInputs,
+.pairResults {
+  min-width: 0;
+  padding: 17px 24px;
+}
+.pairInputs {
+  border-right: 1px solid var(--edge);
+}
+.pairMainFile {
+  border: 1px solid var(--edge);
+  background: #15161a;
+  border-radius: 10px;
+  padding: 11px 13px;
+  margin: 8px 0 16px;
+}
+.pairMainFile > div {
+  flex: 1;
+  min-width: 0;
+}
+#pairDialog .pairMainFile button,
+#pairDialog .pairTime button {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+#pairBaseName,
+#pairSideName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+#pairBaseName {
+  font-size: 14px;
+}
+#pairBaseCount {
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+#pairDialog #pairText {
+  font:
+    14px/1.6 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  height: clamp(140px, 21vh, 208px);
+  min-height: 90px;
+  tab-size: 4;
+}
+#pairDialog .pairType {
+  margin: 8px 0 15px;
+  flex-wrap: nowrap;
+}
+#pairSideName {
+  font-size: 13px;
+  color: #b4c9ff;
+  min-width: 0;
+}
+#pairDialog .pairShift {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+#pairDialog .pairTime {
+  gap: 8px;
+  margin: 7px 0 9px;
+}
+#pairDialog #pairOffset {
+  margin: 0;
+  font: 16px var(--mono);
+  text-align: center;
+  padding: 9px 4px;
+}
+#pairDialog .pairTime input:disabled {
+  opacity: 0.4;
+}
+.pairResults {
+  display: flex;
+  flex-direction: column;
+  background: #141519;
+}
+#pairDialog .pairTools label {
+  font-size: 13px;
+  margin: 0;
+  color: #c9cad3;
+  gap: 6px;
+}
+#pairDialog .pairTools input {
+  margin: 0;
+}
+#pairStats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 23px;
+  padding: 14px 0;
+  margin: 3px 0 12px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+  color: #b4b6be;
+}
+#pairStats b {
+  font: 600 21px var(--mono);
+  color: var(--text);
+  padding-right: 6px;
+}
+#pairStats span:first-child b {
+  color: var(--accent);
+}
+#pairStats .pairGap {
+  color: var(--accent);
+  background: #1b302b;
+  padding: 4px 10px;
+  margin-left: auto;
+  border-radius: 6px;
+}
+#pairStats .pairGap.shifted {
+  color: #ffb582;
+  background: #382c25;
+}
+#pairStats .toCheck b,
+#pairMessage.warn {
+  color: #ffb582;
+}
+#pairList {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  max-height: clamp(300px, 44vh, 634px);
+  scrollbar-color: #45474c transparent;
+}
+.pairCue {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  align-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  padding: 14px 15px;
+  gap: 14px;
+  margin-bottom: 9px;
+  background: #1e2025;
+}
+.pairCue.checkCue {
+  border-color: #664d37;
+}
+.pairStamp {
+  font: 13px/1.6 var(--mono);
+  color: #b4b6be;
+}
+.pairStamp b {
+  color: var(--accent);
+  display: block;
+  margin-bottom: 2px;
+}
+.pairStamp em {
+  font:
+    12px/1.6 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #392c23;
+  color: #ffba86;
+  margin-top: 5px;
+}
+.pairWords {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.5;
+}
+#pairDialog .pairWords .translation {
+  font:
+    15px/1.55 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  color: #b8ceff;
+  white-space: pre-wrap;
+  min-width: 0;
+  justify-content: flex-start;
+  display: block;
+  border-radius: 5px;
+  padding: 2px 1px;
+  text-align: left;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+#pairDialog .pairWords button.translation:hover {
+  color: #e2edff;
+  background: #2b3448;
+}
+.pairWords small {
+  font: 12px var(--mono);
+  color: #adc0ef;
+  border: 1px solid #49536b;
+  border-radius: 4px;
+  padding: 1px 4px;
+  white-space: nowrap;
+  margin-right: 7px;
+}
+#pairBlank {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 180px;
+  flex: 1;
+  margin: 12px 0;
+  border: 1px dashed #43454b;
+  border-radius: 12px;
+  background: #1b1c21;
+  padding: 22px;
+}
+#pairBlank p {
+  max-width: 390px;
+  overflow-wrap: anywhere;
+  color: #c8c9d2;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+#pairBlank.warn p {
+  color: #ffba86;
+}
+.pairHelp {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.pairHelp p {
+  flex: 1;
+  min-width: 175px;
+}
+#pairDialog .pairFoot {
+  padding: 15px 24px;
+  border-top: 1px solid var(--edge);
+  background: #202126;
+}
+#pairMessage {
+  font-size: 14px;
+  color: #d6d6de;
+  flex: 1;
+  min-width: 190px;
+  overflow-wrap: anywhere;
+}
+#pairMap {
+  max-height: 95dvh;
+}
+#pairMap #pairQuote,
+#pairMap #pairMatch {
+  border-radius: 8px;
+  background: #131419;
+  padding: 12px;
+  margin: 12px 0;
+  color: #b8ceff;
+  overflow-wrap: anywhere;
+  max-height: 20dvh;
+  overflow: auto;
+  white-space: pre-line;
+}
+#pairMap #pairMatch {
+  color: var(--accent);
+}
+#pairMap .between {
+  margin-top: 18px;
+}
+@media (max-width: 1020px) {
+  .pairInputs,
+  .pairResults {
+    padding: 14px 16px;
+  }
+  .pairCue {
+    grid-template-columns: 115px minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+@media (max-width: 785px) {
+  .pairBody {
+    display: block;
+  }
+  .pairInputs {
+    border-bottom: 1px solid var(--edge);
+    border-right: 0;
+  }
+  #pairDialog #pairText {
+    height: 124px;
+  }
+  #pairDialog .pairHead,
+  #pairDialog .pairFoot {
+    padding: 12px 15px;
+  }
+  #pairDialog .pairFoot {
+    position: sticky;
+    bottom: 0;
+    gap: 8px;
+  }
+  #pairDialog .pairFoot .row {
+    margin-left: auto;
+    gap: 8px;
+  }
+  #pairDialog button:not(.link),
+  #pairMap button:not(.link) {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  #pairMessage {
+    font-size: 13px;
+  }
+  #pairList {
+    max-height: 58dvh;
+  }
+}
+@media (max-width: 510px) {
+  #pairDialog h2 {
+    font-size: 21px;
+  }
+  #pairDialog .pairHead .row {
+    gap: 12px;
+  }
+  .pairCue {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .pairStamp {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .pairStamp br {
+    display: none;
+  }
+  .pairStamp b,
+  .pairStamp em {
+    margin: 0;
+  }
+  #pairStats {
+    gap: 9px 14px;
+  }
+  #pairStats b {
+    font-size: 17px;
+  }
+  .pairWords {
+    font-size: 15px;
+  }
+  .pairInputs,
+  .pairResults {
+    padding: 12px;
+  }
+  #pairDialog .pairTools .row {
+    gap: 7px;
+  }
+  #pairDialog .pairTime {
+    gap: 5px;
+  }
+  #pairMap {
+    padding: 16px;
+  }
+}

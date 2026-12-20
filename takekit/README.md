@@ -1,4 +1,4 @@
-# TakeKit 1.7 · UP 主的三件套
+# TakeKit 1.8 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -9,8 +9,22 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、示例 WAV |
-| [字幕尺 CueRuler](cueruler/) | 把纯文稿变成字幕，修正已有字幕的时间偏差 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
+| [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 把两份字幕合成中英双语
+
+1. 打开 [字幕尺](cueruler/index.html)，点「双语合并」→「试用中英示例」。也可在窗口里点「换一份」选 [中文 SRT](examples/night.srt)，再导入 [英文 VTT](examples/night.en.vtt)。
+2. 英文首句晚了 600 毫秒。点「首句对齐」，译文偏移变成 −600 ms。点击蓝色译文可手动指定对应的主字幕，或填 0 让它单独显示。用「译文在上」交换上下顺序。
+3. 「下载双语 SRT」直接下载预览结果，保留原列表。「写入字幕」会整体替换当前列表，可撤销。写入后还可导出 WebVTT，保存工作台工程，或将双语字幕压入视频。
+
+![首句对齐后的中英字幕预览](previews/bilingual.png)
+
+[查看双语 SRT](examples/night.bilingual.srt) · [查看双语 VTT](examples/night.bilingual.vtt) · [字幕尺使用说明](cueruler/README.md)
+
+**想看带视频的结果？** 在 [联动工作台](studio.html) 打开 [《夜航》中英双语工程](examples/Night-Ferry-bilingual.takekit)，点「字幕压制」。工程里有 10 秒的横屏视频，使用无时间码画面，在频谱下方留出了两行空间。
+
+**请自备译文。** 也可以粘贴逐行译文，非空行数需与主字幕条数一致。带时间码的译文按时间重叠匹配，未匹配的译文会单列。请在写入前复核配对。合并窗口中的临时输入和映射不会自动存入工程。
 
 ## 关掉页面，接着改整季封面
 
@@ -122,7 +136,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。声景和封面台各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -135,6 +149,7 @@ python tests/project.py
 python tests/draft.py
 python tests/series.py
 python tests/series_project.py
+python tests/pair.py
 # 多画幅和字幕压制测试另需 FFmpeg 和 ffprobe
 python tests/formats.py
 python tests/captions.py

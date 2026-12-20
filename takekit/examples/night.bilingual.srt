@@ -1,0 +1,14 @@
+1
+00:00:00,300 --> 00:00:03,000
+落日染红了海面。
+Sunset turns the sea red.
+
+2
+00:00:03,200 --> 00:00:06,000
+一艘小船正驶向对岸。
+A small boat sails for the far shore.
+
+3
+00:00:06,100 --> 00:00:09,900
+天黑之前，我们就能到家。
+We'll be home before dark.

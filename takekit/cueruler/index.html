@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="burn.css" />
     <link rel="stylesheet" href="draft.css" />
+    <link rel="stylesheet" href="pair.css" />
     <style>
       :root {
         --accent: #82e6c2;
@@ -308,10 +309,11 @@
       <header class="head">
         <div>
           <h1>字幕尺 · 制作与校对</h1>
-          <p>从纯文稿开始，或导入 SRT / VTT，校对后压入视频。</p>
+          <p>文稿打轴、双语合并、校时与字幕压制。</p>
         </div>
         <div class="actions">
           <button id="draftOpen">文稿打轴</button>
+          <button id="pairOpen">双语合并</button>
           <input type="file" id="file" accept=".srt,.vtt,.txt,text/vtt" hidden />
           <button id="import">＋ 导入字幕</button
           ><input type="file" id="mediaFile" accept="video/*,audio/*" hidden /><button
@@ -406,6 +408,112 @@
             </div>
           </aside>
         </div>
+        <dialog id="pairDialog" aria-labelledby="pairTitle">
+          <div class="between pairHead">
+            <div>
+              <span class="num">CUERULER　/　BILINGUAL</span>
+              <h2 id="pairTitle">双语合并</h2>
+            </div>
+            <div class="row">
+              <button id="pairSample">试用中英示例</button
+              ><button class="link" id="pairClose">取消</button>
+            </div>
+          </div>
+          <div class="pairBody">
+            <section class="pairInputs">
+              <div class="between">
+                <h3><b>A</b>主字幕</h3>
+                <button class="link" id="pairCurrent">用当前字幕</button>
+              </div>
+              <div class="row pairMainFile">
+                <div><strong id="pairBaseName"></strong><small id="pairBaseCount"></small></div>
+                <button id="pairPickBase">换一份</button>
+              </div>
+              <input type="file" id="pairBaseFile" accept=".srt,.vtt" hidden />
+              <div class="between">
+                <h3><b>B</b>译文</h3>
+                <button id="pairPickSide" class="link">导入 SRT / VTT / TXT</button>
+              </div>
+              <input type="file" id="pairSideFile" accept=".srt,.vtt,.txt" hidden />
+              <textarea
+                id="pairText"
+                rows="6"
+                spellcheck="false"
+                aria-label="译文内容"
+                placeholder="拖入另一份字幕，或粘贴译文。&#10;纯文本每行一句，与主字幕逐行对应。"
+              ></textarea>
+              <div class="between pairType">
+                <span id="pairSideName">等待译文</span
+                ><select id="pairMode" aria-label="译文格式">
+                  <option value="auto">自动识别</option>
+                  <option value="timed">带时间码</option>
+                  <option value="lines">逐行译文</option>
+                </select>
+              </div>
+              <div class="between pairShift">
+                <h3>译文偏移</h3>
+                <button id="pairAlign" class="link">首句对齐</button>
+              </div>
+              <div class="row pairTime">
+                <button id="pairEarlier" aria-label="译文提前 100 毫秒">−100</button
+                ><input
+                  type="number"
+                  id="pairOffset"
+                  step="1"
+                  value="0"
+                  aria-label="译文偏移毫秒"
+                /><span class="num">ms</span
+                ><button id="pairLater" aria-label="译文推迟 100 毫秒">＋100</button>
+              </div>
+              <p class="note">仅调整译文，负数提前。按时间重叠配对，不提供自动翻译。</p>
+            </section>
+            <section class="pairResults">
+              <div class="between pairTools">
+                <h3>合并预览</h3>
+                <div class="row">
+                  <label class="row"><input type="checkbox" id="pairReview" />只看待核对</label>
+                  <select id="pairOrder" aria-label="字幕上下顺序">
+                    <option value="ab">主字幕在上</option>
+                    <option value="ba">译文在上</option>
+                  </select>
+                </div>
+              </div>
+              <div id="pairStats" hidden></div>
+              <div id="pairList"></div>
+              <div id="pairBlank"><p></p></div>
+              <div class="between" id="pairPages" hidden>
+                <button class="link" id="pairPrev">← 上一页</button
+                ><span class="num" id="pairPage"></span
+                ><button class="link" id="pairNext">下一页 →</button>
+              </div>
+              <div class="between pairHelp">
+                <p class="note" id="pairHelp">保留主字幕时间。未匹配的译文会单独保留。</p>
+                <button id="pairReset" class="link" hidden>清除手动配对</button>
+              </div>
+            </section>
+          </div>
+          <div class="between pairFoot">
+            <p id="pairMessage" role="status"></p>
+            <div class="row">
+              <button id="pairDownload" disabled>下载双语 SRT</button
+              ><button class="primary" id="pairApply" disabled>写入字幕</button>
+            </div>
+          </div>
+        </dialog>
+        <dialog id="pairMap" aria-labelledby="pairMapTitle">
+          <h2 id="pairMapTitle">指定主字幕</h2>
+          <p id="pairQuote"></p>
+          <label>主字幕编号<input type="number" min="0" step="1" id="pairTarget" /></label>
+          <p id="pairMatch"></p>
+          <p class="note">填 0 让译文按自己的时间单列。手动配对会保留到你修改或更换清单。</p>
+          <div class="between">
+            <button id="pairAuto" class="link">恢复自动</button>
+            <div class="row">
+              <button id="pairMapBack">取消</button
+              ><button id="pairMapOK" class="primary">确认</button>
+            </div>
+          </div>
+        </dialog>
         <dialog id="draftDialog" aria-labelledby="draftTitle">
           <div class="between draftHead">
             <div>
@@ -618,17 +726,19 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.7.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.8.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="core.js"></script>
+    <script src="pair.js"></script>
     <script src="mp4.js"></script>
     <script src="reader.js"></script>
     <script src="captions.js"></script>
     <script src="compose.js"></script>
     <script src="app.js"></script>
+    <script src="pair-ui.js"></script>
     <script src="timing.js"></script>
     <script src="draft.js"></script>
     <script src="burn.js"></script>
