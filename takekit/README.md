@@ -1,4 +1,4 @@
-# TakeKit 1.2 · UP 主的三件套
+# TakeKit 1.3 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，修正字幕的时间偏差，再把其中一帧做成视频封面。
 
@@ -12,14 +12,29 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [字幕尺 CueRuler](cueruler/) | 前面能对上，越到片尾字幕越慢 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
 | [封面台 CoverPress](coverpress/) | 同一份标题换成竖版时，文字挤在一起 | 五种比例的 PNG、整包 ZIP |
 
-## 一分钟试用联动工作台
+## 从上次停下的地方继续
+
+打开 [studio.html](studio.html)，点右上角「打开工程」，选 [examples/Night-Ferry.takekit](examples/Night-Ferry.takekit)，核对素材后点「确认打开」。可以直接修改这份《夜航》工程。
+
+- 在封面台，从 16:9 换成 9:16，竖版会使用单独的取景。改一个标题，试着下载五张封面。
+- 切到字幕尺，视频停在 4.2 秒。点「字幕压制」，第二句是暖黄字，垂直位置为 59%。关闭预览后可继续校对。
+- 切到声景，可以使用完整的 64 秒音轨。工程里另有一段 10 秒的对照视频。
+- 关闭弹窗后，点「保存工程」，检查文件清单，改名，点「下载 .takekit」。确认下载完成，再关闭页面。下次打开下载的文件即可继续。无需重新选择音频、视频和配图。
+
+![保存工程时可查看包含的素材](previews/project.png)
+
+**仅联动工作台支持工程存取，需要手动保存。** 工程会记录已打开的工具、当前标签、声景设置、播放位置、字幕正文与时间、筛选条件、压制样式、封面文案和五组裁切。撤销历史、未应用的偏移量、尚未确认的弹窗内容及临时导出结果不在其中。恢复时默认暂停。打开会替换当前工作台，请提前保存。取消或加载失败会保留现有编辑。
+
+**分享前检查素材。** 工程内含原始音频、对照音视频、封面配图及其文件名，字幕保存为可编辑数据。不要把带有个人信息或没有分享权限的工程发到公开仓库。工程限制为声音 128 MiB、对照音视频 256 MiB、配图 30 MiB、文字数据 16 MiB、字幕最多十万条。只打开来源可信的文件。具体格式见[工程文件说明](PROJECT.md)。
+
+## 从头制作一段视频
 
 1. 打开 [studio.html](studio.html)，在声景里点「导出 MP4」→「从当前位置取 10 秒」→「开始导出」。在支持的浏览器中会生成 250 帧视频。
 2. 导出完成后，在同一弹窗点「把这段 MP4 送到字幕尺」。下载的文件仍会留在你的设备上。
 3. 在字幕尺里选择「导入字幕」，打开仓库的 [examples/night.srt](examples/night.srt)。点击第二句的时间码跳转到 3.2 秒。点「字幕压制」，把垂直位置调到 59%，点「导出带字幕 MP4」。导出完成后还可以直接点「用这帧做封面」。
 4. 在封面台切到 1:1，选择「铺满裁切」，拖动配图。再切回横版，点「下载全部 ZIP」，包内包含五张独立排版的 PNG。
 
-切换工作台标签保留当前编辑。关闭或刷新工作台会清空内存中的文件和编辑。联动只传递你主动选择的画面或 MP4。若浏览器不支持 MP4，可直接在声景点「用这帧做封面」。
+切换工作台标签时保留当前编辑，关闭或刷新前请先保存工程。若浏览器不支持 MP4，可直接在声景点「用这帧做封面」。
 
 ![工作台界面](previews/studio.png)
 
@@ -60,7 +75,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -69,6 +84,7 @@ node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs
 python -m pip install playwright
 python tests/browser.py
 python tests/studio.py
+python tests/project.py
 # 字幕压制测试另需 FFmpeg 和 ffprobe
 python tests/captions.py
 ```

@@ -1,0 +1,266 @@
+// Portable .takekit documents are a strict subset of ZIP (CoverArchive STORE).
+// Only explicitly named, sequential parts are read. Nothing is extracted to disk.
+(function (root) {
+  'use strict';
+  const MiB = 1048576,
+    limits = [128, 256, 30],
+    jsonMax = 16 * MiB;
+  const labels = ['声景音频', '对照音视频', '封面配图'];
+  const role = ['sound', 'reference', 'cover'];
+  const extensions = new Map(
+    Object.entries({
+      'audio/wav': 'wav',
+      'audio/x-wav': 'wav',
+      'audio/mpeg': 'mp3',
+      'audio/ogg': 'ogg',
+      'audio/aac': 'aac',
+      'audio/flac': 'flac',
+      'audio/mp4': 'm4a',
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mov',
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+    }),
+  );
+  function check(ok, msg = '工程数据无效或不完整。') {
+    if (!ok) throw Error(msg);
+  }
+  function record(o, keys) {
+    const props = keys.split(' ');
+    check(
+      o &&
+        typeof o === 'object' &&
+        !Array.isArray(o) &&
+        Object.keys(o).length === props.length &&
+        props.every((k) => Object.hasOwn(o, k)),
+    );
+  }
+  function str(v, max, lines = false) {
+    check(
+      typeof v === 'string' && v.length <= max && !v.includes('\0') && (lines || !/[\r\n]/.test(v)),
+    );
+  }
+  function fileName(v) {
+    str(v, 512);
+    check(v.trim() && !/[\/\\\u0000-\u001f]/.test(v) && !/^\.{1,2}$/.test(v), '素材文件名无效。');
+  }
+  function int(v, min, max) {
+    check(Number.isSafeInteger(v) && v >= min && v <= max);
+  }
+  function bool(v) {
+    check(typeof v === 'boolean');
+  }
+  function position(v) {
+    check(Number.isFinite(v) && v >= 0 && v < 36000000);
+  }
+  function validateState(i, s) {
+    if (i === 0) {
+      record(s, 'title artist theme gain still position resolution');
+      str(s.title, 42);
+      str(s.artist, 64);
+      int(s.gain, 10, 240);
+      bool(s.still);
+      position(s.position);
+      check(['1920', '1280'].includes(s.resolution));
+    } else if (i === 1) {
+      record(s, 'filename cues rate position theme size y search only page');
+      fileName(s.filename);
+      check(
+        Array.isArray(s.cues) && s.cues.length > 0 && s.cues.length <= 100000,
+        '工程需包含 1 至 100000 条字幕。',
+      );
+      for (const c of s.cues) {
+        record(c, 'start end text');
+        // End <= start and overlaps may be the very issues the user is fixing.
+        int(c.start, 0, 9999 * 3600000 - 1);
+        int(c.end, 0, 9999 * 3600000 - 1);
+        str(c.text, jsonMax, true);
+        check(CueRuler.cleanText(c.text) === c.text);
+      }
+      int(s.rate, 4, 30);
+      position(s.position);
+      check(typeof s.size === 'number');
+      int(s.size * 4, 12, 36);
+      int(s.y, 7, 93);
+      str(s.search, 4096);
+      bool(s.only);
+      int(s.page, 0, 99999);
+    } else {
+      record(s, 'title sub tag guides theme ratio crops');
+      str(s.title, 64, true);
+      str(s.sub, 48);
+      str(s.tag, 40);
+      bool(s.guides);
+      int(s.ratio, 0, 4);
+      check(Array.isArray(s.crops) && s.crops.length === 5);
+      for (const c of s.crops) {
+        record(c, 'zoom x y contain');
+        int(c.zoom, 100, 300);
+        int(c.x, -100, 100);
+        int(c.y, -100, 100);
+        bool(c.contain);
+      }
+    }
+    int(s.theme, 0, 2);
+  }
+  function assetName(i, asset) {
+    record(asset, 'name type');
+    fileName(asset.name);
+    str(asset.type, 96);
+    const mime = asset.type;
+    const audio = /^audio\/[a-z0-9+.-]+$/.test(mime),
+      video = /^video\/[a-z0-9+.-]+$/.test(mime);
+    const noType = mime === '' || mime === 'application/octet-stream';
+    const allowed = [
+      audio || (noType && /\.(wav|mp3|opus|ogg|flac|aac|m4a)$/i.test(asset.name)),
+      audio ||
+        video ||
+        (noType && /\.(wav|mp3|opus|ogg|flac|aac|m4a|mp4|webm|m4v|mov)$/i.test(asset.name)),
+      /^image\/(png|jpeg|webp)$/.test(mime),
+    ];
+    check(allowed[i], labels[i] + '的文件类型不受支持。');
+    return role[i] + '.' + (extensions.get(mime) || 'bin');
+  }
+  function validate(doc) {
+    check(doc?.version === 1, '工程版本不受支持，请使用对应版本的 TakeKit。');
+    record(doc, 'version name active tools');
+    str(doc.name, 64);
+    check(doc.name.trim(), '请填写工程名称。');
+    int(doc.active, 0, 2);
+    check(
+      Array.isArray(doc.tools) && doc.tools.length === 3 && doc.tools[0] && doc.tools[doc.active],
+    );
+    for (let i = 0; i < 3; i++) {
+      const tool = doc.tools[i];
+      if (tool === null) continue;
+      record(tool, 'state asset');
+      validateState(i, tool.state);
+      if (tool.asset !== null) assetName(i, tool.asset);
+      else check(i !== 0 && (i !== 1 || tool.state.position === 0));
+    }
+  }
+  function sizeCheck(i, size) {
+    int(size, 1, 0xffffffff);
+    check(size <= limits[i] * MiB, labels[i] + '超过 ' + limits[i] + ' MiB，请先缩小素材。');
+  }
+  function prepare(name, active, tools) {
+    const doc = {
+      version: 1,
+      name,
+      active,
+      tools: tools.map(
+        (t) =>
+          t && {
+            state: t.state,
+            asset: t.file ? { name: t.file.name, type: t.file.type } : null,
+          },
+      ),
+    };
+    validate(doc);
+    const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
+    check(blob.size <= jsonMax, '工程文字数据超过 16 MiB，请拆分后保存。');
+    const parts = [{ name: 'project.json', blob }];
+    tools.forEach((t, i) => {
+      if (!t?.file) return;
+      sizeCheck(i, t.file.size);
+      parts.push({ name: assetName(i, doc.tools[i].asset), blob: t.file });
+    });
+    return parts;
+  }
+  async function pack(name, active, tools) {
+    return CoverArchive.zip(prepare(name, active, tools));
+  }
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  async function unpack(file) {
+    const invalid = '工程包损坏或格式不匹配，请重新选择原始 .takekit 文件。';
+    const expect = (ok) => check(ok, invalid);
+    expect(file.size >= 22 && file.size <= limits.reduce((a, b) => a + b) * MiB + jsonMax + 1024);
+    async function view(pos, length) {
+      expect(pos >= 0 && pos + length <= file.size);
+      const data = new DataView(await file.slice(pos, pos + length).arrayBuffer());
+      return { u16: (p) => data.getUint16(p, true), u32: (p) => data.getUint32(p, true) };
+    }
+    async function readName(start, len) {
+      expect(len > 0 && len <= 32);
+      return decoder.decode(await file.slice(start, start + len).arrayBuffer());
+    }
+    const end = await view(file.size - 22, 22);
+    const count = end.u16(10),
+      offset = end.u32(16);
+    expect(
+      end.u32(0) === 0x06054b50 &&
+        end.u32(4) === 0 &&
+        end.u16(8) === count &&
+        count >= 2 &&
+        count <= 4 &&
+        offset + end.u32(12) === file.size - 22 &&
+        end.u16(20) === 0,
+    );
+    let local = 0,
+      central = offset,
+      used = 0;
+    async function part(name, i) {
+      expect(used++ < count);
+      const h = await view(local, 30),
+        d = await view(central, 46);
+      const n = h.u16(26),
+        size = h.u32(18),
+        crc = h.u32(14);
+      expect(h.u32(0) === 0x04034b50 && d.u32(0) === 0x02014b50 && d.u32(42) === local);
+      expect(
+        h.u16(6) === 0x800 &&
+          h.u16(8) === 0 &&
+          h.u16(28) === 0 &&
+          d.u16(8) === 0x800 &&
+          d.u16(10) === 0 &&
+          d.u32(30) === 0 &&
+          d.u16(34) === 0,
+      );
+      expect(
+        d.u32(16) === crc &&
+          d.u16(28) === n &&
+          size === h.u32(22) &&
+          size === d.u32(20) &&
+          size === d.u32(24) &&
+          local + 30 + n + size <= offset,
+      );
+      if (i === -1) expect(size > 0 && size <= jsonMax);
+      else sizeCheck(i, size);
+      expect(
+        (await readName(local + 30, n)) === name && (await readName(central + 46, n)) === name,
+      );
+      local += 30 + n;
+      central += 46 + n;
+      const blob = file.slice(local, local + size);
+      local += size;
+      check((await CoverArchive.checksum(blob)) === crc, '工程校验失败，' + name + ' 已损坏。');
+      return blob;
+    }
+    const json = await part('project.json', -1);
+    let doc;
+    try {
+      doc = JSON.parse(decoder.decode(await json.arrayBuffer()));
+    } catch {
+      throw Error(invalid);
+    }
+    validate(doc);
+    const tools = [];
+    for (const [i, t] of doc.tools.entries()) {
+      if (!t) {
+        tools.push(null);
+        continue;
+      }
+      let file = null;
+      if (t.asset) {
+        const data = await part(assetName(i, t.asset), i);
+        file = new File([data], t.asset.name, { type: t.asset.type });
+      }
+      tools.push({ state: t.state, file });
+    }
+    expect(used === count && local === offset && central === file.size - 22);
+    return { name: doc.name, active: doc.active, tools };
+  }
+  root.TakeProject = { pack, unpack, prepare };
+})(globalThis);

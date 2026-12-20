@@ -1,8 +1,9 @@
 'use strict';
 // Lazy iframes keep local edits across tabs. Files only travel after a user action.
 const buttons = Array.from(document.querySelectorAll('[role=tab]'));
-const slugs = ['soundstage', 'cueruler', 'coverpress'],
-  slots = [];
+const slugs = ['soundstage', 'cueruler', 'coverpress'];
+let slots = [],
+  projectLock = false;
 const notice = document.querySelector('#notice');
 let current = -1,
   timeout;
@@ -13,19 +14,27 @@ function info(text) {
     notice.textContent = '';
   }, 3100);
 }
-function assure(i) {
-  if (slots[i]) return slots[i];
+function assure(i, group = slots) {
+  if (group[i]) return group[i];
   const frame = document.createElement('iframe');
-  const slot = (slots[i] = { frame, port: null, queue: [] });
+  const slot = (group[i] = { frame, port: null, queue: [], pending: new Map() });
   frame.title = buttons[i].textContent;
-  frame.id = 'tool-' + i;
-  buttons[i].setAttribute('aria-controls', frame.id);
+  frame.hidden = true;
+  if (group === slots) {
+    frame.id = 'tool-' + i;
+    buttons[i].setAttribute('aria-controls', frame.id);
+  }
   frame.src = slugs[i] + '/index.html';
   frame.addEventListener('load', () => {
     slot.port?.close();
     const { port1, port2 } = new MessageChannel();
     slot.port = port1;
     port1.onmessage = ({ data }) => {
+      if (data.kind === 'projectResult') {
+        slot.pending.get(data.id)?.(data);
+        return;
+      }
+      if (group !== slots) return;
       if (data.kind === 'busy') {
         slot.busy = data.value;
         return;
@@ -34,7 +43,7 @@ function assure(i) {
         info(data.text);
         return;
       }
-      if (!(data.blob instanceof Blob)) return;
+      if (projectLock || !(data.blob instanceof Blob)) return;
       const destination =
         data.kind === 'cover' && i < 2 && data.blob.type === 'image/png'
           ? 2
@@ -57,13 +66,16 @@ function assure(i) {
   return slot;
 }
 function send(i, data) {
-  const slot = assure(i);
+  post(assure(i), data);
+}
+function post(slot, data) {
   if (slot.port) slot.port.postMessage(data);
   else slot.queue.push(data);
 }
 function show(i) {
+  if (projectLock) return false;
   if (i !== current && slots[current]?.busy) {
-    info('请先关闭压制预览，或结束正在进行的录制和导出。');
+    info('请先结束录制或导出，关闭编辑与预览窗口。');
     return false;
   }
   if (current !== -1 && current !== i) send(current, { kind: 'pause' });

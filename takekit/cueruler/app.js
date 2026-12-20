@@ -136,7 +136,9 @@ function openEdit(i) {
   $('end').value = C.stamp(c.end);
   $('text').value = c.text;
   $('dialog').showModal();
+  studioSend('busy', { value: true });
 }
+$('dialog').addEventListener('close', () => studioSend('busy', { value: false }));
 $('close').onclick = () => $('dialog').close();
 $('edit').onsubmit = (e) => {
   e.preventDefault();
@@ -198,9 +200,11 @@ $('undo').onclick = () => {
     render();
   }
 };
+let pendingSubtitle = 0;
 async function read(file, pairedMedia) {
   if ($('dialog').open || $('burnDialog').open) return;
   const id = ++request;
+  pendingSubtitle = id;
   try {
     if (file.size > 8 * 1024 * 1024) throw Error('请选择小于 8 MiB 的 UTF-8 字幕文件。');
     const raw = await file.text();
@@ -212,6 +216,8 @@ async function read(file, pairedMedia) {
     if (extras) notify('检测到附加信息。导出只会保留时间和正文，请保留原文件。');
   } catch (e) {
     notify('未导入，当前字幕未更改。' + e.message);
+  } finally {
+    if (pendingSubtitle === id) pendingSubtitle = 0;
   }
 }
 $('import').onclick = () => $('file').click();
@@ -375,17 +381,60 @@ for (const id of ['start', 'end'])
   };
 $('sample').click();
 
-studioConnect(({ kind, blob }) => {
-  if (kind === 'pause') player.pause();
-  if (kind === 'movie') {
-    if ($('dialog').open || $('burnDialog').open) {
-      notify('请先保存或取消当前编辑，再发送视频。');
-      return;
+studioConnect(
+  ({ kind, blob }) => {
+    if (kind === 'pause') player.pause();
+    if (kind === 'movie') {
+      if ($('dialog').open || $('burnDialog').open) {
+        notify('请先保存或取消当前编辑，再发送视频。');
+        return;
+      }
+      preview(new File([blob], 'Soundstage.mp4', { type: blob.type }));
+      studioSend('notice', { text: '已加载声景的 MP4，字幕仍可单独导入。' });
     }
-    preview(new File([blob], 'Soundstage.mp4', { type: blob.type }));
-    studioSend('notice', { text: '已加载声景的 MP4，字幕仍可单独导入。' });
-  }
-});
+  },
+  {
+    collect() {
+      if ($('dialog').open || $('burnDialog').open)
+        throw Error('请先确认或取消字幕编辑，再关闭压制预览。');
+      if (pendingSubtitle || (mediaFile && !Number.isFinite(player.duration)))
+        throw Error('请等字幕和对照素材加载完成。');
+      return {
+        file: mediaFile,
+        state: {
+          filename,
+          cues,
+          rate: +$('rate').value,
+          position: mediaFile ? player.currentTime : 0,
+          theme: Array.from($('burnThemes').children).findIndex(
+            (b) => b.getAttribute('aria-pressed') === 'true',
+          ),
+          size: +$('fontScale').value,
+          y: +$('lineY').value,
+          search: $('search').value,
+          only: $('only').checked,
+          page,
+        },
+      };
+    },
+    async restore({ state: s, file }) {
+      setData(s.cues, s.filename);
+      $('rate').value = s.rate;
+      $('fontScale').value = s.size;
+      $('lineY').value = s.y;
+      $('burnThemes').children[s.theme].click();
+      $('search').value = s.search;
+      $('only').checked = s.only;
+      page = s.page;
+      $('rate').oninput();
+      if (file) {
+        preview(file);
+        await restorePosition(player, s.position, '对照音视频');
+        syncPlayer();
+      }
+    },
+  },
+);
 player.addEventListener('loadedmetadata', () => {
   $('pickStill').hidden = !studioPort || !player.videoWidth;
 });

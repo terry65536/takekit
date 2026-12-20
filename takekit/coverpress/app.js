@@ -3,7 +3,9 @@ const o = { ratio: 0, theme: 0, image: null },
   canvas = $('poster');
 o.contain = true;
 const fields = ['title', 'sub', 'tag', 'guides', 'zoom', 'x', 'y'];
-let request = 0;
+let request = 0,
+  attachedImage = null,
+  pendingImage = 0;
 const crops = CoverPress.sizes.map(() => ({ zoom: 1, x: 0, y: 0, contain: true }));
 function refresh() {
   for (const id of fields) {
@@ -26,7 +28,8 @@ function refresh() {
   crops[o.ratio] = { zoom: o.zoom, x: o.x, y: o.y, contain: o.contain };
   CoverPress.draw(canvas, o);
 }
-function changeImage(image) {
+function changeImage(image, file = null) {
+  attachedImage = file;
   o.image?.close();
   o.image = image;
   o.contain = true;
@@ -40,15 +43,21 @@ async function read(file) {
   const id = ++request;
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 30 * 1024 * 1024)
     return notify('请选择 30 MiB 以内的 PNG、JPG 或 WebP。');
+  pendingImage = id;
   try {
     const image = await createImageBitmap(file);
     if (id !== request) {
       image.close();
       return;
     }
-    changeImage(image);
+    changeImage(
+      image,
+      file instanceof File ? file : new File([file], 'TakeKit-frame.png', { type: file.type }),
+    );
   } catch (e) {
     notify('无法读取图片，请换用 PNG、JPG 或 WebP。');
+  } finally {
+    if (pendingImage === id) pendingImage = 0;
   }
 }
 for (const id of fields) $(id).oninput = refresh;
@@ -83,6 +92,8 @@ acceptDrop(read);
 // All images are drawn before yielding so one ZIP always uses the same edit.
 function renderPNG(ratio) {
   const output = document.createElement('canvas');
+  // Use the same CPU rasterization path for PNGs across new and restored frames.
+  output.getContext('2d', { willReadFrequently: true });
   CoverPress.draw(output, { ...o, ...crops[ratio], ratio, guides: false });
   return new Promise((resolve, reject) =>
     output.toBlob((blob) => {
@@ -152,9 +163,46 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('lostpointercapture', () => (drag = null));
 refresh();
 
-studioConnect(async ({ kind, blob }) => {
-  if (kind !== 'cover') return;
-  if (o.image && !confirm('用新画面替换当前配图？标题和颜色会保留。')) return;
-  await read(blob);
-  if (o.image) studioSend('notice', { text: '画面已放入封面。选「铺满裁切」可调整取景。' });
-});
+studioConnect(
+  async ({ kind, blob }) => {
+    if (kind !== 'cover') return;
+    if (o.image && !confirm('用新画面替换当前配图？标题和颜色会保留。')) return;
+    await read(blob);
+    if (o.image) studioSend('notice', { text: '画面已放入封面。选「铺满裁切」可调整取景。' });
+  },
+  {
+    collect() {
+      if (pendingImage || $('batch').disabled) throw Error('请等封面台完成图片处理。');
+      return {
+        file: attachedImage,
+        state: {
+          title: $('title').value,
+          tag: $('tag').value,
+          sub: $('sub').value,
+          guides: $('guides').checked,
+          theme: o.theme,
+          ratio: o.ratio,
+          crops: crops.map((c) => ({
+            zoom: Math.round(c.zoom * 100),
+            x: Math.round(c.x * 100),
+            y: Math.round(c.y * 100),
+            contain: c.contain,
+          })),
+        },
+      };
+    },
+    async restore({ file, state: s }) {
+      if (file) {
+        await read(file);
+        if (!attachedImage) throw Error('无法解码工程中的配图。');
+      }
+      for (const key of ['title', 'tag', 'sub']) $(key).value = s[key];
+      $('guides').checked = s.guides;
+      $('themes').children[s.theme].click();
+      s.crops.forEach((c, i) => {
+        crops[i] = { zoom: c.zoom / 100, x: c.x / 100, y: c.y / 100, contain: c.contain };
+      });
+      $('formats').children[s.ratio].click();
+    },
+  },
+);

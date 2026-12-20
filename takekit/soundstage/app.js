@@ -247,6 +247,7 @@ $('mp4').onclick = () => {
   if (audio.duration <= 300) $('whole').click();
   else $('clip').click();
   $('exportBox').showModal();
+  studioSend('busy', { value: true });
 };
 function stopJob() {
   if (job) {
@@ -297,7 +298,7 @@ $('encode').onclick = async () => {
       : '导出失败。' + e.message;
   } finally {
     job = null;
-    studioSend('busy', { value: false });
+    studioSend('busy', { value: $('exportBox').open });
     for (const id of controls) $(id).disabled = false;
     $('back').textContent = '关闭';
     rangePlan();
@@ -307,15 +308,56 @@ $('encode').onclick = async () => {
 paint();
 sample();
 
-$('exportBox').onclose = discardDownload;
+$('exportBox').onclose = () => {
+  discardDownload();
+  studioSend('busy', { value: false });
+};
 $('sendArt').onclick = () => {
   audio.pause();
   offerCover(art);
 };
 $('sendMovie').onclick = () => {
+  studioSend('busy', { value: false });
   if (lastDownload) studioSend('movie', { blob: lastDownload });
   $('exportBox').close();
 };
-studioConnect(({ kind }) => {
-  if (kind === 'pause' && !recording) audio.pause();
-});
+studioConnect(
+  ({ kind }) => {
+    if (kind === 'pause' && !recording) audio.pause();
+  },
+  {
+    collect() {
+      if (recording || job || $('exportBox').open)
+        throw Error('请先关闭声景的导出窗口或结束录制。');
+      if (audio.error || !Number.isFinite(audio.duration))
+        throw Error('请等声景音频加载完成，或换一个能播放的文件。');
+      const file =
+        trackBlob === example
+          ? new File([example], 'Night-Ferry.wav', { type: example.type })
+          : trackBlob;
+      return {
+        file,
+        state: {
+          title: $('title').value,
+          artist: $('artist').value,
+          theme: options.theme,
+          gain: +$('gain').value,
+          still: $('still').checked,
+          position: audio.currentTime,
+          resolution: $('resolution').value,
+        },
+      };
+    },
+    async restore({ file, state: s }) {
+      load(file, s.title, s.artist, file.name);
+      $('themes').children[s.theme].click();
+      $('gain').value = s.gain;
+      $('gain').oninput();
+      $('still').checked = s.still;
+      $('still').onchange();
+      $('resolution').value = s.resolution;
+      await restorePosition(audio, s.position, '声景音频');
+      paint();
+    },
+  },
+);

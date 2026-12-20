@@ -5,9 +5,19 @@
     for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
     return n >>> 0;
   });
-  function checksum(bytes) {
+  // Stream large project assets instead of making a second full copy in memory.
+  async function checksum(blob) {
     let n = 0xffffffff;
-    for (const b of bytes) n = (n >>> 8) ^ table[(n ^ b) & 255];
+    const reader = blob.stream().getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        for (let i = 0; i < value.length; i++) n = (n >>> 8) ^ table[(n ^ value[i]) & 255];
+      }
+    } finally {
+      reader.releaseLock();
+    }
     return (n ^ 0xffffffff) >>> 0;
   }
   function header(signature, size) {
@@ -27,7 +37,7 @@
       ct = 0;
     for (const { name, blob } of files) {
       const filename = new TextEncoder().encode(name),
-        crc = checksum(new Uint8Array(await blob.arrayBuffer()));
+        crc = await checksum(blob);
       const local = header(0x04034b50, 30);
       local.u16(4, 20);
       local.u16(6, 0x800);
@@ -52,5 +62,5 @@
     end.u32(16, at);
     return new Blob([...chunks, ...central, end.data], { type: 'application/zip' });
   }
-  root.CoverArchive = { zip };
+  root.CoverArchive = { zip, checksum };
 })(globalThis);

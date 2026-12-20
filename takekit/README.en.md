@@ -1,6 +1,12 @@
-# TakeKit 1.2
+# TakeKit 1.3
 
-Three offline tools with a Simplified Chinese UI. Unzip the project and open **studio.html** in desktop Chrome, or use **index.html** for individual apps. No account, external services, installation or build required. Edits live in memory until the page is closed or refreshed.
+Three offline tools with a Simplified Chinese UI. Unzip the project and open **studio.html** in desktop Chrome, or use **index.html** for individual apps. No account, external services, installation or build required. Save manually before closing or refreshing.
+
+## Portable projects
+
+In the studio choose 打开工程 and select [examples/Night-Ferry.takekit](examples/Night-Ferry.takekit). Review the included assets and choose 确认打开. The example has a 64-second audio source, a 10-second reference clip paused at 4.2 seconds, three captions and five crops. Change the cover title, close any open dialogs and choose 保存工程 → 下载 .takekit. Wait for the download to finish.
+
+Only the studio saves projects. Files contain original media, filenames and applied edits. Check them before sharing. Undo history, unapplied corrections and temporary exports are omitted. A confirmed load replaces the current session after the tools have loaded successfully. If opening fails, the current project stays intact. Limits are 128 MiB for audio, 256 MiB for reference media, 30 MiB for cover art, 16 MiB for JSON and 100,000 cues. See [PROJECT.md](PROJECT.md) for the format.
 
 ## Try the workflow
 
@@ -14,4 +20,4 @@ Three offline tools with a Simplified Chinese UI. Unzip the project and open **s
 - CueRuler edits UTF-8 SRT and WebVTT. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
 - Frame hand-offs are only available in the integrated workspace. Each tool is also usable from its own folder.
 
-Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py` and `python tests/studio.py`. If available, ffprobe also checks media tracks. Run `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).
+Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py` and `python tests/project.py`. If available, ffprobe also checks media tracks. Run `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).

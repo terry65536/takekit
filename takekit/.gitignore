@@ -6,5 +6,7 @@ node_modules/
 *.webm
 *.wav
 *.mp4
+*.takekit
+!examples/Night-Ferry.takekit
 .vscode/
 .idea/
