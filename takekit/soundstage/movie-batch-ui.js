@@ -60,11 +60,24 @@
     mark: path => motion.apply(path),
     preview: span => playLine(null, span),
   });
+  let annotation=null;
+  function clearPin() {
+    annotation=null;
+    $('batchPin').hidden=true;
+    $('batchPinText').textContent='';
+  }
+  $('batchPinHide').onclick=()=>{clearPin();paint();};
   const handoff = MovieHandoffUI.create({
     current: () => ({meta:model.meta, rows, selected, paths:motion.paths,
       aspect:shape.value, burn:burn.checked}),
     pause, motion, status, download,
-    focus(row, frame) {
+    focus(row, frame, detail) {
+      clearPin();
+      if(detail) {
+        annotation={...detail,row,path:motion.paths.get(row.number),aspect:shape.value};
+        $('batchPinText').textContent=detail.label+(detail.note?' · '+detail.note:'');
+        $('batchPin').hidden=false;
+      }
       focusRow(row, frame);
       $('batchScreen').scrollIntoView({ block:'nearest' });
     },
@@ -97,6 +110,10 @@
     c.lineWidth = edge;
     c.strokeStyle = '#8de6ce';
     c.strokeRect(x + edge / 2, y + edge / 2, cw - edge, ch - edge);
+    if(annotation) {
+      const [px,py]=MoviePins.project(annotation.pin,[x,y,cw,ch]);
+      MoviePins.draw(c,px,py,Math.max(W,H)*.036);
+    }
   }
   $('batchFollow').onclick = () => {
     if (!model || job || showCover || !layout?.axis || mode.value !== 'crop') return;
@@ -157,6 +174,7 @@
   function paint() {
     if (!model || video.seeking || video.readyState < 2) return;
     const i = seek.valueAsNumber;
+    validatePin();
     const guided = !!layout?.axis && mode.value === 'crop' && !showCover;
     screenBox.classList.toggle('hasGuide', guided);
     screenBox.classList.toggle('wideResult', guided && layout.width >= layout.height);
@@ -173,11 +191,22 @@
       if (layout) layout.paint(ctx, video, motion.position());
       else ctx.drawImage(video, 0, 0, art.width, art.height);
       if (burn.checked) overlay(ctx, model.meta.times[i] / 1000);
+      if(annotation) {
+        const [x,y]=MoviePins.project(annotation.pin,[0,0,width,height]);
+        MoviePins.draw(ctx,x,y,Math.max(width,height)*.045);
+      }
     }
     label.hidden = true;
     art.hidden = false;
   }
+  function validatePin() {
+    if(annotation && (showCover || playing || mode.value!=='crop' || !layout?.axis ||
+      shape.value!==annotation.aspect || annotation.row!==preview ||
+      motion.paths.get(preview.number)!==annotation.path ||
+      annotation.pin.frame!==seek.valueAsNumber+1)) clearPin();
+  }
   function syncTime() {
+    validatePin();
     if (!showCover) shortCursor = seek.valueAsNumber;
     $('batchCrop').hidden = showCover || !layout?.axis || mode.value !== 'crop';
     play.hidden = showCover || !layout;
@@ -550,6 +579,7 @@
       return;
     }
     pause();
+    clearPin();
     handoff.reset();
     review.reset();
     motion.reset();

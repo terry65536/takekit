@@ -58,17 +58,21 @@
     try { doc = JSON.parse(text.replace(/^\uFEFF/,'')); }
     catch { throw Error('无法读取回执 JSON，请检查文件。'); }
     fields(doc,['format','aspect','items']);
-    check(doc.format === format && ['1:1','16:9','9:16'].includes(doc.aspect));
+    const pinned = doc.format === 'takekit.crop-review.v2';
+    check((pinned || doc.format === format) && ['1:1','16:9','9:16'].includes(doc.aspect));
     check(Array.isArray(doc.items) && doc.items.length && doc.items.length <= 20000);
     const seen = new Set();
     for (const r of doc.items) {
-      fields(r, ['line','first','last','start','end','binding','verdict','note']);
+      const keys=['line','first','last','start','end','binding','verdict','note'];
+      if(pinned) keys.push('pin');
+      fields(r,keys);
       check([r.line,r.first,r.last].every(v=>Number.isInteger(v) && v>0 && v<=40000));
       check(r.first <= r.last && Number.isInteger(r.start) && Number.isInteger(r.end) &&
         r.start>0 && r.end>r.start && r.end<=300001000);
       check(typeof r.binding === 'string' && /^[a-f0-9]{64}$/.test(r.binding));
       check(['open','pass','revise'].includes(r.verdict));
       check(typeof r.note==='string' && r.note.length<=160 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(r.note));
+      if(pinned) check(MoviePins.valid(r.pin,r),'回执中的标注超出区间或坐标无效。');
       check(!seen.has(key(r)), '回执含有重复区间，未应用。');
       seen.add(key(r));
     }
@@ -82,6 +86,8 @@
     return doc.items.map(r => {
       const i = lookup.get(key(r)), match=local[i], item=items[i];
       if (!match || match.binding!==r.binding || match.start!==r.start || match.end!==r.end)
+        return { r, status:'stale' };
+      if(r.pin && state.meta.times[r.pin.frame-1]-state.meta.times[item.row.from]!==r.pin.at)
         return { r, status:'stale' };
       const status = !state.selected.has(r.line) ? 'excluded' : r.verdict==='revise' ? 'revise'
         : r.verdict==='open' ? 'open' : item.done ? 'same' : 'pass';

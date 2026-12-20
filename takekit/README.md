@@ -1,4 +1,4 @@
-# TakeKit 1.26 · UP 主的三件套
+# TakeKit 1.27 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,20 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 给画面中的具体位置留一条意见
+
+气球右侧还贴着云边，该从哪一帧开始看？试用[带逐帧标注的复核页](examples/Cloud-Pass-pins.html)，或直接看[标注示例](previews/pin-marked.jpg)。
+
+1. 选第 2 句。将「逐帧标注」的滑块拖到第 131 帧，或用「前一帧」「后一帧」微调。暂停后点气球右侧，再选「需调整」，填写说明并下载回执。也可聚焦画面，按回车标在中央，用方向键移动。
+2. 点「继续上次复核」可载入[带标注的回执](examples/Cloud-Pass-pinned.json)。每个区间留一个点，重新点击会移动它。点击「回到第 131 帧」可返回，移除标注不影响判断和说明。
+3. 在[工作台](studio.html)载入[待核工程](examples/Cloud-Pass-review.takekit)。导入带标注回执，或同时选中[另一份回执](examples/Cloud-Pass-approved.json)。点留言旁金色的帧号，原片和裁切结果会同步显示标注。移动到其他帧、修改取景或点「隐藏标注」可清除预览。
+
+![工作台同步显示原片和短片内的同一位置](previews/pin-editor.jpg)
+
+只有估算区间内、暂停时的画面可标注。两侧或上下黑边不能标注。标注写入 JSON，工程、视频和封面不会写入圆环。请保留回执。无标注时仍生成 v1 回执，有标注时生成 v2，需用 1.27 或更新版打开。旧复核页仍可用，要增加标注请用新版工作台重新生成复核页。
+
+[多人回执对照](previews/pin-compare.jpg) · [窄屏复核页](previews/pin-mobile.jpg) · [带坐标的清单](examples/Cloud-Pass-pinned.txt)
 
 ## 对照几个人的复核意见
 
@@ -369,7 +383,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs tests/recovery.test.cjs tests/review.test.cjs tests/handoff.test.cjs tests/consensus.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs tests/recovery.test.cjs tests/review.test.cjs tests/handoff.test.cjs tests/consensus.test.cjs tests/pins.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -400,6 +414,7 @@ python tests/recovery.py
 python tests/review.py
 python tests/handoff.py
 python tests/consensus.py
+python tests/pins.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

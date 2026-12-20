@@ -63,12 +63,30 @@ footer{padding-top:3px;margin-top:22px;border-top:1px solid var(--line)}
 textarea{background:#0e1419;color:#eef8ff;width:100%;font:inherit;resize:vertical;border-radius:8px;padding:10px;border:1px solid var(--line)}
 #rows{max-height:158px}
 button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-offset:3px}
+#pinTarget{position:absolute;border:0;border-radius:0;background:none;cursor:crosshair;padding:0;overflow:hidden;touch-action:manipulation}
+#pinTarget:disabled{opacity:1;pointer-events:none}
+#pinTarget:focus-visible{outline-offset:-4px}
+#pinDot{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border:3px solid #ffcc49;box-shadow:0 0 0 2px #20182eee,inset 0 0 0 2px #20182eee;border-radius:50%;pointer-events:none}
+#pinDot:before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:#ffcc49;border-radius:50%}
+#pinBox{margin-top:14px;border-radius:13px;padding:13px 15px;background:#1a1d28;border:1px solid #423a51}
+#pinBox .bar{gap:6px}
+#pinBox strong{font-size:14px;color:var(--violet)}
+#pinNumber{color:var(--ink);font-size:14px}
+#pinBox button{padding:6px 10px;min-height:34px;font-size:13px}
+#pinRange{flex:1;min-width:60px;width:100%;accent-color:#d8afff}
+#pinHint{font-size:13px;color:#c3d1db}
+#pinJump{color:#ffda84;border-color:#856c44}
+#pinBox .step{margin:10px 0;display:flex;align-items:center;gap:10px}
+#pinBox [hidden]{display:none}
+#pinBox .bar:last-child{justify-content:flex-start}
+#pinBox .bar:last-child span{line-height:1.65}
+@media(max-width:480px){#pinBox{padding:10px}#pinBox .step{gap:5px}#pinBox button{padding:6px 8px}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div><small>TAKEKIT　/　1.25</small><h1>取景复核</h1></div>
+<div><small>TAKEKIT　/　1.27</small><h1>取景复核</h1></div>
 <nav>
 <label class="open">继续上次复核<input id="resume" type="file" accept=".json,application/json"></label>
 <button id="download">下载回执</button>
@@ -77,12 +95,25 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-of
 <div class="status"><span id="source"></span><span id="error" role="status"></span></div>
 <div class="grid">
 <section>
-<div class="screen"><video id="video" playsinline muted preload="auto"></video><div id="empty" hidden></div></div>
+<div class="screen"><video id="video" playsinline muted preload="auto"></video>
+<button id="pinTarget" aria-label="标注画面，回车标记中央，方向键微调位置" disabled><i id="pinDot" hidden></i></button>
+<div id="empty" hidden></div></div>
 <div class="transport">
 <button id="play">▶ 试看</button>
 <div class="seek"><span id="band"></span><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="短片播放时间"></div>
 <span id="clock"></span>
 </div>
+<div id="pinBox">
+<div class="bar"><strong>逐帧标注</strong><span id="pinNumber"></span></div>
+<div class="step">
+<button id="pinPrev">前一帧</button>
+<input id="pinRange" type="range" min="1" max="1" step="1" value="1" aria-label="估算区间内的原片帧号">
+<button id="pinNext">后一帧</button>
+</div>
+<div class="bar">
+<span id="pinHint">暂停后，点画面标出问题位置。每个区间可标一处。</span>
+<button id="pinJump" hidden></button><button id="pinClear" hidden>移除标注</button>
+</div></div>
 <p>紫色标出需要检查的区间。「试看」会静音播放一次，前后各多看约 0.4 秒。拖动滑块可查看短片中的其他位置。</p>
 </section>
 <aside>
@@ -103,7 +134,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-of
 </div></aside></div>
 <footer>
 <p>本页仅在本机播放随附短片。点击「下载回执」保存判断与说明，稍后可用「继续上次复核」载入。未下载的修改会在关闭后丢失。</p>
-<p>回执为 JSON 文件，包含帧号、时间、取景校验值、复核状态和说明。文件不含视频。请确认文字内容后再自行交给剪辑师。</p>
+<p>回执包含帧号、时间、取景校验值、判断和说明。有标注时会附上坐标，需用 TakeKit 1.27 或更新版打开。文件不含视频。请确认文字内容后再自行交给剪辑师。</p>
 </footer></main>
 <!--
 MIT License
@@ -130,25 +161,100 @@ SOFTWARE.
 -->
 `;
 // This script runs in the exported page, including when opened via file://.
-  function run() {
+  function run(math) {
     'use strict';
     const $ = id => document.getElementById(id);
     const video=$('video'), seek=$('seek'), list=$('rows');
     const doc=JSON.parse($('payload').textContent);
-    const items=doc.items.map(e=>({...e,verdict:'open',note:''}));
+    const items=doc.items.map(e=>({...e,verdict:'open',note:'',pin:null}));
     const labels={open:'待核',pass:'通过',revise:'需调整'};
     let index=0, ready=false, timer, end=null, dirty=false, revision=0, turn=0;
     const current=()=>items[index];
     const message=text=>{ $('error').textContent=text; };
+const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
+    const edges=()=>doc.frames[index];
+    const slot=()=>math.frameAt(edges(),Math.round(video.currentTime*1e6));
+    function resize() {
+      if(!video.videoWidth) return;
+      const r=video.getBoundingClientRect();
+      const fit=math.fit(r.width,r.height,video.videoWidth,video.videoHeight);
+      for(const [k,n] of Object.entries(fit)) target.style[k]=n+'px';
+    }
+    new ResizeObserver(resize).observe(video);
+    function pinUI() {
+      const r=current(), p=r.pin;
+      const i=ready ? slot() : -1;
+      const frame=r.first+i;
+      const paused=ready && video.paused && end===null;
+      const active=paused && i>=0 && !video.seeking && video.readyState>=2;
+      target.disabled=!active;
+      frames.disabled=!paused;
+      frames.min=r.first;
+      frames.max=r.last;
+      frames.value=i>=0?frame:video.currentTime*1e6<r.start?r.first:r.last;
+      $('pinPrev').disabled=!paused || (i>=0 && frame===r.first);
+      $('pinNext').disabled=!paused || (i>=0 && frame===r.last);
+      $('pinNumber').textContent=!ready?'读取中':i<0?'区间外':'第 '+frame+' 帧';
+      $('pinJump').hidden=$('pinClear').hidden=!p;
+      $('pinHint').hidden=!!p;
+      dot.hidden=!active || p?.frame!==frame;
+      if(p) {
+        $('pinJump').textContent='回到第 '+p.frame+' 帧';
+        dot.style.left=p.x/100+'%';
+        dot.style.top=p.y/100+'%';
+      }
+    }
+    function frameSeek(frame) {
+      if(!ready) return;
+      stop();
+      const r=current();
+      const i=Math.max(r.first,Math.min(frame,r.last))-r.first;
+      video.currentTime=math.center(edges(),i);
+      tick();
+    }
+    function step(d) {
+      const i=slot(),r=current();
+      frameSeek(i>=0 ? r.first+i+d : video.currentTime*1e6<r.start ? r.first : r.last);
+    }
+    frames.oninput=()=>frameSeek(frames.valueAsNumber);
+    $('pinPrev').onclick=()=>step(-1);
+    $('pinNext').onclick=()=>step(1);
+    $('pinJump').onclick=()=>frameSeek(current().pin.frame);
+    $('pinClear').onclick=()=>{
+      current().pin=null;
+      row(index);edit();pinUI();message('已移除标注，说明仍保留。');
+    };
+    function place(point) {
+      const i=slot();
+      if(!point || i<0 || target.disabled || video.seeking || !video.paused || !ready) return;
+      const r=current(),frame=r.first+i;
+      r.pin={frame,at:edges()[i],...point};
+      row(index);edit();pinUI();message('已标注第 '+frame+' 帧，重新点选可移动标注。');
+    }
+    target.onclick=e=>{
+      if(e.detail===0) return place({x:5000,y:5000});
+      place(math.position(target.getBoundingClientRect(),e.clientX,e.clientY));
+    };
+    target.onkeydown=e=>{
+      const delta={ArrowUp:[0,-100],ArrowDown:[0,100],ArrowLeft:[-100,0],ArrowRight:[100,0]}[e.key];
+      if(!delta) return;
+      e.preventDefault();
+      const p=current().pin;
+      const base=p?.frame===current().first+slot()?p:{x:5000,y:5000};
+      const bound=n=>Math.min(10000,Math.max(0,n));
+      place({x:bound(base.x+delta[0]),y:bound(base.y+delta[1])});
+    };
+    video.onseeking=video.onloadeddata=video.onpause=pinUI;
     function stop() {
       clearTimeout(timer);
       video.pause(); end=null;
       $('play').textContent='▶ 试看';
+      pinUI();
     }
     function row(i) {
       const r=items[i], b=list.children[i];
       b.dataset.status=r.verdict;
-      b.lastChild.textContent=labels[r.verdict];
+      b.lastChild.textContent=(r.pin?'◎ ':'')+labels[r.verdict];
     }
     function summary() {
       const done=items.filter(e=>e.verdict!=='open').length;
@@ -163,6 +269,7 @@ SOFTWARE.
       $('count').textContent=current().note.length+' / 160';
     }
     function tick() {
+      pinUI();
       if(!ready) return;
       seek.value=video.currentTime;
       $('clock').textContent=video.currentTime.toFixed(3)+' / '+video.duration.toFixed(3)+' s';
@@ -181,7 +288,7 @@ SOFTWARE.
       $('times').textContent=(r.start/1e6).toFixed(3)+' – '+(r.end/1e6).toFixed(3)+' 秒';
       $('original').textContent='原片第 '+r.first+'–'+r.last+' 帧';
       $('note').value=r.note;
-      ready=false;
+      ready=false;pinUI();
       $('play').disabled=seek.disabled=true;
       $('empty').textContent='正在读取短片…';
       $('empty').hidden=false;
@@ -200,12 +307,13 @@ SOFTWARE.
         $('empty').hidden=true;
         $('band').style.left=(r.start/1e4/video.duration)+'%';
         $('band').style.width=((r.end-r.start)/1e4/video.duration)+'%';
-        video.currentTime=(r.start+r.end)/2e6;
+        resize();
+        video.currentTime=math.center(edges(),r.pin ? r.pin.frame-r.first : Math.floor((r.last-r.first)/2));
         tick();
       };
       video.onerror=()=>{
         if(token!==turn) return;
-        stop();ready=false;summary();
+        stop();ready=false;summary();pinUI();
         $('play').disabled=seek.disabled=true;
         $('empty').hidden=false;
         $('empty').textContent='无法播放此短片，请使用新版桌面 Chrome。';
@@ -226,7 +334,7 @@ SOFTWARE.
       const token=turn, r=current();
       video.currentTime=Math.max(0,r.start/1e6-.4);
       end=Math.min(video.duration,r.end/1e6+.4);
-      $('play').textContent='Ⅱ 暂停';
+      $('play').textContent='Ⅱ 暂停';pinUI();
       try {await video.play();}
       catch {if(token===turn){stop();message('播放中断，请拖动滑块检查。');}}
     };
@@ -250,7 +358,9 @@ SOFTWARE.
     };
     $('download').onclick=()=>{
       stop();
-      const data=JSON.stringify({format:doc.format,aspect:doc.aspect,items});
+      const pinned=items.some(r=>r.pin);
+      const data=JSON.stringify({format:pinned?math.format:doc.format,aspect:doc.aspect,
+        items:pinned?items:items.map(({pin,...r})=>r)});
       const href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
       const a=document.createElement('a');a.href=href;a.download='TakeKit-feedback.json';a.click();
       setTimeout(()=>URL.revokeObjectURL(href),1600);
@@ -262,19 +372,24 @@ SOFTWARE.
       if(!file) return;
       try {
         if(file.size>32*1024*1024) throw Error();
-        const other=JSON.parse(await file.text());
+        const other=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+        const pinned=other.format===math.format;
         if(start!==revision) return;
-        if(other.format!==doc.format || other.aspect!==doc.aspect || !Array.isArray(other.items) ||
+        if((!pinned && other.format!==doc.format) || Object.keys(other).length!==3 ||
+          other.aspect!==doc.aspect || !Array.isArray(other.items) ||
           other.items.length!==items.length || other.items.some((r,i)=>
             !Object.keys(doc.items[i]).every(k=>r[k]===doc.items[i][k]) ||
+            Object.keys(r).length!==(pinned?9:8) ||
+            (pinned && (!math.valid(r.pin,r) || (r.pin && doc.frames[i][r.pin.frame-r.first]!==r.pin.at))) ||
             !['pass','revise','open'].includes(r.verdict) || typeof r.note!=='string' ||
             r.note.length>160 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(r.note))) throw Error();
         if(dirty&&!confirm('用回执替换本页还未下载的核对结果？')) return;
         other.items.forEach((r,i)=>{
-          items[i].note=r.note;items[i].verdict=r.verdict;row(i);
+          items[i].pin=r.pin??null;items[i].note=r.note;items[i].verdict=r.verdict;row(i);
         });
         dirty=false;revision++;
-        jump(Math.max(0,items.findIndex(e=>e.verdict==='open')));
+        const open=items.findIndex(e=>e.verdict==='open');
+        jump(open<0 ? Math.max(0,items.findIndex(e=>e.pin)) : open);
         message('已恢复回执进度。');
       } catch {message('回执与本页不匹配，原记录已保留。');}
     };
@@ -305,7 +420,8 @@ SOFTWARE.
     if (Array.from(videos.values()).reduce((n,b)=>n+b.size,0)>64*1024*1024)
       throw Error('短片合计超过 64 MiB，建议分批勾选后生成。');
     const data={format:MovieHandoff.format,aspect:state.aspect,
-      items:await MovieHandoff.describe(state,items,signal)};
+      items:await MovieHandoff.describe(state,items,signal),
+      frames:items.map(e=>MoviePins.timeline(state.meta.times,e))};
     const parts=[template,'<script id="payload" type="application/json">',
       JSON.stringify(data).replace(/</g,'\\u003c'),'</script>'];
     for (const row of rows) {
@@ -314,7 +430,7 @@ SOFTWARE.
         await encode(videos.get(row.video),signal),'</script>');
     }
     signal.throwIfAborted();
-    parts.push('<script>(',run.toString(),')();</script></body></html>');
+    parts.push('<script>(',run.toString(),')((',MoviePins.geometry.toString(),')());</script></body></html>');
     return new Blob(parts,{type:'text/html;charset=utf-8'});
   }
   root.MovieReviewPage={build};

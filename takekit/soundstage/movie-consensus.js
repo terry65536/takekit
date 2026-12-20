@@ -80,9 +80,10 @@
     for (const g of groups) {
       lines.push('',name(g.r)+'　'+labels[g.status]+(g.item?.done?'　（本地已核对）':''));
       g.votes.forEach((v,i)=>{
-        const note = v?.r.note;
+        const note = v?.r.note, p=v?.r.pin;
+        const spot=p?'　原片第 '+p.frame+' 帧 · 短片 '+p.at+' µs · 左起 '+p.x/100+'% · 顶起 '+p.y/100+'%':'';
         // Quote comments on a single physical line, even with embedded newlines.
-        lines.push('  #'+(i+1)+'　'+decision(v)+(note?'　留言 '+JSON.stringify(note)
+        lines.push('  #'+(i+1)+'　'+decision(v)+spot+(note?'　留言 '+JSON.stringify(note)
           .replace(/[\u0085\u2028\u2029\u202a-\u202e\u2066-\u2069]/g,
             c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')):''));
       });

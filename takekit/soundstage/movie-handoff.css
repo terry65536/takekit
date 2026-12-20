@@ -56,3 +56,9 @@
 }
 #handoffBox #handoffReport{color:#e6d2ff;border-color:#756083;background:#342c40}
 #handoffBox[data-multi] footer{padding:8px 0 0;border:0}
+
+#handoffBox .handoffRow .pinLink,#batchPinHide{background:#422f20;border:1px solid #916731;color:#ffda85;font-size:13px;padding:5px 8px;min-height:32px}
+#handoffBox .opinions .pinLink{max-width:100%;white-space:normal}
+#batchPin:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-radius:9px;background:#352b23;padding:7px 10px;margin-top:7px}
+#batchPinText{color:#ffe1a2;flex:1 1 170px;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.6;unicode-bidi:plaintext}
+#batchPinHide{margin-left:auto}

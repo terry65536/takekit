@@ -82,6 +82,19 @@
     }
     // Keep only a screenful of rows in the DOM. Selection is scoped to this
     // inspection and never survives a new comparison or a change of project.
+    function pinButton(match,number) {
+      const {item,r}=match, pin=r.pin;
+      const label=(number?'#'+number+' · ':'')+'第 '+pin.frame+' 帧';
+      const link=text('button','◎ '+label);
+      link.className='pinLink';
+      link.setAttribute('aria-label','定位标注 '+label);
+      link.onclick=()=>{
+        close();
+        focus(item.row,pin.frame-1,{pin, label, note:r.note});
+        status('已定位到原片第 '+pin.frame+' 帧，标注只在预览中显示。');
+      };
+      return link;
+    }
     function showBatch(files, groups, aspect) {
       const panel=$('handoffPanel'), names=$('handoffFiles');
       const chosen=new Set();
@@ -135,7 +148,7 @@
           if(item?.done && kind!=='same') header.append(text('small','本地已核对'));
           el.append(header);
           if(item) {
-            const jump=text('button','定位');
+            const jump=text('button',votes.some(v=>v?.r.pin)?'区间中点':'定位');
             jump.setAttribute('aria-label','定位到'+team.name(r));
             jump.onclick=()=>{
               const mid=MovieReview.context(item,current().meta.times).middle;
@@ -151,6 +164,7 @@
             const line=document.createElement('div');
             line.dataset.verdict=v?.status==='stale'?'stale':(v?.r.verdict||'missing');
             line.append(text('b','#'+(i+1)),text('em',team.decision(v)));
+            if(v?.r.pin && v.item) line.append(pinButton(v,i+1));
             if(v?.r.note) line.append(text('p',v.r.note));
             detail.append(line);
           });
@@ -246,7 +260,8 @@
           header.append(text('strong',name),text('span',labels[kind]));
           el.append(header);
           if(r.note) el.append(text('p',r.note));
-          if(item) {
+          if(item && r.pin) el.append(pinButton(match));
+          else if(item) {
             const jump=text('button','定位');
             jump.onclick=()=>{
               const mid=MovieReview.context(item,current().meta.times).middle;
