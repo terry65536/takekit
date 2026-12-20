@@ -89,7 +89,7 @@ $('reset').onclick = () => {
 $('import').onclick = () => $('file').click();
 bindFile('file', read);
 acceptDrop((file, files) => {
-  if ($('seriesDialog').open || files.some((f) => /\.(csv|tsv|txt)$/i.test(f.name))) {
+  if ($('seriesDialog').open || files.some((f) => /\.(csv|tsv|txt|takekit)$/i.test(f.name))) {
     return SeriesUI.drop(files);
   }
   read(file);
@@ -169,6 +169,58 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('lostpointercapture', () => (drag = null));
 refresh();
 
+function coverSnapshot() {
+  return {
+    file: attachedImage,
+    state: {
+      title: $('title').value,
+      tag: $('tag').value,
+      sub: $('sub').value,
+      guides: $('guides').checked,
+      theme: o.theme,
+      ratio: o.ratio,
+      crops: crops.map((c) => ({
+        zoom: Math.round(c.zoom * 100),
+        x: Math.round(c.x * 100),
+        y: Math.round(c.y * 100),
+        contain: c.contain,
+      })),
+    },
+  };
+}
+
+// Stage every fallible decode before changing the live editor or its bitmap.
+async function stageCover({ file, state: s, series }) {
+  if (series) await TakeProject.checkImages(series.files);
+  let bitmap = null;
+  if (file) {
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw Error('无法解码工程中的配图。');
+    }
+  }
+  return {
+    discard() {
+      bitmap?.close();
+      bitmap = null;
+    },
+    apply() {
+      ++request;
+      changeImage(bitmap, file);
+      bitmap = null;
+      for (const key of ['title', 'tag', 'sub']) $(key).value = s[key];
+      $('guides').checked = s.guides;
+      $('themes').children[s.theme].click();
+      s.crops.forEach((c, i) => {
+        crops[i] = { zoom: c.zoom / 100, x: c.x / 100, y: c.y / 100, contain: c.contain };
+      });
+      $('formats').children[s.ratio].click();
+      if (series) SeriesUI.restore(series);
+    },
+  };
+}
+
 studioConnect(
   async ({ kind, blob }) => {
     if (kind !== 'cover' || $('seriesDialog').open) return;
@@ -180,36 +232,10 @@ studioConnect(
     collect() {
       if ($('seriesDialog').open) throw Error('请先返回单张编辑，再保存工程。');
       if (pendingImage || $('batch').disabled) throw Error('请等封面台完成图片处理。');
-      return {
-        file: attachedImage,
-        state: {
-          title: $('title').value,
-          tag: $('tag').value,
-          sub: $('sub').value,
-          guides: $('guides').checked,
-          theme: o.theme,
-          ratio: o.ratio,
-          crops: crops.map((c) => ({
-            zoom: Math.round(c.zoom * 100),
-            x: Math.round(c.x * 100),
-            y: Math.round(c.y * 100),
-            contain: c.contain,
-          })),
-        },
-      };
+      return { ...coverSnapshot(), ...SeriesUI.collect() };
     },
-    async restore({ file, state: s }) {
-      if (file) {
-        await read(file);
-        if (!attachedImage) throw Error('无法解码工程中的配图。');
-      }
-      for (const key of ['title', 'tag', 'sub']) $(key).value = s[key];
-      $('guides').checked = s.guides;
-      $('themes').children[s.theme].click();
-      s.crops.forEach((c, i) => {
-        crops[i] = { zoom: c.zoom / 100, x: c.x / 100, y: c.y / 100, contain: c.contain };
-      });
-      $('formats').children[s.ratio].click();
+    async restore(tool) {
+      (await stageCover(tool)).apply();
     },
   },
 );

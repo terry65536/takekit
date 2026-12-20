@@ -29,7 +29,83 @@
 }
 .seriesTop {
   padding: 16px 24px;
+  gap: 12px;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--edge);
+}
+.fileActions {
+  flex-wrap: wrap;
+}
+#seriesSave {
+  color: var(--accent);
+  background: #353020;
+  border-color: #8f7736;
+}
+#seriesDocument {
+  background: #1b1c20;
+  width: min(454px, 94vw);
+  max-width: 94vw;
+  max-height: 94dvh;
+  color: var(--text);
+  border: 1px solid #42434d;
+  border-radius: 18px;
+  padding: clamp(15px, 3vw, 26px);
+  box-shadow: 0 24px 80px #0009;
+}
+#seriesDocument::backdrop {
+  background: #080a10c9;
+}
+#seriesDocument h2 {
+  font-size: 24px;
+  margin: 4px 0 18px;
+}
+#seriesDocument label,
+#documentMessage,
+#documentDetails {
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  color: #c4c5ca;
+}
+#documentName {
+  display: block;
+  width: 100%;
+  margin: 6px 0 14px;
+}
+#documentDetails {
+  display: grid;
+  gap: 4px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: #111216;
+}
+#documentCount {
+  color: var(--accent);
+}
+#documentMessage {
+  margin: 14px 0 22px;
+}
+#documentMessage.warn {
+  color: #ffbc95;
+}
+#seriesDocument .seriesInline {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 520px) {
+  #seriesDialog .fileActions button:not(.link) {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  #seriesDialog .fileActions {
+    gap: 6px;
+  }
+  #seriesDialog .fileActions button.link {
+    padding: 0 2px;
+  }
+  #seriesDocument button {
+    padding: 0 11px;
+  }
 }
 .seriesTop .num {
   font-weight: bold;

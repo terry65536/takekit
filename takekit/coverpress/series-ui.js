@@ -1,4 +1,4 @@
-// Batch work is a separate in-memory draft. It borrows the editor's bitmap
+// The series borrows the editor's bitmap
 // without closing or modifying it. Other bitmaps are released after each row.
 (function (root) {
   'use strict';
@@ -20,6 +20,7 @@
     ready = false,
     busy = false,
     reading = false,
+    tracked = false,
     followsEditor = true,
     edited = false;
   let revision = 0,
@@ -187,6 +188,10 @@
   }
   async function importFiles(files) {
     if (!dlg.open || zoom.open || busy || reading || !files.length) return;
+    if (files.some((f) => /\.takekit$/i.test(f.name))) {
+      if (files.length !== 1) return info('请单独拖入一份系列工程。', true);
+      return reviewProject(files[0]);
+    }
     const token = ++importId;
     const docs = files.filter((f) => /\.(csv|txt|tsv)$/i.test(f.name));
     const images = files.filter((f) => !docs.includes(f));
@@ -206,6 +211,7 @@
         if (!replaceText(raw, kind, true)) return;
       }
       pool = next;
+      if (docs.length) tracked = true;
       rebuild();
     } catch (e) {
       if (token === importId) info('未导入，原清单与配图保留。' + e.message, true);
@@ -234,7 +240,7 @@
       input.value = o.title.replace(/\n/g, '\\n');
       format.value = 'lines';
     }
-    view.value = o.ratio;
+    if (!tracked) view.value = o.ratio;
     dlg.showModal();
     studioSend('busy', { value: true });
     rebuild();
@@ -244,6 +250,7 @@
   }
   function close() {
     if (busy || reading) return;
+    badge();
     ++importId;
     ++revision;
     clearTimeout(timer);
@@ -380,6 +387,75 @@
     abort?.abort();
     info('正在取消…');
   }
+  function badge() {
+    let hint = '';
+    if (tracked) {
+      try {
+        hint = ' · ' + S.parse(input.value, format.value).length + ' 期';
+      } catch {
+        hint = ' · 待修正';
+      }
+    }
+    $('seriesOpen').textContent = '系列封面' + hint;
+  }
+  function snapshot() {
+    const raw = followsEditor ? o.title.replace(/\n/g, '\\n') : input.value;
+    return S.snapshot(raw, format.value, ratio(), selected(), pool);
+  }
+  function collect() {
+    if (!tracked) return {};
+    try {
+      const series = snapshot();
+      TakeProject.describeSeries(series);
+      return { series };
+    } catch (e) {
+      return { seriesError: e.message };
+    }
+  }
+  function restore(series) {
+    tracked = edited = true;
+    followsEditor = false;
+    input.value = series.text;
+    format.value = series.format;
+    view.value = series.preview;
+    pool = S.addFiles(new Map(), series.files);
+    setRatios(series.ratios);
+    badge();
+    if (dlg.open) {
+      original = { ...o };
+      framing = crops.map((c) => ({ ...c }));
+      rebuild();
+    }
+  }
+  const documentPicker = $('seriesProjectFile');
+  let docName = '';
+  async function reviewProject(file) {
+    if (busy || reading || !dlg.open || zoom.open) return;
+    reading = true;
+    controls();
+    try {
+      const result = await SeriesDocument.review(file, docName, () => ({
+        ...coverSnapshot(),
+        series: snapshot(),
+      }));
+      if (!result) return;
+      docName = result;
+      if (!file) {
+        tracked = true;
+        info('已请求下载「' + result + '.takekit」，请确认下载完成。');
+      }
+    } finally {
+      reading = false;
+      controls();
+    }
+  }
+  $('seriesSave').onclick = () => reviewProject();
+  $('seriesLoad').onclick = () => documentPicker.click();
+  documentPicker.onchange = () => {
+    const file = documentPicker.files[0];
+    documentPicker.value = '';
+    if (file) reviewProject(file);
+  };
   for (const [i, name] of S.labels.entries()) {
     view.add(new Option(name, String(i)));
     const label = document.createElement('label'),
@@ -388,7 +464,10 @@
     check.type = 'checkbox';
     check.value = i;
     check.checked = true;
-    check.onchange = summary;
+    check.onchange = () => {
+      tracked = true;
+      summary();
+    };
     caption.append(document.createElement('i'), document.createTextNode(name));
     label.append(check, caption);
     $('seriesRatios').append(label);
@@ -401,6 +480,7 @@
     else close();
   };
   input.oninput = () => {
+    tracked = true;
     followsEditor = false;
     edited = true;
     rebuild(170);
@@ -413,14 +493,25 @@
     )
       format.value = 'auto';
   };
-  format.onchange = () => rebuild();
-  view.onchange = () => rebuild();
+  format.onchange = () => {
+    tracked = true;
+    followsEditor = false;
+    rebuild();
+  };
+  view.onchange = () => {
+    tracked = true;
+    rebuild();
+  };
   $('seriesSample').onclick = () => {
-    if (replaceText(S.sample, 'csv')) rebuild();
+    if (replaceText(S.sample, 'csv')) {
+      tracked = true;
+      rebuild();
+    }
   };
   $('seriesCurrent').onclick = () => {
     if (replaceText(original.title.replace(/\n/g, '\\n'), 'lines')) {
       followsEditor = true;
+      tracked = true;
       rebuild();
     }
   };
@@ -431,8 +522,14 @@
       }),
       'CoverPress-template.csv',
     );
-  $('seriesVideo').onclick = () => setRatios([0, 3, 4]);
-  $('seriesAll').onclick = () => setRatios([0, 1, 2, 3, 4]);
+  $('seriesVideo').onclick = () => {
+    tracked = true;
+    setRatios([0, 3, 4]);
+  };
+  $('seriesAll').onclick = () => {
+    tracked = true;
+    setRatios([0, 1, 2, 3, 4]);
+  };
   $('seriesPick').onclick = () => $('seriesTable').click();
   $('seriesAdd').onclick = () => $('seriesImages').click();
   for (const key of ['seriesTable', 'seriesImages'])
@@ -462,6 +559,8 @@
     }
   };
   root.SeriesUI = {
+    collect,
+    restore,
     drop(files) {
       if (open()) importFiles(files);
     },

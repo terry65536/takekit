@@ -4,7 +4,8 @@
   'use strict';
   const MiB = 1048576,
     limits = [128, 256, 30],
-    jsonMax = 16 * MiB;
+    jsonMax = 16 * MiB,
+    imageMax = 256 * MiB;
   const labels = ['声景音频', '对照音视频', '封面配图'];
   const role = ['sound', 'reference', 'cover'];
   const extensions = new Map(
@@ -60,9 +61,9 @@
       record(
         s,
         'title artist theme gain still position resolution' +
-          (version === 2 ? ' aspect showTime' : ''),
+          (version >= 2 ? ' aspect showTime' : ''),
       );
-      if (version === 2) {
+      if (version >= 2) {
         check(['16:9', '9:16', '1:1'].includes(s.aspect), '不支持的声景画幅。');
         bool(s.showTime);
       }
@@ -131,15 +132,71 @@
     check(allowed[i], labels[i] + '的文件类型不受支持。');
     return role[i] + '.' + (extensions.get(mime) || 'bin');
   }
+  function imagePart(i, asset) {
+    const ext = assetName(2, asset).split('.')[1];
+    return 'series-' + String(i + 1).padStart(2, '0') + '.' + ext;
+  }
+  // An unfinished series can lack pictures or have no selected outputs.
+  // The table is the only source of truth for which originals may be embedded.
+  function validateSeries(s) {
+    record(s, 'text format preview ratios images');
+    str(s.text, 262144, true);
+    check(!s.text.includes('\r') && ['auto', 'lines', 'csv', 'tsv'].includes(s.format));
+    int(s.preview, 0, 4);
+    check(Array.isArray(s.ratios) && s.ratios.length <= 5);
+    s.ratios.forEach((r, i) => {
+      int(r, 0, 4);
+      check(!i || r > s.ratios[i - 1], '系列导出画幅无效。');
+    });
+    const rows = CoverSeries.parse(s.text, s.format);
+    check(Array.isArray(s.images) && s.images.length <= 30);
+    const needed = new Set(rows.filter((r) => r.image).map((r) => CoverSeries.fileKey(r.image)));
+    for (const a of s.images) {
+      assetName(2, a);
+      check(needed.delete(CoverSeries.fileKey(a.name)), '系列配图重复或未被清单引用。');
+    }
+    return { count: rows.length, missing: needed.size };
+  }
+  function describeSeries(series) {
+    check(Array.isArray(series.files) && series.files.length <= 30);
+    CoverSeries.addFiles(new Map(), series.files);
+    const { text, format, preview, ratios, files } = series;
+    const data = {
+      text,
+      format,
+      preview,
+      ratios,
+      images: files.map(({ name, type }) => ({ name, type })),
+    };
+    const summary = validateSeries(data);
+    const bytes = files.reduce((n, f) => n + f.size, 0);
+    check(bytes <= imageMax, '系列配图合计超过 256 MiB，请分批保存。');
+    return { ...summary, data, bytes };
+  }
+  async function checkImages(files) {
+    for (const f of files) {
+      try {
+        const bitmap = await createImageBitmap(f);
+        bitmap.close();
+      } catch {
+        throw Error('无法解码系列配图「' + f.name + '」，请检查原图。');
+      }
+    }
+  }
   function validate(doc) {
-    check([1, 2].includes(doc?.version), '工程版本不受支持，请使用对应版本的 TakeKit。');
-    record(doc, 'version name active tools');
+    check([1, 2, 3].includes(doc?.version), '工程版本不受支持，请使用对应版本的 TakeKit。');
+    const modern = doc.version === 3;
+    record(doc, 'version name active tools' + (modern ? ' series' : ''));
     str(doc.name, 64);
     check(doc.name.trim(), '请填写工程名称。');
     int(doc.active, 0, 2);
     check(
-      Array.isArray(doc.tools) && doc.tools.length === 3 && doc.tools[0] && doc.tools[doc.active],
+      Array.isArray(doc.tools) &&
+        doc.tools.length === 3 &&
+        doc.tools[doc.active] &&
+        (modern ? doc.tools[2] : doc.tools[0]),
     );
+    if (modern && doc.series !== null) validateSeries(doc.series);
     for (let i = 0; i < 3; i++) {
       const tool = doc.tools[i];
       if (tool === null) continue;
@@ -154,18 +211,22 @@
     check(size <= limits[i] * MiB, labels[i] + '超过 ' + limits[i] + ' MiB，请先缩小素材。');
   }
   function prepare(name, active, tools) {
+    const series = tools[2]?.series;
+    const version = series || !tools[0] ? 3 : Object.hasOwn(tools[0].state ?? {}, 'aspect') ? 2 : 1;
     const doc = {
-      version: Object.hasOwn(tools[0]?.state ?? {}, 'aspect') ? 2 : 1,
+      version,
       name,
       active,
       tools: tools.map(
-        (t) =>
+        (t, i) =>
           t && {
-            state: t.state,
+            state:
+              i === 0 && version === 3 ? { aspect: '16:9', showTime: true, ...t.state } : t.state,
             asset: t.file ? { name: t.file.name, type: t.file.type } : null,
           },
       ),
     };
+    if (version === 3) doc.series = series ? describeSeries(series).data : null;
     validate(doc);
     const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
     check(blob.size <= jsonMax, '工程文字数据超过 16 MiB，请拆分后保存。');
@@ -175,16 +236,22 @@
       sizeCheck(i, t.file.size);
       parts.push({ name: assetName(i, doc.tools[i].asset), blob: t.file });
     });
+    series?.files.forEach((blob, i) =>
+      parts.push({ name: imagePart(i, doc.series.images[i]), blob }),
+    );
     return parts;
   }
   async function pack(name, active, tools) {
     return CoverArchive.zip(prepare(name, active, tools));
   }
   const decoder = new TextDecoder('utf-8', { fatal: true });
-  async function unpack(file) {
+  async function unpack(file, { coverOnly = false } = {}) {
     const invalid = '工程包损坏或格式不匹配，请重新选择原始 .takekit 文件。';
     const expect = (ok) => check(ok, invalid);
-    expect(file.size >= 22 && file.size <= limits.reduce((a, b) => a + b) * MiB + jsonMax + 1024);
+    expect(
+      file.size >= 22 &&
+        file.size <= limits.reduce((a, b) => a + b) * MiB + jsonMax + imageMax + 8192,
+    );
     async function view(pos, length) {
       expect(pos >= 0 && pos + length <= file.size);
       const data = new DataView(await file.slice(pos, pos + length).arrayBuffer());
@@ -201,8 +268,8 @@
       end.u32(0) === 0x06054b50 &&
         end.u32(4) === 0 &&
         end.u16(8) === count &&
-        count >= 2 &&
-        count <= 4 &&
+        count >= 1 &&
+        count <= 34 &&
         offset + end.u32(12) === file.size - 22 &&
         end.u16(20) === 0,
     );
@@ -253,6 +320,8 @@
     } catch {
       throw Error(invalid);
     }
+    if (coverOnly && (doc?.tools?.[0] || doc?.tools?.[1]))
+      throw Error('这是联动工程，请通过 studio.html 顶部的「打开工程」载入。');
     validate(doc);
     const tools = [];
     for (const [i, t] of doc.tools.entries()) {
@@ -267,8 +336,21 @@
       }
       tools.push({ state: t.state, file });
     }
+    if (doc.series) {
+      const { images, ...settings } = doc.series;
+      const files = [];
+      let bytes = 0;
+      for (const [i, a] of images.entries()) {
+        const data = await part(imagePart(i, a), 2);
+        bytes += data.size;
+        check(bytes <= imageMax, '系列配图合计超过 256 MiB。');
+        files.push(new File([data], a.name, { type: a.type }));
+      }
+      tools[2].series = { ...settings, files };
+      describeSeries(tools[2].series);
+    }
     expect(used === count && local === offset && central === file.size - 22);
     return { name: doc.name, active: doc.active, tools };
   }
-  root.TakeProject = { pack, unpack, prepare };
+  root.TakeProject = { pack, unpack, prepare, describeSeries, checkImages };
 })(globalThis);

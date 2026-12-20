@@ -167,6 +167,19 @@
   function missing(rows, pool) {
     return rows.filter((r) => r.image && !pool.has(fileKey(r.image)));
   }
+  function snapshot(text, format, preview, ratios, pool) {
+    const files = [];
+    const used = new Set();
+    for (const row of parse(text, format)) {
+      if (!row.image) continue;
+      const key = fileKey(row.image);
+      if (pool.has(key) && !used.has(key)) {
+        used.add(key);
+        files.push(pool.get(key));
+      }
+    }
+    return { text, format, preview, ratios, files };
+  }
   function folder(r, index) {
     const clean = Array.from(
       r.title
@@ -205,6 +218,7 @@
     parse,
     addFiles,
     missing,
+    snapshot,
     fileKey,
     folder,
     options,

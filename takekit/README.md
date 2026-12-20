@@ -1,4 +1,4 @@
-# TakeKit 1.6 · UP 主的三件套
+# TakeKit 1.7 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -12,6 +12,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [字幕尺 CueRuler](cueruler/) | 把纯文稿变成字幕，修正已有字幕的时间偏差 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
 
+## 关掉页面，接着改整季封面
+
+1. 试试[《夜航》六期系列工程](examples/Night-Ferry-series.takekit)。打开 [封面台](coverpress/index.html)，把这个文件单独拖进去，核对清单后确认。也可以点「系列封面」→「打开系列工程」。
+2. 预览直接回到 9:16，六期使用三张配图。把第二期标题改成「今晚`\n`去追极光」，点击缩略图检查换行。保留预选的三个画幅，点「打包 18 张 ZIP」下载成品。
+3. 还要再改？点「保存系列工程」，填名称并下载 `.takekit`。它会保存单张编辑、系列清单、用到的图片原件、预览画幅和导出选项。确认下载成功后再关闭。缺图时也能保存，稍后按文件名补齐。
+
+![封面台保存六期系列工程](previews/series-save.png)
+
+**与音视频一起保存**　从[联动工作台](studio.html)的系列窗口返回单张编辑，点顶部「保存工程」，核对「包含系列封面」选项。去掉勾选只影响这一次下载。下次在工作台顶部打开工程，切到封面台，点显示期数的「系列封面」继续。含音视频或字幕的联动工程请用工作台打开。
+
+系列工程要求 TakeKit 1.7 或更新版本。旧工程仍可在工作台打开。工具不会自动保存。工程包含原始素材及文件名，分享前请先核对。
+
 ## 六期视频，一次做好三十张封面
 
 1. 在 [封面台](coverpress/index.html) 点「系列封面」→「填入示例」，先用磁带插画看效果。也可以直接粘贴自己的标题，每行一期。
@@ -21,7 +33,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ![六期夜航封面在封面台中的预览](previews/series.png)
 
-一次最多 30 期。清单和系列配图只保留在当前页面，保存工程仅保留单张编辑内容。关闭前请另存清单原件与配图。详见[表格字段及限制](coverpress/README.md)。
+一次最多 30 期。关闭前请手动保存系列工程。详见[表格字段及限制](coverpress/README.md)。
 
 ## 一段音乐，导出三个画幅
 
@@ -58,9 +70,9 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ![保存工程时可查看包含的素材](previews/project.png)
 
-**仅联动工作台支持工程存取，需要手动保存。** 工程会记录已打开的工具、当前标签、声景设置、播放位置、字幕正文与时间、筛选条件、压制样式、封面文案和五组裁切。撤销历史、未应用的偏移量、尚未确认的弹窗内容及临时导出结果不在其中。恢复时默认暂停。打开会替换当前工作台，请提前保存。取消或加载失败会保留现有编辑。
+**工作台可手动保存整个工程，独立封面台可单独保存系列工程。** 工程会记录已打开的工具、当前标签、声景设置、播放位置、字幕正文与时间、筛选条件、压制样式、封面文案和五组裁切。撤销历史、未应用的偏移量、尚未确认的弹窗内容及临时导出结果不在其中。恢复时默认暂停。打开会替换当前工作台，请提前保存。取消或加载失败会保留现有编辑。
 
-**分享前检查素材。** 工程内含原始音频、对照音视频、封面配图及其文件名，字幕保存为可编辑数据。不要把带有个人信息或没有分享权限的工程发到公开仓库。工程限制为声音 128 MiB、对照音视频 256 MiB、配图 30 MiB、文字数据 16 MiB、字幕最多十万条。只打开来源可信的文件。具体格式见[工程文件说明](PROJECT.md)。
+**分享前检查素材。** 工程内含原始音频、对照音视频、封面配图及其文件名，字幕保存为可编辑数据。不要把带有个人信息或没有分享权限的工程发到公开仓库。工程限制为声音 128 MiB、对照音视频 256 MiB、单张配图 30 MiB、系列配图合计 256 MiB、文字数据 16 MiB、字幕最多十万条。只打开来源可信的文件。具体格式见[工程文件说明](PROJECT.md)。
 
 ## 从头制作一段视频
 
@@ -107,10 +119,10 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ## 开发与贡献
 
-原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。声景和封面台各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
+原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。声景和封面台各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -122,6 +134,7 @@ python tests/studio.py
 python tests/project.py
 python tests/draft.py
 python tests/series.py
+python tests/series_project.py
 # 多画幅和字幕压制测试另需 FFmpeg 和 ffprobe
 python tests/formats.py
 python tests/captions.py

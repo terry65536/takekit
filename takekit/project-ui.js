@@ -23,7 +23,7 @@
       }
       const timer = setTimeout(
         () => finish({ error: '工具响应超时，请确认素材可正常打开。' }),
-        30000,
+        payload?.series ? 120000 : 30000,
       );
       slot.pending.set(id, finish);
       try {
@@ -74,6 +74,7 @@
   }
   function busy(message) {
     working = true;
+    $('includeSeries').disabled = true;
     confirm.disabled = cancel.disabled = input.disabled = true;
     summary.textContent = message;
     summary.className = '';
@@ -119,12 +120,47 @@
       $('contents').append(li);
     });
   }
+  function seriesReview(tool, loading) {
+    const box = $('includeSeries'),
+      hint = $('seriesHint');
+    if (tool?.seriesError) {
+      hint.textContent =
+        '本次不会保存系列封面。' + tool.seriesError + ' 可取消保存并返回封面台修正。';
+      return;
+    }
+    if (!tool?.series) return;
+    const { count, bytes, missing } = TakeProject.describeSeries(tool.series);
+    const label =
+      '系列封面 · ' +
+      count +
+      ' 期 · ' +
+      tool.series.files.length +
+      ' 张配图 · ' +
+      (bytes / 1048576).toFixed(1) +
+      ' MiB';
+    $('seriesChoice').hidden = false;
+    $('seriesDescription').textContent = (loading ? '' : '包含') + label;
+    box.checked = true;
+    box.hidden = box.disabled = !!loading;
+    const refresh = () => {
+      hint.textContent = !box.checked
+        ? '本次仅保存单张封面和其他工具内容，系列清单及配图会被排除。'
+        : (missing ? '还缺 ' + missing + ' 张系列配图，打开后可继续补图。' : '') +
+          (loading ? '在封面台点「系列封面」继续编辑。' : '只收录清单引用的系列配图原件。');
+    };
+    box.onchange = refresh;
+    refresh();
+  }
   async function review(file) {
     if (!canStart()) return;
     projectLock = true;
     info('');
     send(current, { kind: 'pause' });
     $('projectTitle').textContent = file ? '打开本地工程' : '保存本地工程';
+    $('seriesChoice').hidden = true;
+    $('includeSeries').checked = true;
+    $('includeSeries').onchange = null;
+    $('seriesHint').textContent = '';
     $('contents').replaceChildren();
     $('nameLabel').hidden = confirm.hidden = true;
     cancel.textContent = '取消';
@@ -139,11 +175,12 @@
               slugs.map((_, i) => (slots[i] ? call(slots[i], 'collect') : null)),
             ),
           };
-      input.value = file ? doc.name : name || doc.tools[0].state.title.trim() || '我的工程';
+      input.value = file ? doc.name : name || doc.tools[0]?.state.title.trim() || '我的工程';
       if (!file) TakeProject.prepare(input.value, doc.active, doc.tools);
       input.readOnly = !!file;
       $('nameLabel').hidden = confirm.hidden = false;
       describe(doc.tools);
+      seriesReview(doc.tools[2], !!file);
       summary.className = file ? 'warning' : '';
       summary.textContent = file
         ? '打开后会替换当前工作台的内容，未保存的编辑会丢失。若要先保存，请点取消。'
@@ -164,7 +201,12 @@
             await restore(doc);
           } else {
             busy('正在打包原始素材…');
-            const zip = await TakeProject.pack(next, doc.active, doc.tools);
+            const tools = doc.tools.slice();
+            if (tools[2]?.series) {
+              if ($('includeSeries').checked) await TakeProject.checkImages(tools[2].series.files);
+              else tools[2] = { state: tools[2].state, file: tools[2].file };
+            }
+            const zip = await TakeProject.pack(next, doc.active, tools);
             const url = URL.createObjectURL(zip);
             const a = document.createElement('a');
             a.href = url;

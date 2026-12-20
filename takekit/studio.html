@@ -177,6 +177,29 @@
         margin: 0;
         list-style: none;
       }
+      #seriesChoice {
+        display: flex;
+        gap: 8px;
+        padding: 10px 0 0;
+        color: #ffda54;
+        overflow-wrap: anywhere;
+      }
+      #seriesChoice[hidden] {
+        display: none;
+      }
+      #includeSeries {
+        flex: none;
+        width: 17px;
+        height: 17px;
+        margin: 2px 0;
+        accent-color: #82e6c2;
+      }
+      #seriesHint {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #ffbc95;
+        overflow-wrap: anywhere;
+      }
       dialog li {
         display: flex;
         gap: 12px;
@@ -331,6 +354,10 @@
         >工程名称<input id="projectName" maxlength="64" autocomplete="off"
       /></label>
       <ul id="contents"></ul>
+      <label id="seriesChoice" hidden
+        ><input type="checkbox" id="includeSeries" checked /><span id="seriesDescription"></span
+      ></label>
+      <div id="seriesHint"></div>
       <p id="summary" role="status"></p>
       <div class="dialogActions">
         <button id="cancelProject">取消</button
@@ -338,6 +365,7 @@
       </div>
     </dialog>
     <script src="coverpress/archive.js"></script>
+    <script src="coverpress/series.js"></script>
     <script src="cueruler/core.js"></script>
     <script src="project.js"></script>
     <script src="studio.js"></script>

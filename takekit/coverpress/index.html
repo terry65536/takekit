@@ -195,7 +195,12 @@
               <span class="num">COVERPRESS　/　SERIES</span>
               <h2 id="seriesTitle">系列封面</h2>
             </div>
-            <button class="link" id="seriesClose">返回单张编辑</button>
+            <div class="seriesInline fileActions">
+              <input type="file" accept=".takekit" id="seriesProjectFile" hidden />
+              <button id="seriesLoad">打开系列工程</button>
+              <button id="seriesSave">保存系列工程</button>
+              <button class="link" id="seriesClose">返回单张编辑</button>
+            </div>
           </div>
           <div class="seriesBody">
             <section class="seriesSettings">
@@ -261,7 +266,9 @@
               </div>
               <div id="seriesGallery" aria-label="点击放大查看封面"></div>
               <div id="seriesEmpty" hidden><p></p></div>
-              <p class="note seriesTip">点封面可放大。清单与配图仅保留在当前页面，不会写入工程。</p>
+              <p class="note seriesTip">
+                点封面可放大。保存系列工程后，下次可继续编辑。下载 PNG 或 ZIP 只保留成品。
+              </p>
             </section>
           </div>
           <div class="seriesBottom">
@@ -274,6 +281,23 @@
               <button class="primary" id="seriesPack" disabled>打包下载 ZIP ↓</button>
               <button id="seriesCancel" hidden>取消导出</button>
             </div>
+          </div>
+        </dialog>
+        <dialog id="seriesDocument" aria-labelledby="documentTitle">
+          <span class="num">COVERPRESS　/　.TAKEKIT</span>
+          <h2 id="documentTitle">保存系列工程</h2>
+          <label
+            >工程名称<input type="text" id="documentName" autocomplete="off" maxlength="64"
+          /></label>
+          <div id="documentDetails">
+            <strong id="documentCount"></strong>
+            <span id="documentImages"></span>
+            <span id="documentBase"></span>
+          </div>
+          <p id="documentMessage" role="status"></p>
+          <div class="seriesInline">
+            <button id="documentBack">取消</button
+            ><button class="primary" id="documentConfirm">下载 .takekit</button>
           </div>
         </dialog>
         <dialog id="seriesInspect" aria-labelledby="inspectTitle">
@@ -290,7 +314,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.6.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CoverPress &nbsp; 1.7.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -298,7 +322,9 @@
     <script src="layout.js"></script>
     <script src="archive.js"></script>
     <script src="series.js"></script>
+    <script src="project.js"></script>
     <script src="app.js"></script>
+    <script src="series-document.js"></script>
     <script src="series-ui.js"></script>
   </body>
 </html>

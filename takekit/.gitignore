@@ -9,5 +9,6 @@ node_modules/
 *.takekit
 !examples/Night-Ferry.takekit
 !examples/Night-Ferry-vertical.takekit
+!examples/Night-Ferry-series.takekit
 .vscode/
 .idea/
