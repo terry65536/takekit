@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="lyrics.css" />
     <link rel="stylesheet" href="word-time.css" />
+    <link rel="stylesheet" href="karaoke.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -352,6 +353,7 @@
             </div>
             <div class="row lyricActions">
               <button id="beatOpen" disabled>逐词打点</button>
+              <button id="karaOpen" disabled>剪辑字幕包</button>
               <button id="lyricSave" disabled>下载 LRC</button>
               <button class="link" id="lyricCancel">取消</button>
             </div>
@@ -437,6 +439,81 @@
           <div class="between songFoot">
             <p id="lyricStatus" role="status"></p>
             <button id="lyricApply" class="primary">应用到画面</button>
+          </div>
+        </dialog>
+        <dialog id="karaBox" aria-labelledby="karaTitle">
+          <div class="between songHead">
+            <div>
+              <span class="num">SOUNDSTAGE　/　ASS</span>
+              <h2 id="karaTitle">剪辑字幕包</h2>
+            </div>
+            <button id="karaClose" class="link">返回歌词</button>
+          </div>
+          <div class="karaBody">
+            <section class="karaStage">
+              <div class="between">
+                <div id="karaAspect" class="opts">
+                  <button aria-pressed="true">横屏</button>
+                  <button aria-pressed="false">竖屏</button>
+                  <button aria-pressed="false">方形</button>
+                </div>
+                <span id="karaSize" class="num"></span>
+              </div>
+              <div class="karaFrame">
+                <canvas id="karaArt" aria-label="ASS 字幕布局示意"></canvas>
+                <p id="karaEmpty" hidden>请先检查右侧的选段和文字。</p>
+              </div>
+              <div class="row karaControls">
+                <button id="karaPlay">试听</button>
+                <input id="karaSeek" type="range" step="1" aria-label="选段播放位置" />
+                <span id="karaClock" class="num"></span>
+              </div>
+              <div class="between">
+                <h3>当前句 · ASS</h3>
+                <span id="karaCount" class="num"></span>
+              </div>
+              <code id="karaText" dir="auto"></code>
+            </section>
+            <section class="karaSide">
+              <div class="between">
+                <h3>选取歌词</h3>
+                <button id="karaAll" class="link">选全部</button>
+              </div>
+              <label>首句<select id="karaFirst"></select></label>
+              <label>末句<select id="karaLast"></select></label>
+              <label class="karaToggle"
+                ><input type="checkbox" id="karaZero" />首句归零，适合剪片段</label
+              >
+              <p id="karaSource" class="note"></p>
+              <hr />
+              <h3>高亮效果</h3>
+              <div id="karaEffect" class="opts">
+                <button aria-pressed="true">渐进</button>
+                <button aria-pressed="false">逐词亮起</button>
+                <button aria-pressed="false">整句</button>
+              </div>
+              <h3>字幕位置</h3>
+              <div id="karaPosition" class="opts">
+                <button aria-pressed="true">下方</button>
+                <button aria-pressed="false">居中</button>
+                <button aria-pressed="false">上方</button>
+              </div>
+              <label class="karaToggle"
+                ><input type="checkbox" id="karaBoth" checked />保留第二行译文</label
+              >
+              <div class="karaFiles">
+                <strong>ZIP · 5 个文件</strong>
+                <p>横屏、竖屏、方形各一份 ASS<br />另附按句 SRT 和毫秒级 LRC</p>
+              </div>
+              <p class="note">只导出字幕。这里展示大致布局，实际字形和位置取决于播放器与字体。</p>
+            </section>
+          </div>
+          <div class="between songFoot">
+            <p id="karaStatus" role="status"></p>
+            <div class="row">
+              <button id="karaSave">下载当前 ASS</button>
+              <button id="karaZip" class="primary">下载剪辑包 ZIP</button>
+            </div>
           </div>
         </dialog>
         <dialog id="beatBox" aria-labelledby="beatTitle">
@@ -588,7 +665,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.12.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.13.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -604,5 +681,8 @@
     <script src="lyrics-ui.js"></script>
     <script src="word-time.js"></script>
     <script src="word-ui.js"></script>
+    <script src="cue-core.js"></script>
+    <script src="karaoke.js"></script>
+    <script src="karaoke-ui.js"></script>
   </body>
 </html>

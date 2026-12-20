@@ -124,7 +124,7 @@
     const practice = !lyricState && !text.value.trim();
     $('beatOpen').textContent = practice ? '试用逐词打点' : '逐词打点';
     $('beatOpen').disabled = reading || (!track && !practice);
-    $('lyricSave').disabled = !track || reading;
+    $('karaOpen').disabled = $('lyricSave').disabled = !track || reading;
     preview();
   }
   function open() {
@@ -164,6 +164,7 @@
     if (!dlg.open) return;
     const id = ++token;
     reading = true;
+    $('karaOpen').disabled = true;
     text.disabled = apply.disabled = $('beatOpen').disabled = $('lyricSave').disabled = true;
     say('正在读取歌词…');
     try {
@@ -238,6 +239,9 @@
     } catch (e) {
       say(e.message, true);
     }
+  };
+  $('karaOpen').onclick = () => {
+    if (track && !reading) KaraokeUI.open(track);
   };
   $('beatOpen').onclick = () => {
     if (reading || $('beatOpen').disabled) return;

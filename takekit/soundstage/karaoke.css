@@ -1,0 +1,220 @@
+#karaOpen {
+  color: #95ebd8;
+  background: #17352f;
+  border-color: #406159;
+}
+#karaBox {
+  --accent: #8de6ce;
+  width: min(1190px, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 25px 80px #0009;
+}
+#karaBox::backdrop {
+  background: #06070ae0;
+}
+#karaTitle {
+  font-size: 23px;
+}
+#karaBox .songHead,
+#karaBox .songFoot {
+  padding: 13px 22px;
+}
+#karaBox .between,
+#karaBox .songFoot .row {
+  flex-wrap: wrap;
+}
+.karaBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 31%);
+}
+.karaStage,
+.karaSide {
+  min-width: 0;
+  padding: 18px 22px;
+}
+.karaStage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #121316;
+}
+.karaSide {
+  border-left: 1px solid var(--edge);
+}
+#karaBox h3 {
+  margin: 0;
+  font-size: 15px;
+}
+#karaBox .num {
+  font-size: 13px;
+}
+#karaBox button:not(.link) {
+  min-height: 36px;
+}
+#karaBox .opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0 15px;
+}
+#karaBox .opts button {
+  padding: 0 5px;
+  font-size: 14px;
+}
+#karaBox .opts button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: #588d7f;
+  background: #18342e;
+}
+#karaBox #karaAspect {
+  width: min(245px, 100%);
+  margin: 0;
+}
+.karaFrame {
+  background: #0a0b0d;
+  border-radius: 10px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  margin-top: 13px;
+  min-height: 245px;
+}
+#karaArt {
+  display: block;
+  width: 100%;
+  height: clamp(250px, 43dvh, 430px);
+  object-fit: contain;
+}
+#karaArt[hidden] {
+  display: none;
+}
+#karaBox .karaControls {
+  margin: 10px 0 14px;
+  gap: 10px;
+}
+#karaSeek {
+  min-width: 0;
+  flex: 1;
+}
+#karaText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: block;
+  margin-top: 8px;
+  color: var(--accent);
+  font: 15px/1.5 var(--mono);
+  min-height: 52px;
+  max-height: 84px;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid #333739;
+  background: #1c1e22;
+  border-radius: 9px;
+}
+#karaBox label {
+  font-size: 14px;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+#karaBox select {
+  flex: 1;
+  padding: 8px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#karaBox .karaToggle {
+  min-height: 26px;
+  margin: 12px 0 6px;
+}
+#karaBox .note {
+  font-size: 13px;
+  line-height: 1.6;
+}
+#karaBox hr {
+  margin: 14px 0;
+}
+.karaFiles {
+  background: #212f2e;
+  border: 1px solid #364946;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 15px 0 10px;
+  font-size: 14px;
+}
+.karaFiles strong {
+  color: var(--accent);
+}
+.karaFiles p {
+  color: #c9ddda;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+#karaStatus {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  flex: 1 1 240px;
+}
+#karaStatus.songWarn {
+  color: #ffc093;
+}
+@media (max-width: 830px) {
+  .karaBody {
+    display: block;
+  }
+  #karaBox .songHead,
+  #karaBox .songFoot,
+  .karaStage,
+  .karaSide {
+    padding: 14px;
+  }
+  #karaBox .songFoot {
+    position: static;
+  }
+  #karaBox .songFoot .row {
+    width: 100%;
+    gap: 8px;
+  }
+  #karaBox .songFoot button {
+    padding: 0 8px;
+    flex: 1;
+  }
+  #karaBox #karaAspect {
+    max-width: 190px;
+  }
+  #karaArt {
+    height: 32dvh;
+  }
+  .karaFrame {
+    min-height: 0;
+  }
+  .karaSide {
+    border: 0;
+  }
+  #karaBox .num {
+    font-size: 12px;
+  }
+  #karaBox .opts button {
+    font-size: 13px;
+  }
+  #karaBox .between {
+    gap: 7px;
+  }
+  #karaText {
+    font-size: 13px;
+  }
+  #karaBox .songHead .num {
+    font-size: 11px;
+  }
+  #karaTitle {
+    font-size: 20px;
+  }
+}

@@ -1,4 +1,4 @@
-# TakeKit 1.12 · UP 主的三件套
+# TakeKit 1.13 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -8,9 +8,21 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
-| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、示例 WAV |
+| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 换一个视频，沿用同一份逐词歌词
+
+在 [工作台](studio.html) 打开 [《夜航》逐词工程](examples/Night-Ferry-tapped.takekit)，点「动态歌词」→「剪辑字幕包」。也可以在单独的 [声景](soundstage/index.html) 里点「动态歌词」→「试用《夜航》」开始。
+
+1. 选首句和末句。剪第二句时，把两项都设为「一艘小船正驶向对岸。」，勾选「首句归零」。原曲的 3.200 至 6.000 秒会变成 0 至 2.800 秒。视频也要从原曲的 3.200 秒处剪起。
+2. 试听，切换横屏、竖屏、方形，选渐进、逐词亮起或整句。想做单语版就取消「保留第二行译文」。
+3. 点「下载当前 ASS」，或一次打包三个画幅的 ASS、按句 SRT 和带词时间的 LRC。需要继续打点就重新导入 LRC，需要校对句子就把 SRT 拖到字幕尺。视频和音频单独保存。
+
+[完整剪辑包](examples/Night-Ferry-edit.zip) · [第二句归零示例](examples/Night-Ferry-excerpt.zip) · [横屏 ASS](examples/Night-Ferry.ass) · [窄屏预览](previews/karaoke-mobile.png) · [实际叠加效果](previews/karaoke-render.jpg) · [时间精度与注意事项](soundstage/README.md)
+
+![剪辑字幕包的选段、逐词高亮和字幕位置预览](previews/karaoke.png)
 
 ## 跟着音乐按空格，做逐词歌词
 
@@ -186,10 +198,10 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 ## 开发与贡献
 
-原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，自动测试检查每组副本是否一致。
+原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -207,6 +219,8 @@ python tests/delivery.py
 # 以下测试另需 FFmpeg 和 ffprobe
 python tests/lyrics.py
 python tests/word_time.py
+# 剪辑包测试使用带 libass 滤镜的 FFmpeg
+python tests/karaoke.py
 python tests/soft.py
 python tests/formats.py
 python tests/captions.py
