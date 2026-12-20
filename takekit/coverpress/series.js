@@ -215,6 +215,7 @@
     return rows.length * ratios.length;
   }
   root.CoverSeries = {
+    maxRows,
     parse,
     addFiles,
     missing,

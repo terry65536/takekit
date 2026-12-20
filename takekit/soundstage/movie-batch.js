@@ -38,7 +38,8 @@
     if (!rows.length) throw Error('请至少选择一句歌词。');
     return rows.map((row) => M.subtitle({ cues: [row.cue], length: row.duration }));
   }
-  function collect(meta, rows, results, subtitles, burn) {
+  function collect(meta, rows, results, subtitles, burn, covers) {
+    if (covers && covers.info.length !== rows.length) throw Error('封面和片段数量不一致。');
     if (rows.length !== results.length || rows.length !== subtitles.length || !rows.length)
       throw Error('片段数量不符，已停止打包。');
     const files = [];
@@ -71,8 +72,10 @@
         captionEndMs: cue.end,
         captionFrames: painted,
         text: cue.text,
+        ...(covers && { cover: covers.info[i] }),
       };
     });
+    if (covers) files.push(...covers.files);
     const manifest = {
       version: 1,
       width: meta.width,
@@ -87,9 +90,10 @@
     });
     return files;
   }
-  async function exportZip({ meta, rows, burn, signal, progress, draw, timing }) {
+  async function exportZip({ meta, rows, burn, signal, progress, draw, timing, covers }) {
     signal.throwIfAborted();
     const subtitles = prepare(rows);
+    const job = covers && MovieCovers.prepare(meta, rows, covers);
     const results = await CueCompose.renderCuts({
       file: meta.file,
       trims: rows,
@@ -97,11 +101,17 @@
       progress,
       layer(v) {
         M.verifySource(v, meta);
-        return burn ? draw : (_, ms) => !!SoundLyrics.active(timing.track, ms);
+        const paint = burn ? draw : (_, ms) => !!SoundLyrics.active(timing.track, ms);
+        return (ctx, ms) => {
+          job?.capture(ctx, ms);
+          return paint(ctx, ms);
+        };
       },
     });
     signal.throwIfAborted();
-    const files = collect(meta, rows, results, subtitles, burn);
+    const images = await job?.finish(signal, progress);
+    signal.throwIfAborted();
+    const files = collect(meta, rows, results, subtitles, burn, images);
     progress(null);
     const blob = await CoverArchive.zip(files, { signal });
     signal.throwIfAborted();

@@ -702,9 +702,19 @@
                   <option value="5">5 帧</option>
                 </select>
               </div>
-              <label class="batchCheck"
-                ><input type="checkbox" id="batchBurn" checked />把歌词写入视频画面</label
-              >
+              <div class="row batchFlags">
+                <label class="batchCheck"
+                  ><input type="checkbox" id="batchBurn" checked />把歌词写入视频画面</label
+                >
+                <label class="batchCheck"
+                  ><input type="checkbox" id="batchCover" />配套封面与工程</label
+                >
+              </div>
+              <div id="batchDesign" hidden>
+                <select id="batchAspect" aria-label="封面画幅"></select>
+                <select id="batchTheme" aria-label="封面配色"></select>
+                <button id="batchReset" class="link">恢复句中帧</button>
+              </div>
               <p id="batchHelp"></p>
             </div>
             <section class="batchChoose">
@@ -723,6 +733,27 @@
               />
               <div id="batchRows" role="group" aria-label="勾选要导出的歌词"></div>
               <div id="batchMatch"></div>
+              <div id="batchCopy" hidden>
+                <div class="between">
+                  <strong id="batchCopyLine"></strong>
+                  <button class="link" id="batchOriginal">恢复文案</button>
+                </div>
+                <label
+                  >主标题<input
+                    id="batchHeadline"
+                    maxlength="64"
+                    type="text"
+                    placeholder="留空使用自动标题"
+                /></label>
+                <label
+                  >副标题<input
+                    id="batchSub"
+                    maxlength="48"
+                    type="text"
+                    placeholder="可选，留空不显示"
+                /></label>
+                <small>主标题用 \n 换行。只改封面，保留原歌词与字幕。</small>
+              </div>
             </section>
           </div>
           <div class="batchFooter">
@@ -885,7 +916,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.17.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.18.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -907,6 +938,9 @@
     <script src="reader.js"></script>
     <script src="compose.js"></script>
     <script src="movie-lyrics.js"></script>
+    <script src="cover-layout.js"></script>
+    <script src="cover-series.js"></script>
+    <script src="movie-covers.js"></script>
     <script src="movie-batch.js"></script>
     <script src="movie-batch-ui.js"></script>
     <script src="movie-ui.js"></script>

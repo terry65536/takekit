@@ -1,4 +1,4 @@
-# TakeKit 1.17 · UP 主的三件套
+# TakeKit 1.18 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,18 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 给每条短片配一张可编辑的封面
+
+打开 [工作台](studio.html)，载入 [《夜航》视频工程](examples/Night-Ferry-video.takekit)，点「按句批量导出」，勾选「配套封面与工程」。
+
+1. 点第二句，拖动滑块到原片第 132 帧。在「主标题」输入 `一艘小船\n驶向月光`，在「副标题」输入 `Night Ferry  /  Across the water`。画面里的歌词和 SRT 仍保留原文。
+2. 保留三句，使用 16:9 和轮换配色，点「下载 ZIP」。[实际输出](examples/Night-Ferry-covers.zip)有 3 条 MP4、3 份 SRT、3 张 PNG、1 份清单和 1 份封面工程。
+3. 想换尺寸或继续改字，把 [封面工程](examples/Night-Ferry-covers.takekit) 拖到 [封面台](coverpress/index.html)。它自带选中帧的配图，打开后可直接重新打包。
+
+![选帧并单独修改第二句的封面文案](previews/clip-covers.png)
+
+[竖版排版](previews/clip-portrait.png) · [重新编辑系列封面](previews/clip-series.png) · [窄屏预览](previews/clip-mobile.png) · [文件内容和取帧规则](soundstage/README.md)
 
 ## 一句歌词一条短片
 
@@ -137,28 +149,6 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 **请自备译文。** 也可以粘贴逐行译文，非空行数需与主字幕条数一致。带时间码的译文按时间重叠匹配，未匹配的译文会单列。请在写入前复核配对。合并窗口中的临时输入和映射不会自动存入工程。
 
-## 一句歌词一条短片
-
-用桌面 Chrome 打开 [工作台](studio.html)，点「打开工程」→ [《夜航》整片工程](examples/Night-Ferry-video.takekit) →「按句批量导出」。也可把这个工程拖进 [独立声景](soundstage/index.html)。
-
-- 点句子看画面，拖进度条逐帧检查。勾选框决定要导出哪些句子，可按歌词或译文搜索。
-- 直接点「下载 ZIP」会得到 3 条可独立播放的 MP4、3 份从各自片头计时的双语 SRT，以及一份 `clips.json`。第二句在原片 3.200 秒开始，单独导出后从 0 秒开始。
-- 需要后期排版时，取消「把歌词写入视频画面」。也可以给每句前后各留最多 2 帧或 5 帧。相邻片段不会重复分配间奏帧。
-
-[下载实际分段示例](examples/Night-Ferry-lines.zip) · [仅配外挂字幕](previews/movie-batch-clean.png) · [窄屏预览](previews/movie-batch-mobile.png) · [时间、音轨与文件说明](soundstage/README.md)
-
-![逐句预览、筛选和批量下载](previews/movie-batch.png)
-
-## 从完整视频剪出一句歌词
-
-1. 用桌面版 Chrome 打开 [工作台](studio.html)，点「打开工程」，选择 [《夜航》整片工程](examples/Night-Ferry-video.takekit)。当前画面在第二句中间。
-2. 点「截取这句」。声景从 10 秒原片中选出第 81 到 150 帧，共 **70 帧、2.800 秒**。点「播放选区」试听。也可以用「到起点」「上一帧」「设为起点」在句前多留一帧。
-3. 「导出片段 MP4」写出带歌词的视频。「导出 SRT」另存同名字幕，从片段起点重新计时。需要改动就保存视频工程，工程始终携带整段原片和完整歌词。要放弃裁切，点「恢复整片」。
-
-[已经选好第二句的工程](examples/Night-Ferry-trim.takekit) · [实际成片](examples/Night-Ferry-trim.mp4) · [对应字幕](examples/Night-Ferry-trim.srt) · [手动留白](previews/trim-padded.png) · [窄屏预览](previews/trim-mobile.png) · [精度与音轨说明](soundstage/README.md)
-
-![选出第二句并试听，当前范围高亮显示](previews/trim.png)
-
 ## 关掉页面，接着改整季封面
 
 1. 试试[《夜航》六期系列工程](examples/Night-Ferry-series.takekit)。打开 [封面台](coverpress/index.html)，把这个文件单独拖进去，核对清单后确认。也可以点「系列封面」→「打开系列工程」。
@@ -269,7 +259,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -291,6 +281,7 @@ python tests/movie_lyrics.py
 python tests/movie_project.py
 python tests/movie_trim.py
 python tests/movie_batch.py
+python tests/movie_covers.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

@@ -6,6 +6,9 @@
     label = $('batchWaiting'),
     ctx = art.getContext('2d', { alpha: false }),
     burn = $('batchBurn'),
+    covers = $('batchCover'),
+    aspect = $('batchAspect'),
+    theme = $('batchTheme'),
     pad = $('batchPad'),
     save = $('batchSave'),
     search = $('batchSearch'),
@@ -13,6 +16,16 @@
     progress = $('batchProgress');
   const seconds = (ms) => (ms / 1000).toFixed(3) + ' 秒';
   let model, rows, selected, preview, video, job;
+  const frames = new Map();
+  const copy = new Map(),
+    headline = $('batchHeadline'),
+    sub = $('batchSub');
+  CoverSeries.labels.forEach((s, i) => aspect.add(new Option(s, i)));
+  theme.add(new Option('轮换配色', -1));
+  CoverSeries.themes.forEach((s, i) => theme.add(new Option(s, i)));
+  function settings() {
+    return covers.checked ? { ratio: +aspect.value, theme: +theme.value, frames, copy } : null;
+  }
   function status(message, warn = false) {
     $('batchStatus').textContent = message;
     $('batchStatus').classList.toggle('songWarn', warn);
@@ -20,13 +33,24 @@
   function paint() {
     if (!model || video.seeking || video.readyState < 2) return;
     const i = seek.valueAsNumber;
-    ctx.drawImage(video, 0, 0, art.width, art.height);
-    if (burn.checked) model.draw(ctx, model.meta.times[i] / 1000);
+    if (covers.checked) {
+      MovieCovers.draw(art, MovieCovers.design(preview, settings()), video);
+    } else {
+      if (art.width !== model.meta.width || art.height !== model.meta.height) {
+        art.width = model.meta.width;
+        art.height = model.meta.height;
+      }
+      ctx.drawImage(video, 0, 0, art.width, art.height);
+      if (burn.checked) model.draw(ctx, model.meta.times[i] / 1000);
+    }
     label.hidden = true;
     art.hidden = false;
   }
   function locate() {
     if (!model) return;
+    $('batchFrames').textContent = covers.checked
+      ? '封面 · 原片第 ' + (seek.valueAsNumber + 1) + ' 帧'
+      : '原片第 ' + (preview.from + 1) + '–' + preview.to + ' 帧';
     $('batchClock').textContent =
       seconds(MovieLayer.elapsed(model.meta, preview.from, seek.valueAsNumber)) +
       ' / ' +
@@ -35,16 +59,24 @@
     video.currentTime = model.sampleTime(model.meta, seek.valueAsNumber);
     if (!video.seeking) paint();
   }
+  function updateCopy() {
+    if (!covers.checked) return;
+    const { art } = MovieCovers.design(preview, settings());
+    const draft = copy.get(preview.number);
+    headline.value = draft?.title ?? art.title.replace(/\n/g, '\\n');
+    sub.value = draft?.sub ?? art.sub;
+    $('batchCopyLine').textContent = '第 ' + preview.number + ' 句 · 封面文案';
+  }
   function focusRow(row) {
     preview = row;
     const cur = list.querySelector('[aria-pressed="true"]');
     cur?.setAttribute('aria-pressed', 'false');
     $(row.id)?.setAttribute('aria-pressed', 'true');
     $('batchCurrent').textContent = '第 ' + row.number + ' 句';
-    $('batchFrames').textContent = '原片第 ' + (row.from + 1) + '–' + row.to + ' 帧';
     seek.min = row.from;
     seek.max = row.to - 1;
-    seek.value = row.center;
+    seek.value = covers.checked ? (frames.get(row.number) ?? row.center) : row.center;
+    updateCopy();
     locate();
   }
   function matching() {
@@ -54,6 +86,7 @@
   function summary() {
     const picked = rows.filter((r) => selected.has(r.number));
     const duration = picked.reduce((total, r) => total + r.duration, 0);
+    const projects = covers.checked ? MovieCovers.count(picked.length) : 0;
     $('batchTotal').textContent =
       '已选 ' +
       picked.length +
@@ -62,14 +95,23 @@
       ' 句 · ' +
       seconds(duration) +
       ' · ' +
-      (picked.length ? picked.length * 2 + 1 : 0) +
+      (picked.length ? picked.length * (covers.checked ? 3 : 2) + 1 + projects : 0) +
       ' 个文件';
     save.disabled = !picked.length || !!job;
-    $('batchHelp').textContent =
-      (burn.checked ? '沿用当前歌词样式。' : '保留原片画面，歌词单独放在 SRT 中。') +
-      (pad.value === '0' ? '每句只保留显示歌词的帧。' : '两句间的空白帧由相邻片段分配，不会重复。');
+    $('batchDesign').hidden = !covers.checked;
+    $('batchCopy').hidden = !covers.checked;
+    $('batchHelp').textContent = covers.checked
+      ? '拖动滑块为当前句选封面帧。默认取句中帧，长文案会缩短。'
+      : (burn.checked ? '沿用当前歌词样式。' : '保留原片画面，歌词单独放在 SRT 中。') +
+        (pad.value === '0'
+          ? '每句只保留显示歌词的帧。'
+          : '两句间的空白帧由相邻片段分配，不会重复。');
     status(
-      picked.length ? '每句一份 MP4 和 SRT，另附片段清单 clips.json。' : '请勾选要导出的句子。',
+      picked.length
+        ? projects
+          ? '每句含 MP4、SRT 和 PNG，另附清单和 ' + projects + ' 份封面台工程。'
+          : '每句一份 MP4 和 SRT，另附片段清单 clips.json。'
+        : '请勾选要导出的句子。',
     );
   }
   function showList() {
@@ -129,6 +171,10 @@
   function refresh() {
     const current = preview.number;
     rows = MovieBatch.plan(model.meta, model.timing, +pad.value);
+    for (const row of rows) {
+      const i = frames.get(row.number);
+      if (i < row.from || i >= row.to) frames.delete(row.number);
+    }
     focusRow(rows.find((r) => r.number === current));
     showList();
     summary();
@@ -138,6 +184,12 @@
     model = data;
     pad.value = '0';
     burn.checked = true;
+    covers.checked = false;
+    copy.clear();
+    frames.clear();
+    theme.value = '-1';
+    aspect.value =
+      data.meta.height > data.meta.width ? '3' : data.meta.height === data.meta.width ? '4' : '0';
     search.value = '';
     progress.hidden = true;
     rows = MovieBatch.plan(data.meta, data.timing, 0);
@@ -153,6 +205,8 @@
     // The editor owns the object URL. Use a separate, muted seek target so
     // closing the preview leaves the original playhead and selection intact.
     video = document.createElement('video');
+    video.width = data.meta.width;
+    video.height = data.meta.height;
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
@@ -189,6 +243,9 @@
     video.removeAttribute('src');
     video.load();
     list.replaceChildren();
+    copy.clear();
+    headline.value = sub.value = '';
+    frames.clear();
     search.value = '';
     art.width = art.height = 1;
     model = preview = rows = selected = video = null;
@@ -217,19 +274,29 @@
         ...model,
         rows: picked,
         burn: burn.checked,
+        covers: settings(),
         signal: job.signal,
         progress(n, total, part) {
           if (n === null) {
             status('正在校验并打包…');
             return;
           }
-          progress.value = n / total;
+          if (part === 0) {
+            progress.value = 0.8 + (0.2 * n) / total;
+            status('正在生成封面 ' + n + ' / ' + total + '…');
+            return;
+          }
+          progress.value = (n / total) * (covers.checked ? 0.8 : 1);
           status('正在导出 ' + part + ' / ' + picked.length + ' 段 · ' + n + ' / ' + total + ' 帧');
         },
       });
       job.signal.throwIfAborted();
       saveFile(blob, 'TakeKit-lines.zip');
-      status('已请求下载 ' + picked.length + ' 段视频、' + picked.length + ' 份字幕和 1 份清单。');
+      status(
+        covers.checked
+          ? '已请求下载 ' + picked.length + ' 条短片及配套字幕、封面、工程和清单。'
+          : '已请求下载 ' + picked.length + ' 段视频、' + picked.length + ' 份字幕和 1 份清单。',
+      );
     } catch (e) {
       status(job.signal.aborted ? '已取消导出，未下载残缺文件。' : e.message, !job.signal.aborted);
     } finally {
@@ -251,7 +318,28 @@
     paint();
     summary();
   };
-  seek.oninput = locate;
+  seek.oninput = () => {
+    if (covers.checked) frames.set(preview.number, seek.valueAsNumber);
+    locate();
+  };
+  covers.onchange = () => {
+    focusRow(preview);
+    summary();
+  };
+  aspect.onchange = theme.onchange = paint;
+  headline.oninput = sub.oninput = () => {
+    copy.set(preview.number, { title: headline.value, sub: sub.value });
+    paint();
+  };
+  $('batchOriginal').onclick = () => {
+    copy.delete(preview.number);
+    updateCopy();
+    paint();
+  };
+  $('batchReset').onclick = () => {
+    frames.delete(preview.number);
+    focusRow(preview);
+  };
   search.oninput = showList;
   root.MovieBatchUI = { open };
 })(globalThis);

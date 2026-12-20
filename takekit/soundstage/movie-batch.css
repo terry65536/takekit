@@ -104,7 +104,64 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+}
+.batchFlags {
   margin: 13px 0 7px;
+  gap: 10px 24px;
+}
+#batchDesign:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  margin: 12px 0 6px;
+}
+#batchDesign select {
+  font-size: 14px;
+  width: auto;
+  padding: 6px 8px;
+}
+#batchReset {
+  font-size: 13px;
+  color: var(--accent);
+  padding: 5px 0;
+  margin-left: auto;
+}
+#batchHelp {
+  overflow-wrap: anywhere;
+}
+#batchCopy:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  font-size: 14px;
+}
+#batchCopyLine,
+#batchOriginal {
+  color: var(--accent);
+}
+#batchOriginal {
+  font-size: 13px;
+  padding: 3px;
+}
+#batchCopy label {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+#batchCopy input {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 14px;
+}
+#batchCopy small {
+  color: #b5bcc6;
+  font-size: 12px;
 }
 #batchBox input[type='checkbox'] {
   margin: 0;
