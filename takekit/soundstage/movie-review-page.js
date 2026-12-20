@@ -81,12 +81,28 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-of
 #pinBox .bar:last-child{justify-content:flex-start}
 #pinBox .bar:last-child span{line-height:1.65}
 @media(max-width:480px){#pinBox{padding:10px}#pinBox .step{gap:5px}#pinBox button{padding:6px 8px}}
+body.paired main{width:min(1170px,94%)}
+#pairBar[hidden]{display:none}
+.paired .grid{grid-template-columns:minmax(0,1.55fr) minmax(345px,1fr);gap:22px}
+.paired .screen{height:clamp(320px,55vh,600px)}
+.paired video{position:absolute;object-fit:fill;max-width:none}
+#pairBar:not([hidden]){display:flex;align-items:center;gap:7px;margin-bottom:12px;flex-wrap:wrap}
+#pairBar button{padding:7px 12px;font-size:14px}
+#pairBar [aria-pressed=true]{background:#143e36;color:#a8f0d7;border-color:#599d88}
+#pairReturn{margin-left:auto;color:#ffdb89}
+.pairBadge{pointer-events:none;position:absolute;border-radius:7px;padding:4px 9px;font-weight:650;color:#f8f3e8;background:#14212edb;font-size:13px}
+#newBadge{background:#103b32df;color:#a6ffdc}
+.paired #pinTarget{box-shadow:inset 0 0 0 1px #aaffd982}
+#pairTip{font-size:13px;line-height:1.65;color:#b0e7d6;border-radius:9px;background:#102c27;padding:10px 12px;margin:15px 0 0}
+.paired #empty{z-index:1}
+@media(max-width:820px){.paired .grid{grid-template-columns:minmax(0,1fr);gap:16px}.paired main{max-width:600px}.paired .screen{height:clamp(260px,81vw,485px)}}
+@media(max-width:480px){#pairBar button{font-size:13px;padding:6px 8px}#pairBar{gap:5px}.pairBadge{font-size:12px;padding:3px 6px}.paired .screen{height:min(104vw,390px)}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div><small>TAKEKIT　/　1.28</small><h1>取景复核</h1></div>
+<div><small>TAKEKIT　/　1.29</small><h1>取景复核</h1></div>
 <nav>
 <label class="open">继续上次复核<input id="resume" type="file" accept=".json,application/json"></label>
 <button id="download">下载回执</button>
@@ -95,8 +111,15 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-of
 <div class="status"><span id="source"></span><span id="error" role="status"></span></div>
 <div class="grid">
 <section>
+<nav id="pairBar" aria-label="两版画面对照" hidden>
+<button id="pairBoth" aria-pressed="true">同步对照</button>
+<button id="pairOnly" aria-pressed="false">只看新版</button>
+<button id="pairReturn" disabled></button>
+</nav>
 <div class="screen"><video id="video" playsinline muted preload="auto"></video>
 <button id="pinTarget" aria-label="标注画面，回车标记中央，方向键微调位置" disabled><i id="pinDot" hidden></i></button>
+<span class="pairBadge" id="oldBadge" hidden>调整前</span>
+<span class="pairBadge" id="newBadge" hidden>调整后</span>
 <div id="empty" hidden></div></div>
 <div class="transport">
 <button id="play">▶ 试看</button>
@@ -124,6 +147,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #ffcf76;outline-of
 <div id="name"></div>
 <div id="times"></div>
 <div id="original"></div>
+<div id="pairTip" hidden>只对调整后的画面作出判断。暂停后可以直接在新版上标注，回执交给剪辑师后需确认才会生效。</div>
 <nav>
 <button id="pass" aria-pressed="false">通过</button>
 <button id="revise" aria-pressed="false">需调整</button>
@@ -161,7 +185,7 @@ SOFTWARE.
 -->
 `;
 // This script runs in the exported page, including when opened via file://.
-  function run(math) {
+  function run(math,panels) {
     'use strict';
     const $ = id => document.getElementById(id);
     const video=$('video'), seek=$('seek'), list=$('rows');
@@ -174,13 +198,49 @@ SOFTWARE.
 const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
     const edges=()=>doc.frames[index];
     const slot=()=>math.frameAt(edges(),Math.round(video.currentTime*1e6));
+    const pair=doc.comparison, screen=video.parentElement;
+    let solo=false;
+    const anchorIndex=pair?items.findIndex(r=>r.first<=pair.anchor && pair.anchor<=r.last):0;
+    if(pair){
+      document.body.classList.add('paired');
+      document.title='TakeKit · 前后对照复核';
+      document.querySelector('h1').textContent='前后对照复核';
+      $('pairBar').hidden=$('pairTip').hidden=false;
+      $('pairReturn').textContent='回到第 '+pair.anchor+' 帧';
+      $('pairReturn').onclick=()=>{
+        if(index!==anchorIndex) jump(anchorIndex,true);
+        else frameSeek(pair.anchor);
+      };
+      for(const id of ['pairBoth','pairOnly']) $(id).onclick=()=>{
+        solo=id==='pairOnly';
+        $('pairBoth').setAttribute('aria-pressed',String(!solo));
+        $('pairOnly').setAttribute('aria-pressed',String(solo));
+        resize();
+      };
+      target.setAttribute('aria-label','仅标注新版，回车标记中央，方向键微调位置');
+    }
+    function rect(el,bounds){
+      for(const [k,n] of Object.entries(bounds)) el.style[k]=n+'px';
+    }
     function resize() {
       if(!video.videoWidth) return;
+      if(pair){
+        const r=screen.getBoundingClientRect();
+        const p=panels(r.width,r.height,video.videoWidth,video.videoHeight,pair.stacked,solo);
+        rect(video,p.video);
+        video.style.clipPath=!solo?'none':pair.stacked?'inset(50% 0 0 0)':'inset(0 0 0 50%)';
+        rect(target,p.next);
+        rect($('oldBadge'),{left:p.old.left+7,top:p.old.top+7});
+        rect($('newBadge'),{left:p.next.left+7,top:p.next.top+7});
+        $('oldBadge').hidden=solo;
+        $('newBadge').hidden=false;
+        return;
+      }
       const r=video.getBoundingClientRect();
       const fit=math.fit(r.width,r.height,video.videoWidth,video.videoHeight);
       for(const [k,n] of Object.entries(fit)) target.style[k]=n+'px';
     }
-    new ResizeObserver(resize).observe(video);
+    new ResizeObserver(resize).observe(pair?screen:video);
     function pinUI() {
       const r=current(), p=r.pin;
       const i=ready ? slot() : -1;
@@ -197,6 +257,10 @@ const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
       $('pinNumber').textContent=!ready?'读取中':i<0?'区间外':'第 '+frame+' 帧';
       $('pinJump').hidden=$('pinClear').hidden=!p;
       $('pinHint').hidden=!!p;
+      if(pair){
+        $('pairReturn').disabled=!ready;
+        $('pinHint').textContent='暂停后点新版画面标注，每个区间可标一处。';
+      }
       dot.hidden=!active || p?.frame!==frame;
       if(p) {
         $('pinJump').textContent='回到第 '+p.frame+' 帧';
@@ -275,7 +339,7 @@ const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
       $('clock').textContent=video.currentTime.toFixed(3)+' / '+video.duration.toFixed(3)+' s';
       if(end!==null && video.currentTime>=end) stop();
     }
-    function jump(i) {
+    function jump(i,anchor=false) {
       stop();
       const token=++turn;
       list.children[index].removeAttribute('aria-current');
@@ -308,7 +372,8 @@ const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
         $('band').style.left=(r.start/1e4/video.duration)+'%';
         $('band').style.width=((r.end-r.start)/1e4/video.duration)+'%';
         resize();
-        video.currentTime=math.center(edges(),r.pin ? r.pin.frame-r.first : Math.floor((r.last-r.first)/2));
+        const frame=anchor ? pair.anchor : r.pin?.frame ?? (pair && i===anchorIndex ? pair.anchor : null);
+        video.currentTime=math.center(edges(),frame ? frame-r.first : Math.floor((r.last-r.first)/2));
         tick();
       };
       video.onerror=()=>{
@@ -400,7 +465,7 @@ const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
       list.append(btn);row(i);
     });
     $('source').textContent=doc.aspect+'　/　'+new Set(items.map(i=>i.line)).size+' 条短片 · '+items.length+' 处估算区间';
-    jump(0);
+    jump(anchorIndex);
   }
 
   function encode(blob,signal) {
@@ -415,13 +480,20 @@ const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
       reader.readAsDataURL(blob);
     });
   }
-  async function build(state, items, rows, files, signal) {
+  async function build(state, items, rows, files, signal, comparison) {
     const videos=new Map(files.filter(f=>f.name.endsWith('.mp4')).map(f=>[f.name,f.blob]));
     if (Array.from(videos.values()).reduce((n,b)=>n+b.size,0)>64*1024*1024)
       throw Error('短片合计超过 64 MiB，建议分批勾选后生成。');
     const data={format:MovieHandoff.format,aspect:state.aspect,
       items:await MovieHandoff.describe(state,items,signal),
       frames:items.map(e=>MoviePins.timeline(state.meta.times,e))};
+    if(comparison) {
+      const {anchor,path}=comparison;
+      if(rows.length!==1 || state.paths.get(rows[0].number)!==path ||
+          !items.some(e=>e.from<anchor && anchor<=e.to))
+        throw Error('取景已变化，请重新生成对照。');
+      data.comparison={anchor,stacked:state.aspect==='16:9'};
+    }
     const parts=[template,'<script id="payload" type="application/json">',
       JSON.stringify(data).replace(/</g,'\\u003c'),'</script>'];
     for (const row of rows) {
@@ -430,7 +502,7 @@ const target=$('pinTarget'), dot=$('pinDot'), frames=$('pinRange');
         await encode(videos.get(row.video),signal),'</script>');
     }
     signal.throwIfAborted();
-    parts.push('<script>(',run.toString(),')((',MoviePins.geometry.toString(),')());</script></body></html>');
+    parts.push('<script>(',run.toString(),')((',MoviePins.geometry.toString(),')(),',comparison?MovieRecheck.panels.toString():'null',');</script></body></html>');
     return new Blob(parts,{type:'text/html;charset=utf-8'});
   }
   root.MovieReviewPage={build};

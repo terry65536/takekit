@@ -152,14 +152,19 @@
     output,
     resizedLayer,
     reviewPage,
+    comparison,
   }) {
     signal.throwIfAborted();
     const subtitles = prepare(rows);
     const job = covers && MovieCovers.prepare(meta, rows, covers);
     const layout = output && MovieReframe.create(meta, output);
+    if(comparison && (!reviewPage || !layout?.axis || output.mode!=='crop' || covers ||
+        rows.length!==1 || rows[0].motion!==comparison.path))
+      throw Error('对照取景与当前镜头不匹配。');
+    const twin=comparison && MovieRecheck.twin(layout,comparison.old,comparison.path);
     const results = await CueCompose.renderCuts({
       file: meta.file,
-      target: layout && {
+      target: twin ? twin.target : layout && {
         width: layout.width,
         height: layout.height,
         paint(dest, src, part, ms) {
@@ -181,7 +186,7 @@
           : (_, ms) => !!SoundLyrics.active(timing.track, ms);
         return (ctx, ms) => {
           if (!layout) job?.capture(ctx, ms);
-          return paint(ctx, ms);
+          return twin && burn ? twin.caption(ctx, ms, paint) : paint(ctx, ms);
         };
       },
     });

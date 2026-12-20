@@ -1,3 +1,5 @@
+#recheckCard:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 12px;border-radius:12px;background:#132d2c;color:#abebda;border:1px solid #2d5650;font-size:13px}
+#recheckCard button{background:#93e4c8;color:#0e2720;border-color:transparent;padding:7px 11px;font-weight:650}
 #reviewCard .handoffLinks{border-top:1px solid #51485b;padding-top:10px;display:flex;flex-wrap:wrap;gap:7px}
 #reviewCard .handoffLinks button{flex:auto;font-size:13px;padding:6px 9px}
 #reviewCard .handoffLinks [hidden],#handoffBox [hidden]{display:none}

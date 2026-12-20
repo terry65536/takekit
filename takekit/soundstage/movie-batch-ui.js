@@ -35,7 +35,7 @@
     }),
     pans,
     status,
-    changed: () => { review.reload(); handoff.sync(); },
+    changed: () => { review.reload(); handoff.sync(); syncRecheck(); },
     go(i) {
       const changed = i !== seek.valueAsNumber;
       seek.value = i;
@@ -60,6 +60,17 @@
     mark: path => motion.apply(path),
     preview: span => playLine(null, span),
   });
+  const rechecks=MovieRecheck.session();
+  function reviewState(){
+    return {meta:model.meta,rows,selected,paths:motion.paths,aspect:shape.value,burn:burn.checked};
+  }
+  function recheck(){
+    if(!model || !layout?.axis || mode.value!=='crop' || showCover) return null;
+    return rechecks.find(reviewState(),preview);
+  }
+  function syncRecheck(){
+    $('recheckCard').hidden=!recheck();
+  }
   let annotation=null;
   function clearPin() {
     annotation=null;
@@ -81,6 +92,7 @@
           validatePin();
           if(job || annotation!==source) throw Error('取景已变化，请重新导入回执。');
           clearPin();
+          rechecks.remember(source,result);
           motion.apply(result.path);
           status('已调整第 '+preview.number+' 句的取景，可点「撤销」恢复。请重新复核受影响的区间。');
         }
@@ -88,8 +100,7 @@
     } catch(e) { status(e.message,true); }
   };
   const handoff = MovieHandoffUI.create({
-    current: () => ({meta:model.meta, rows, selected, paths:motion.paths,
-      aspect:shape.value, burn:burn.checked}),
+    current: reviewState, recheck,
     pause, motion, status, download,
     focus(row, frame, detail) {
       clearPin();
@@ -313,6 +324,7 @@
       if (e.target !== play && playing) pause();
     }, true);
   function locate() {
+    syncRecheck();
     if (!model) return;
     pause();
     resumable = false;
@@ -348,6 +360,7 @@
     return query ? rows.filter((r) => r.cue.text.toLowerCase().includes(query)) : rows;
   }
   function summary() {
+    syncRecheck();
     review.reload();
     const picked = rows.filter((r) => selected.has(r.number));
     const duration = picked.reduce((total, r) => total + r.duration, 0);
@@ -601,6 +614,8 @@
     pause();
     MovieComposeUI.close();
     clearPin();
+    rechecks.clear();
+    $('recheckCard').hidden=true;
     handoff.reset();
     review.reset();
     motion.reset();
@@ -654,8 +669,9 @@
         output: output(),
         burn: burn.checked,
         covers: page ? null : settings(),
+        comparison: page?.comparison,
         reviewPage: page && ((files,signal) =>
-          MovieReviewPage.build(state,page.items,picked,files,signal)),
+          MovieReviewPage.build(state,page.items,picked,files,signal,page.comparison)),
         signal: job.signal,
         progress(n, total, part) {
           if (n === null) {
@@ -673,7 +689,7 @@
       });
       job.signal.throwIfAborted();
       if (page) {
-        saveFile(blob,'TakeKit-review.html');
+        saveFile(blob,page.comparison?'TakeKit-compare.html':'TakeKit-review.html');
         status('已请求下载复核页，包含 '+picked.length+' 条短片。可用桌面 Chrome 离线打开。');
         return;
       }

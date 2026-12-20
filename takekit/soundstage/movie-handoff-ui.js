@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const api=MovieHandoff, team=MovieConsensus;
-  function create({current, pause, download, focus, motion, status}) {
+  function create({current, pause, download, focus, motion, status, recheck}) {
     const dlg=$('handoffBox'), confirm=$('handoffConfirm'), list=$('handoffRows');
     const info=$('handoffInfo'), hint=$('handoffHint'), pick=$('receiptFile');
     const previous=$('receiptAgain'), undo=$('receiptUndo');
@@ -51,6 +51,35 @@
       el.textContent=s;
       return el;
     }
+    function compareEdit(){
+      const page=recheck();
+      if(!page) return status('此处没有可对照的待核镜头。',true);
+      const {meta,burn,aspect}=current();
+      const rowInfo=page.rows[0];
+      open('生成前后对照页');
+      info.textContent='第 '+rowInfo.number+' 句 · '+aspect+' · '+page.items.length+' 处待核';
+      const item=row();
+      item.append(text('strong','调整前 ＋ 调整后 · 同步播放'),
+        text('span','定位到原片第 '+page.comparison.anchor+' 帧'));
+      const range=row();
+      range.append(text('strong','只复核新版'),
+        text('span','第 '+page.items.map(i=>(i.from+1)+'–'+i.to).join('、')+' 帧'));
+      hint.textContent='包含这一句调整前后的完整画面'+(meta.hasAudio?'与声音':'')+
+        (burn?'，两边均含歌词':'')+'。不附旧留言和标记。只下载到本机，请在分享前检查两版内容。';
+      confirm.textContent='下载对照页';
+      confirm.hidden=confirm.disabled=false;
+      action=()=>{
+        const latest=recheck();
+        if(!latest || latest.comparison.path!==page.comparison.path || current().burn!==burn){
+          hint.textContent='内容已变化，请返回后重试。';
+          confirm.disabled=true;
+          return;
+        }
+        close();
+        download(latest);
+      };
+    }
+    $('recheckBuild').onclick=compareEdit;
     function prepare() {
       const s=current(), items=api.pending(s);
       const lines=new Set(items.map(e=>e.row.number));
