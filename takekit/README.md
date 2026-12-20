@@ -1,4 +1,4 @@
-# TakeKit 1.11 · UP 主的三件套
+# TakeKit 1.12 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -8,9 +8,22 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
-| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、示例 WAV |
+| [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 跟着音乐按空格，做逐词歌词
+
+打开 [声景](soundstage/index.html)，点「动态歌词」→「试用逐词打点」。内置《夜航》是纯音乐，可以先跟着鼓点练习。使用自己的音频时，请先导入对应的按句 LRC，再点「逐词打点」。
+
+1. 试试第一句。选「自定义」，把「落日」「染红了」「海面。」分成三行，点「确认分词」。
+2. 选 0.75 倍速，点「从头听」。每组结束按一次空格。也能暂停后拖动进度条，点「标记词尾」。
+3. 按早了就点中词组，点「＋ 50」让它晚 50 毫秒结束。点「均分剩余时间」只会补上缺失的词尾。
+4. 「下载 LRC」可单独保存歌词。要制作视频，点「写回歌词草稿」→「应用到画面」。在工作台保存工程，下次还能继续改。
+
+[打点前](examples/night.bilingual.lrc) · [打点后](examples/Night-Ferry-tapped.lrc) · [可编辑工程](examples/Night-Ferry-tapped.takekit) · [窄屏预览](previews/word-time-mobile.png) · [快捷键与时间规则](soundstage/README.md)
+
+![声景逐词打点，选中第四组，预览第二句的高亮](previews/word-time.png)
 
 ## 给音乐加上动态歌词
 
@@ -176,7 +189,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -193,6 +206,7 @@ python tests/pair.py
 python tests/delivery.py
 # 以下测试另需 FFmpeg 和 ffprobe
 python tests/lyrics.py
+python tests/word_time.py
 python tests/soft.py
 python tests/formats.py
 python tests/captions.py

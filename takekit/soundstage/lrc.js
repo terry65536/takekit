@@ -94,10 +94,10 @@
         check(starts.length && !/^\[\d+:/.test(line), '每句开头需要 [分:秒.毫秒]。');
         const item = words(line, starts[0]);
         check(starts.length === 1 || !item.points.length, '逐词歌词请分行写时间。');
-        for (const ms of starts) {
+        for (const [ordinal, ms] of starts.entries()) {
           const entry = byTime.get(ms) || { start: ms, lines: [], row: i + 1 };
           check(entry.lines.length < 2, '同一时间最多显示两行。');
-          if (item.text) entry.lines.push(item);
+          if (item.text) entry.lines.push({ ...item, row: i + 1, ordinal });
           byTime.set(ms, entry);
         }
       } catch (e) {

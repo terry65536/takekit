@@ -1,0 +1,312 @@
+#beatBox {
+  width: min(1150px, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  padding: 0;
+  box-shadow: 0 26px 90px #000a;
+}
+#beatBox::backdrop {
+  background: #050609df;
+}
+#beatBox .between,
+#beatBox .songHead .row,
+#beatBox .songFoot .row,
+.lyricActions {
+  flex-wrap: wrap;
+}
+#beatBox .songHead {
+  padding: 12px 22px;
+}
+#beatOpen,
+#beatTap {
+  color: #ffbf93;
+  background: #3a291f;
+  border-color: #865938;
+}
+#beatTitle {
+  font-size: 23px;
+}
+#beatBox h3 {
+  font-size: 16px;
+  margin: 0;
+}
+#beatBox button:not(.link) {
+  min-height: 36px;
+}
+#beatBox .link {
+  font-size: 13px;
+}
+#beatBox label {
+  margin: 0;
+  font-size: 13px;
+}
+#beatBox .songWarn {
+  color: #ffad85;
+}
+.beatGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 33%);
+  border-bottom: 1px solid var(--edge);
+}
+.beatMain,
+.beatSide {
+  min-width: 0;
+  padding: 17px 21px;
+}
+.beatMain {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #121417;
+}
+.beatPicture {
+  background: #101114;
+  display: flex;
+  justify-content: center;
+  border-radius: 10px;
+}
+#beatArt {
+  display: block;
+  max-width: 100%;
+  max-height: 39dvh;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.beatPlayer {
+  margin-top: 12px;
+}
+#beatRate {
+  width: 84px;
+  flex: none;
+  padding: 7px 9px;
+  font: 14px var(--mono);
+}
+#beatSeek {
+  flex: 1;
+  min-width: 0;
+}
+.beatSub {
+  font: 13px var(--mono);
+  color: #bbc0ca;
+  margin-top: 4px;
+}
+#beatProgress {
+  color: var(--accent);
+}
+.beatSide {
+  border-left: 1px solid var(--edge);
+}
+#beatLine {
+  margin: 10px 0 7px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.beatSide hr {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  margin: 12px 0;
+}
+#beatGrouping {
+  margin: 8px 0 17px;
+}
+#beatGrouping button {
+  padding: 0 10px;
+}
+.beatAdjust {
+  gap: 8px;
+  margin: 10px 0;
+}
+.beatAdjust label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+#beatAt {
+  margin: 0;
+  text-align: right;
+  padding: 8px 9px;
+}
+#beatCustomBox textarea {
+  margin: 7px 0;
+  white-space: pre-wrap;
+}
+.beatDeck {
+  padding: 13px 21px 16px;
+}
+#beatWords {
+  position: relative;
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  max-height: 149px;
+  overflow: auto;
+  margin: 9px 0 16px;
+  padding: 2px;
+}
+#beatWords button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 86px;
+  max-width: 100%;
+  min-height: 65px;
+  padding: 8px 16px;
+  color: #d4d7de;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#beatWords strong {
+  font-size: 17px;
+}
+#beatWords span {
+  font: 12px var(--mono);
+  color: #acb0be;
+}
+#beatWords .marked {
+  background: #1a302d;
+  color: #9af1d3;
+  border-color: #395f58;
+}
+#beatWords .marked span {
+  color: #8ad9c2;
+}
+#beatWords [aria-pressed='true'] {
+  background: #402e22;
+  border-color: #ffae76;
+  color: #ffbc8e;
+}
+#beatWords [aria-pressed='true'] span {
+  color: #f0bf9b;
+}
+#beatWords .sounding {
+  box-shadow: inset 0 -3px 0 #ffbf8d;
+}
+#beatTap {
+  flex: none;
+  min-width: 190px;
+  min-height: 43px;
+  padding: 7px 16px;
+}
+#beatTap kbd {
+  border: 1px solid #96694b;
+  border-radius: 5px;
+  padding: 2px 13px;
+}
+.beatTapRow p,
+#beatNotice {
+  font-size: 13px;
+  line-height: 1.65;
+}
+#beatNotice {
+  flex: 1 1 235px;
+  overflow-wrap: anywhere;
+}
+#beatBox .songFoot {
+  padding: 14px 22px;
+}
+@media (max-width: 840px) {
+  #beatBox[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beatGrid {
+    display: contents;
+  }
+  .beatDeck {
+    grid-row: 3;
+    border-bottom: 1px solid var(--edge);
+  }
+  .beatSide {
+    grid-row: 4;
+  }
+  #beatBox .songFoot {
+    grid-row: 5;
+  }
+  .beatSide,
+  .beatMain,
+  .beatDeck,
+  #beatBox .songFoot,
+  #beatBox .songHead {
+    padding: 12px 15px;
+  }
+  .beatSide {
+    border: none;
+  }
+  #beatArt {
+    max-height: 28dvh;
+  }
+  #beatWords {
+    gap: 7px;
+  }
+  #beatWords button {
+    min-width: 66px;
+    padding: 7px 11px;
+  }
+  .beatTapRow,
+  .beatPlayer {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #beatSeek {
+    min-width: 75px;
+  }
+  #beatTap {
+    width: 100%;
+  }
+  #beatBox .songFoot .row {
+    flex: 1;
+    gap: 8px;
+  }
+  #beatBox .songFoot button {
+    flex: 1;
+    padding: 0 9px;
+  }
+  #beatBox .songFoot {
+    position: static;
+  }
+  #lyricBox .lyricActions {
+    gap: 8px;
+  }
+}
+@media (max-width: 490px) {
+  #beatBox .songHead .num {
+    display: none;
+  }
+  #beatTitle {
+    font-size: 19px;
+  }
+  #beatBox button:not(.link) {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #beatRate {
+    width: 70px;
+  }
+  #beatSeek {
+    order: 4;
+    flex-basis: 100%;
+  }
+  #beatTime {
+    margin-left: auto;
+  }
+  #beatRange {
+    font-size: 11px;
+  }
+  .beatSub {
+    gap: 5px;
+  }
+  #beatBox .songHead .row {
+    gap: 7px;
+  }
+  #beatBox .songHead {
+    gap: 6px;
+  }
+  #beatBox .between {
+    row-gap: 7px;
+  }
+}

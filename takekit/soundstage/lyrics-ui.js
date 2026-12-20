@@ -121,6 +121,10 @@
     } catch (e) {
       say(e.message, true);
     }
+    const practice = !lyricState && !text.value.trim();
+    $('beatOpen').textContent = practice ? '试用逐词打点' : '逐词打点';
+    $('beatOpen').disabled = reading || (!track && !practice);
+    $('lyricSave').disabled = !track || reading;
     preview();
   }
   function open() {
@@ -160,7 +164,7 @@
     if (!dlg.open) return;
     const id = ++token;
     reading = true;
-    text.disabled = apply.disabled = true;
+    text.disabled = apply.disabled = $('beatOpen').disabled = $('lyricSave').disabled = true;
     say('正在读取歌词…');
     try {
       if (!handoff && !/\.lrc$/i.test(blob.name)) throw Error('请选择 .lrc 文件。');
@@ -225,6 +229,34 @@
   dlg.oncancel = (e) => {
     e.preventDefault();
     close(false);
+  };
+  $('lyricSave').onclick = () => {
+    try {
+      const data = WordTime.withDelay(text.value, delay.valueAsNumber);
+      saveFile(new Blob([data], { type: 'text/plain;charset=utf-8' }), 'Soundstage.lrc');
+      say('已请求下载 LRC，文件已计入整体偏移。');
+    } catch (e) {
+      say(e.message, true);
+    }
+  };
+  $('beatOpen').onclick = () => {
+    if (reading || $('beatOpen').disabled) return;
+    const draft = state();
+    if (!track) {
+      draft.raw = L.demo.replace(/<\d+:\d{2}\.\d+>/g, '');
+      draft.delay = 0;
+    }
+    try {
+      BeatUI.open(draft, (raw) => {
+        text.value = raw;
+        delay.value = draft.delay;
+        mode = 'sweep';
+        refresh();
+        say('已写入歌词草稿，点「应用到画面」确认。');
+      });
+    } catch (e) {
+      say(e.message, true);
+    }
   };
   root.LyricsUI = { file, install, preview };
 })(globalThis);

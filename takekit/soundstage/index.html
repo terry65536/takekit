@@ -10,6 +10,7 @@
     <title>声景 · 音乐可视化 · Soundstage | TakeKit</title>
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="lyrics.css" />
+    <link rel="stylesheet" href="word-time.css" />
     <style>
       :root {
         --accent: #ffac76;
@@ -349,7 +350,11 @@
               <span class="num">SOUNDSTAGE　/　LRC</span>
               <h2 id="lyricTitle">动态歌词</h2>
             </div>
-            <button class="link" id="lyricCancel">取消</button>
+            <div class="row lyricActions">
+              <button id="beatOpen" disabled>逐词打点</button>
+              <button id="lyricSave" disabled>下载 LRC</button>
+              <button class="link" id="lyricCancel">取消</button>
+            </div>
           </div>
           <div class="songBody">
             <section class="songStage">
@@ -434,6 +439,120 @@
             <button id="lyricApply" class="primary">应用到画面</button>
           </div>
         </dialog>
+        <dialog id="beatBox" aria-labelledby="beatTitle">
+          <div class="between songHead">
+            <div>
+              <span class="num">SOUNDSTAGE　/　LRC</span>
+              <h2 id="beatTitle">逐词打点</h2>
+            </div>
+            <div class="row">
+              <button id="beatUndo">撤销</button><button id="beatRedo">重做</button
+              ><button class="link" id="beatCancel">取消</button>
+            </div>
+          </div>
+          <div class="beatGrid">
+            <section class="beatMain">
+              <div class="beatPicture">
+                <canvas
+                  id="beatArt"
+                  width="960"
+                  height="540"
+                  aria-label="当前句的高亮效果"
+                ></canvas>
+              </div>
+              <div class="row beatPlayer">
+                <button id="beatPlay">播放本句</button>
+                <select id="beatRate" aria-label="试听速度">
+                  <option value="0.5">0.5×</option>
+                  <option value="0.75">0.75×</option>
+                  <option value="1" selected>1×</option>
+                </select>
+                <input
+                  type="range"
+                  id="beatSeek"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="本句进度"
+                />
+                <span class="num" id="beatTime"></span>
+              </div>
+              <div class="between beatSub">
+                <button class="link" id="beatStart">从头听</button>
+                <span id="beatRange"></span>
+                <span id="beatProgress"></span>
+              </div>
+            </section>
+            <section class="beatSide">
+              <div class="between">
+                <h3>选择歌词</h3>
+                <span class="num" id="beatCount"></span>
+              </div>
+              <select id="beatLine" aria-label="选择要打点的句子"></select>
+              <div class="between">
+                <button class="link" id="beatPrev">← 上一句</button
+                ><button class="link" id="beatNext">下一句 →</button>
+              </div>
+              <hr />
+              <div class="between">
+                <h3>分词方式</h3>
+                <button class="link" id="beatClear">清除本句打点</button>
+              </div>
+              <div class="opts" id="beatGrouping">
+                <button id="beatAuto">按词</button><button id="beatChar">按字</button
+                ><button id="beatCustom">自定义</button>
+              </div>
+              <div id="beatCustomBox" hidden>
+                <label for="beatInput">每行一组，只改分行，保留原文和空格。</label>
+                <textarea id="beatInput" rows="3" spellcheck="false"></textarea>
+                <div class="between">
+                  <button class="link" id="beatDiscard">放弃分词</button
+                  ><button id="beatSplit">确认分词</button>
+                </div>
+              </div>
+              <div id="beatFine">
+                <div class="between">
+                  <h3>词尾微调</h3>
+                  <span class="num" id="beatWhich"></span>
+                </div>
+                <div class="row beatAdjust">
+                  <button id="beatEarlier">− 50</button>
+                  <label
+                    ><input
+                      type="number"
+                      id="beatAt"
+                      aria-label="词尾距句首的毫秒数"
+                      step="1"
+                      min="1"
+                      placeholder="未打点"
+                    />
+                    ms</label
+                  >
+                  <button id="beatLater">＋ 50</button>
+                </div>
+                <p class="note">相对句首计时。点下方词组可重打该词。</p>
+              </div>
+            </section>
+          </div>
+          <div class="beatDeck">
+            <div class="between">
+              <h3 id="beatPrompt">跟着音乐标记词尾</h3>
+              <button class="link" id="beatFill">均分剩余时间</button>
+            </div>
+            <div id="beatWords" aria-label="词组与词尾时间"></div>
+            <div class="row beatTapRow">
+              <button id="beatTap">标记词尾 <kbd>空格</kbd></button>
+              <p>每唱完一组按一次空格，或点「标记词尾」。句末会暂停，译文保持原样。</p>
+            </div>
+          </div>
+          <div class="between songFoot">
+            <p id="beatNotice" role="status"></p>
+            <div class="row">
+              <button id="beatSave">下载 LRC</button
+              ><button id="beatUse" class="primary">写回歌词草稿</button>
+            </div>
+          </div>
+        </dialog>
         <dialog id="exportBox" aria-labelledby="exportHeading">
           <div class="between">
             <h2 id="exportHeading">逐帧导出 MP4</h2>
@@ -469,7 +588,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.11.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.12.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -483,5 +602,7 @@
     <script src="encode.js"></script>
     <script src="app.js"></script>
     <script src="lyrics-ui.js"></script>
+    <script src="word-time.js"></script>
+    <script src="word-ui.js"></script>
   </body>
 </html>

@@ -24,6 +24,7 @@ let bands = exampleBands,
   trackBlob,
   lyricState = null;
 function paint() {
+  if ($('beatBox').open && window.BeatUI) return BeatUI.preview();
   if ($('lyricBox').open && window.LyricsUI) return LyricsUI.preview();
   options.title = $('title').value;
   options.artist = $('artist').value;
@@ -218,6 +219,7 @@ $('seek').oninput = () => {
 $('import').onclick = () => $('file').click();
 bindFile('file', openTrack);
 acceptDrop((file, files) => {
+  if ($('beatBox').open) return;
   if (recording || $('exportBox').open) return;
   if (files.length !== 1) return notify('请分别导入音频和歌词。');
   if (/\.lrc$/i.test(file.name)) return LyricsUI.file(file);
