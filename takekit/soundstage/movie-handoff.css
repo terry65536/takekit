@@ -64,3 +64,30 @@
 #batchPin:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-radius:9px;background:#352b23;padding:7px 10px;margin-top:7px}
 #batchPinText{color:#ffe1a2;flex:1 1 170px;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.6;unicode-bidi:plaintext}
 #batchPinHide{margin-left:auto}
+
+#baseBox{width:min(740px,95vw);max-width:95vw;max-height:94dvh;padding:clamp(13px,3vw,23px);background:#121a20;color:#f1f6f6;border:1px solid #3b5057;box-sizing:border-box;border-radius:19px;box-shadow:0 20px 75px #000a}
+#baseBox::backdrop{background:#060a0ed6}
+#baseBox header,#baseBox footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+#baseBox header small{font-size:12px;color:#a0e3cd;letter-spacing:.13em}
+#baseTitle{margin:5px 0 0;font-size:clamp(19px,3vw,24px)}
+#baseBox p,#baseSave p{line-height:1.65;overflow-wrap:anywhere;font-size:14px}
+#baseNote{color:#a3efd4;margin:16px 0 12px}
+#baseNote.warn{color:#ffbe94}
+#baseHint{color:#bdcbd0;margin:14px 0}
+#baseBox footer{margin:0;padding:0;border:0;color:#e3eef1}
+#baseAgain{color:#e1edef}
+#basePair:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.6vw,15px)}
+#basePair figure{min-width:0;margin:0;border-radius:12px;overflow:hidden;border:1px solid #3b4651;background:#070b0e}
+#basePair figure:last-child{border-color:#568f80}
+#basePair figcaption{padding:7px 11px;background:#202a34;font-size:14px;color:#dde5ea}
+#basePair figure:last-child figcaption{background:#173832;color:#acecd8}
+#basePair canvas{width:100%;display:block;object-fit:contain;height:min(46vh,440px)}
+#baseBox[data-wide] canvas{height:auto}
+#baseUse{background:#99eccd;color:#09251f;font-weight:650}
+#baseUse:disabled{opacity:.45}
+#baseSave:not([hidden]){margin-top:14px;padding:13px;border:1px solid #436e66;background:#142a28;border-radius:12px}
+#baseSave label{display:flex;align-items:center;gap:9px;font-size:15px;color:#a5ecd5;font-weight:650;cursor:pointer;margin:0}
+#baseSave input{accent-color:#94e9cc;width:17px;height:17px;margin:0}
+#baseSave p{margin:8px 0 0;font-size:13px;color:#c1dad7}
+#reviewCard #baseOpen{color:#b8dfef;border-color:#44626d}
+@media(max-width:540px){#basePair canvas{height:auto}#baseBox footer button{font-size:13px;padding:9px}}

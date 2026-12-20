@@ -6,9 +6,10 @@
     cancel = $('movieCancel'),
     details = $('movieDetails'),
     message = $('movieMessage');
+  const baseSave=$('baseSave'), keep=$('baseKeep');
   let working = false;
   function lock(busy) {
-    working = ok.disabled = cancel.disabled = name.disabled = busy;
+    working = ok.disabled = cancel.disabled = name.disabled = keep.disabled = busy;
   }
   function say(text, warn = false) {
     message.classList.toggle('songWarn', warn);
@@ -17,7 +18,8 @@
   function close() {
     if (working) return;
     box.close();
-    ok.onclick = null;
+    ok.onclick = keep.onchange = null;
+    baseSave.hidden=true;
     studioSend('busy', { value: $('lyricBox').open });
   }
   function error(e) {
@@ -64,6 +66,7 @@
           ? ' · ' + batch.rows.reduce((n,r) => n + (r.motion?.estimates?.length ?? 0), 0) + ' 段估算'
           : '')
       : '';
+    if(batch?.baselines) info.textContent+='\n已保留 '+batch.baselines.length+' 句调整前取景 · 格式 11';
     $('movieLook').textContent =
       '第 ' +
       range +
@@ -96,6 +99,9 @@
     MovieLyrics.pause();
     audio.pause();
     $('movieTitle').textContent = file ? '打开视频工程' : '保存视频工程';
+    baseSave.hidden=true;
+    keep.checked=false;
+    keep.onchange=null;
     details.hidden = ok.hidden = true;
     cancel.textContent = '取消';
     lock(true);
@@ -114,6 +120,21 @@
       if (!file) TakeProject.prepare(name.value, 0, [tool, null, null]);
       name.readOnly = !!file;
       describe(tool);
+      if(savingBatch){
+        const {refs,retain}=MovieBatchUI.baselines();
+        if(refs.length){
+          baseSave.hidden=false;
+          keep.checked=retain;
+          keep.onchange=()=>{
+            $('baseExplain').textContent=keep.checked
+              ? '含 '+refs.length+' 句旧取景，重开可继续对照。格式 11 需要 TakeKit 1.30 或更新版。只增加取景参数，不复制视频。'
+              : '本次只保存当前取景，兼容 TakeKit 1.29。勾选后重开仍能生成前后对照页。';
+            if(keep.checked) batch.baselines=refs;
+            else delete batch.baselines;
+          };
+          keep.onchange();
+        }
+      }
       say(
         file
           ? mixing
@@ -155,7 +176,7 @@
           }
           lock(false);
           close();
-          if (savingBatch) MovieBatchUI.saved();
+          if (savingBatch) MovieBatchUI.saved(!!batch.baselines);
           else if (!file) $('mixStatus').textContent = '已请求下载工程，请确认保存完成后再关闭。';
         } catch (e) {
           error(e);

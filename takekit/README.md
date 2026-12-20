@@ -1,4 +1,4 @@
-# TakeKit 1.29 · UP 主的三件套
+# TakeKit 1.30 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -12,6 +12,22 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
 
+## 重开工程，接着对照
+
+昨天剪完的镜头，今天还想和旧版比一下？打开[工作台](studio.html)，载入[保留旧取景的《穿云》工程](examples/Cloud-Pass-resume.takekit)。第 2 句预览下方点「生成前后对照页」。也可直接看[复核人收到的页面](examples/Cloud-Pass-restored.html)。
+
+![同一帧的两版取景](previews/baseline-compare.jpg)
+
+**在新版中保存对照**　按标注应用构图后，点「保存批量工程」，勾选「保留调整前的取景」。保存为格式 11，以后重开可以继续对照。对于已有对照的格式 11 工程，重新保存时默认保留。取消勾选可以导出兼容 1.29 的格式 10 副本，当前窗口仍可继续对照。
+
+**从以前的工程找回对照**　打开[只存了当前取景的工程](examples/Cloud-Pass-composed.takekit)。预览第 2 句并勾选该句，在「估算区间复核」里点「从旧工程找回对照」，选择[改动前工程](examples/Cloud-Pass-approved.takekit)。检查同一帧的两版画面，点「用作对照」。当前构图、歌词和已核状态都不变。保存时勾选保留，下次就不必重新选择旧文件。
+
+旧工程需使用完全相同的原片、相同裁切画幅、歌词序号和起止帧，且该句有取景关键帧。只比较当前一句，逐帧核对估算区间。若已全部核对，可先把需要重看的区间改为待核。旧工程只提供它当时的取景参数，预览不显示歌词，生成对照页时两边沿用当前歌词设置。
+
+每句只保留一条匹配的旧轨迹，工程里只放一份原片。《穿云》示例增加 388 字节。旧意见、旧标注和撤销历史不随工程保存。换成其他取景轨迹会隐藏这句的对照，撤销回对应轨迹可以恢复。已经保存的工程需手动重新下载才能保留最新编辑。
+
+[保存选项](previews/baseline-save.jpg) · [窄屏对照](previews/baseline-narrowbaseBox.jpg) · [错片提示](previews/baseline-wrong.jpg)
+
 ## 把两版放在同一帧复核
 
 先打开[《穿云》前后对照页](examples/Cloud-Pass-compare.html)。左边是调整前，右边是新版。两边来自同一个视频帧。点「只看新版」放大，再点「同步对照」回到双画面。点「回到第 131 帧」找回刚才改的位置。
@@ -24,7 +40,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 [只看新版](previews/recheck-solo.jpg) · [给新版标注](previews/recheck-remark.jpg) · [窄屏布局](previews/recheck-narrow.jpg)
 
-请在当前批量编辑窗口内生成对照页。旧取景只暂存在本次编辑中，重新打开工程后仍能导入回执，但需要从原工程重新调整才能再次生成前后对照。继续改动轨迹、切换画幅或取消勾选会使对应入口隐藏。普通「生成复核页」仍只显示当前画面。
+如需关闭后继续对照，请在保存时勾选保留调整前的取景。继续改动轨迹、切换画幅或取消勾选会使对应入口隐藏。普通「生成复核页」仍只显示当前画面。
 
 分享前请检查内容。对照页含本句两版完整画面、已有音轨及选定烧录的歌词，可能展示新版裁掉的内容。它不附旧意见或旧标记。页面默认静音，两边共用一条时间轴，复核预览经过缩放。最终成片仍从「下载 ZIP」导出。
 
@@ -98,7 +114,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 [第一处已核对的工程](examples/Cloud-Pass-progress.takekit) · [核对表示例](examples/Cloud-Pass-review.csv) · [窄屏截图](previews/review-mobile.png) · [工程格式](PROJECT.md)
 
-复核只在短片预览且裁切生效时显示。全片列表包括未勾选的句子，跳转不会改变导出范围。修改影响区间的关键帧会让该段重新待核。含估算区间的新工程为 v10，需要 TakeKit 1.24 或更新版本。旧工程未记录估算位置，打开后无法补回。
+复核只在短片预览且裁切生效时显示。全片列表包括未勾选的句子，跳转不会改变导出范围。修改影响区间的关键帧会让该段重新待核。含估算区间且未保留旧取景的工程为 v10，需要 TakeKit 1.24 或更新版本。旧工程未记录估算位置，打开后无法补回。
 
 ## 气球被云挡住了，怎么继续跟拍？
 
@@ -412,7 +428,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs tests/recovery.test.cjs tests/review.test.cjs tests/handoff.test.cjs tests/consensus.test.cjs tests/pins.test.cjs tests/framing.test.cjs tests/recheck.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs tests/recovery.test.cjs tests/review.test.cjs tests/handoff.test.cjs tests/consensus.test.cjs tests/pins.test.cjs tests/framing.test.cjs tests/recheck.test.cjs tests/baseline.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -446,6 +462,7 @@ python tests/consensus.py
 python tests/pins.py
 python tests/framing.py
 python tests/recheck.py
+python tests/baseline.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

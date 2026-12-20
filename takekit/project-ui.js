@@ -119,7 +119,7 @@
           s.batch.rows.length +
           ' 句 · 预览第 ' +
           (s.batch.cursor + 1) +
-          ' 帧';
+            ' 帧' + (s.batch.baselines ? ' · 保留 '+s.batch.baselines.length+' 句旧取景' : '');
       else if (s.movie)
         detail.textContent =
           (s.movie.trim

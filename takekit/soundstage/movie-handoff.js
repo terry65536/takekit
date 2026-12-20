@@ -108,5 +108,8 @@
     }
     return edits;
   }
-  root.MovieHandoff = {format,limit,pending,describe,parse,compare,changes};
+  async function sameSource(a,b) {
+    return a.size===b.size && await sourceKey(a)===await sourceKey(b);
+  }
+  root.MovieHandoff = {format,limit,pending,describe,parse,compare,changes,sameSource};
 })(globalThis);

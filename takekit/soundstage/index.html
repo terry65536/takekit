@@ -539,6 +539,10 @@
               <div id="movieBatchInfo" hidden></div>
               <div id="movieMedia"></div>
             </div>
+            <div id="baseSave" hidden>
+              <label><input id="baseKeep" type="checkbox" /> 保留调整前的取景</label>
+              <p id="baseExplain"></p>
+            </div>
           </section>
           <p id="movieMessage" role="status"></p>
           <div class="row">
@@ -712,7 +716,7 @@
                   <button id="batchPinHide" type="button">隐藏标注</button>
                 </div>
               <div id="recheckCard" hidden>
-                <span>刚调整的镜头可请同伴对照复核</span>
+                <span id="baseStatus">可对照前后两版取景</span>
                 <button id="recheckBuild" type="button">生成前后对照页</button>
               </div>
               <div class="row batchScrub">
@@ -825,6 +829,8 @@
                   </div>
                   <div class="handoffLinks">
                     <button id="reviewBuild">生成复核页</button>
+                    <button id="baseOpen">从旧工程找回对照</button>
+                    <input id="baseFile" type="file" accept=".takekit" hidden />
                     <button id="receiptOpen">导入回执（可多选）</button>
                     <input id="receiptFile" type="file" multiple accept=".json,application/json" hidden />
                     <button id="receiptAgain" class="link" hidden>查看上次回执</button>
@@ -923,6 +929,23 @@
             </section>
           </div>
         </dialog>
+        <dialog id="baseBox" aria-labelledby="baseTitle">
+          <header><div><small>TAKEKIT　/　COMPARE</small>
+            <h2 id="baseTitle">从旧工程找回对照</h2></div>
+            <button id="baseCancel" type="button">取消</button>
+          </header>
+          <p id="baseNote" role="status"></p>
+          <div id="basePair" hidden>
+            <figure><figcaption>旧工程</figcaption><canvas id="baseOld"></canvas></figure>
+            <figure><figcaption>当前工程</figcaption><canvas id="baseNew"></canvas></figure>
+          </div>
+          <p id="baseHint">只使用旧工程中这一句的取景参数。当前画面、歌词和核对进度保持不变。</p>
+          <footer>
+            <button id="baseAgain" type="button">重选旧工程</button>
+            <button id="baseUse" type="button" disabled>用作对照</button>
+          </footer>
+        </dialog>
+
         <dialog id="handoffBox" aria-labelledby="handoffTitle">
           <header>
             <div><small>TAKEKIT　/　REVIEW</small><h2 id="handoffTitle"></h2></div>
@@ -1136,7 +1159,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.29.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.30.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -1168,7 +1191,9 @@
     <script src="movie-pins.js"></script>
     <script src="movie-handoff.js"></script>
     <script src="movie-consensus.js"></script>
+    <script src="movie-baseline.js"></script>
     <script src="movie-recheck.js"></script>
+    <script src="movie-baseline-ui.js"></script>
     <script src="movie-review-page.js"></script>
     <script src="movie-handoff-ui.js"></script>
     <script src="movie-motion.js"></script>

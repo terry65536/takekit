@@ -1,10 +1,35 @@
 (function(root){
   'use strict';
   // Motion edits replace the key array. A review mark reuses it. The old
-  // crop survives undo in memory, never in a project, export manifest or receipt.
+  // crop is session-local unless the user includes a baseline in a v11 project.
   function session(){
     let sources=new WeakMap();
-    function remember({row,path,pin,aspect},result){
+    function attach({ref,row,path,indices}){
+      sources.set(path.keys,{
+        old:{keys:ref.keys,curve:ref.curve},curve:path.curve,frame:ref.anchor,
+        line:row.number,left:row.from,right:row.to,aspect:ref.aspect,indices
+      });
+    }
+    function available(path,row){
+      const ref=path && sources.get(path.keys);
+      return ref && ref.curve===path.curve && ref.line===row.number &&
+        ref.left===row.from && ref.right===row.to ? ref : null;
+    }
+    function snapshot(rows,paths){
+      const result=[];
+      for(const row of rows){
+        const info=available(paths.get(row.number),row);
+        if(info) result.push({line:row.number,aspect:info.aspect,anchor:info.frame,
+          curve:info.old.curve,keys:info.old.keys.map(k=>({...k}))});
+      }
+      return result;
+    }
+    function remember({row,path,pin,aspect},result,meta){
+      if(meta){
+        const ref={line:row.number,aspect,anchor:pin.frame,curve:path.curve,keys:path.keys};
+        const {indices,anchor}=MovieBaseline.measure(meta,row,result.path,ref,pin.frame,aspect);
+        return attach({ref:{...ref,anchor},row,path:result.path,indices});
+      }
       sources.set(result.path.keys,{
         old:{keys:path.keys,curve:path.curve}, curve:result.path.curve,
         frame:pin.frame, line:row.number, left:row.from, right:row.to,
@@ -14,16 +39,15 @@
     function find(state,row){
       if(!row || !state.selected.has(row.number)) return null;
       const path=state.paths.get(row.number);
-      const ref=path && sources.get(path.keys);
-      if(!ref || ref.line!==row.number || ref.curve!==path.curve ||
-         ref.left!==row.from || ref.right!==row.to || ref.aspect!==state.aspect) return null;
+      const ref=available(path,row);
+      if(!ref || ref.aspect!==state.aspect) return null;
       const items=MovieReview.entries([row],state.paths,state.aspect)
-        .filter(e=>!e.done && e.from<ref.to && e.to>ref.from);
+        .filter(e=>!e.done && (ref.indices ? ref.indices.includes(e.index) : e.from<ref.to && e.to>ref.from));
       if(!items.length) return null;
       const anchor=items.some(e=>e.from<ref.frame && e.to>=ref.frame) ? ref.frame : items[0].from+1;
       return {items,rows:[row],comparison:{old:ref.old,anchor,path}};
     }
-    return {remember,find,clear(){sources=new WeakMap();}};
+    return {remember,attach,snapshot,find,clear(){sources=new WeakMap();}};
   }
 
   // Pack two crops from ONE decoded source frame into ONE encoded frame.

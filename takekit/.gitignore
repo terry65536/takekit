@@ -38,3 +38,5 @@ node_modules/
 !examples/Cloud-Pass-review.takekit
 !examples/Cloud-Pass-progress.takekit
 !examples/Cloud-Pass-approved.takekit
+!examples/Cloud-Pass-composed.takekit
+!examples/Cloud-Pass-resume.takekit

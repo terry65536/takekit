@@ -61,6 +61,19 @@
     preview: span => playLine(null, span),
   });
   const rechecks=MovieRecheck.session();
+  let retain=false;
+  const baseline=MovieBaselineUI.create({
+    pause, status,
+    current:()=>!model || job || !box.open || showCover || !layout?.axis || mode.value!=='crop'
+      ? null : {...reviewState(),row:preview,layout,preferred:seek.valueAsNumber+1,sampleTime:model.sampleTime},
+    attach(result){
+      rechecks.attach(result);
+      syncRecheck();
+      focusRow(result.row,result.ref.anchor-1);
+      $('recheckCard').scrollIntoView({block:'nearest'});
+      status('旧取景仅用于对照，当前取景和核对进度不变。保存时可勾选保留。');
+    }
+  });
   function reviewState(){
     return {meta:model.meta,rows,selected,paths:motion.paths,aspect:shape.value,burn:burn.checked};
   }
@@ -69,7 +82,9 @@
     return rechecks.find(reviewState(),preview);
   }
   function syncRecheck(){
-    $('recheckCard').hidden=!recheck();
+    const page=recheck();
+    $('recheckCard').hidden=!page;
+    if(page) $('baseStatus').textContent='第 '+preview.number+' 句 · 可对照 '+page.items.length+' 处待核取景';
   }
   let annotation=null;
   function clearPin() {
@@ -92,7 +107,7 @@
           validatePin();
           if(job || annotation!==source) throw Error('取景已变化，请重新导入回执。');
           clearPin();
-          rechecks.remember(source,result);
+          rechecks.remember(source,result,model.meta);
           motion.apply(result.path);
           status('已调整第 '+preview.number+' 句的取景，可点「撤销」恢复。请重新复核受影响的区间。');
         }
@@ -525,6 +540,8 @@
     pad.value = String(saved?.pad ?? 0);
     pad.dataset.applied = pad.value;
     motion.reset();
+    retain=!!saved?.baselines;
+    rechecks.clear();
     burn.checked = saved?.burn ?? true;
     covers.checked = saved?.covers ?? false;
     shape.value = saved?.output?.aspect ?? 'source';
@@ -551,6 +568,10 @@
         if (r.selected) selected.add(r.number);
         if (r.frame !== null) frames.set(r.number, r.frame);
         if (r.copy) copy.set(r.number, { ...r.copy });
+      }
+      if(saved.baselines){
+        for(const result of MovieBaseline.validate(model.meta,rows,motion.paths,saved.baselines))
+          rechecks.attach(result);
       }
       preview = rows.find((r) => r.number === saved.focus);
     } else {
@@ -612,6 +633,7 @@
       return;
     }
     pause();
+    baseline.close();
     MovieComposeUI.close();
     clearPin();
     rechecks.clear();
@@ -777,7 +799,11 @@
   root.MovieBatchUI = {
     open,
     snapshot,
-    busy: () => !!job || $('followBox').open || $('handoffBox').open,
-    saved: () => status('已请求下载批量工程，请确认保存完成后再关闭。'),
+    baselines: () => ({refs:rechecks.snapshot(rows,motion.paths),retain}),
+    busy: () => !!job || $('followBox').open || $('handoffBox').open || $('baseBox').open,
+    saved(keep){
+      retain=keep;
+      status(keep?'已请求下载含旧取景的工程，重开后可继续对照。':'已请求下载批量工程，请确认保存完成后再关闭。');
+    },
   };
 })(globalThis);

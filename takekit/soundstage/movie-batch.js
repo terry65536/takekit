@@ -62,6 +62,9 @@
       )
         mismatch();
     }
+    // Validate every saved reference before replacing any open editor.
+    if(batch.baselines) MovieBaseline.validate(meta,rows,
+      new Map(batch.rows.map(r=>[r.number,r.motion])),batch.baselines);
     return rows;
   }
   function prepare(rows) {

@@ -191,10 +191,23 @@
   }
   // Validate structure here. Soundstage checks every row against decoded
   // presentation timestamps and the rebuilt lyric timeline before committing.
+  function validateKeys(path, row) {
+    check(['linear', 'smooth'].includes(path.curve));
+    check(Array.isArray(path.keys) && path.keys.length > 0 && path.keys.length <= 24);
+    let next = row.from, stamp = 0;
+    for (const k of path.keys) {
+      record(k, 'frame stamp pan');
+      int(k.frame, next, row.to - 1);
+      int(k.stamp, stamp, 300001000);
+      int(k.pan, 0, 100);
+      next = k.frame + 1;
+      stamp = k.stamp + 1;
+    }
+  }
   function validateBatch(b, m, version) {
     const reframe = version >= 8;
     let hasMotion = false, hasEstimates = false;
-    record(b, 'pad burn covers ratio theme focus cursor stamp rows' + (reframe ? ' output' : ''));
+    record(b, 'pad burn covers ratio theme focus cursor stamp rows' + (reframe ? ' output' : '') + (version >= 11 ? ' baselines' : ''));
     if (reframe) {
       const o = b.output;
       record(o, 'aspect mode position showCover');
@@ -227,7 +240,7 @@
       if (version >= 9 && row.motion !== null) {
         hasMotion = true;
         const path = row.motion;
-        const flagged = version === 10 && Object.hasOwn(path, 'estimates');
+        const flagged = version >= 10 && Object.hasOwn(path, 'estimates');
         record(path, flagged ? 'curve keys estimates' : 'curve keys');
         if (flagged) {
           hasEstimates = true;
@@ -245,17 +258,7 @@
             earliest = e.endUs + 1;
           }
         }
-        check(['linear', 'smooth'].includes(path.curve));
-        check(Array.isArray(path.keys) && path.keys.length > 0 && path.keys.length <= 24);
-        let next = row.from, stamp = 0;
-        for (const k of path.keys) {
-          record(k, 'frame stamp pan');
-          int(k.frame, next, row.to - 1);
-          int(k.stamp, stamp, 300001000);
-          int(k.pan, 0, 100);
-          next = k.frame + 1;
-          stamp = k.stamp + 1;
-        }
+        validateKeys(path, row);
       }
       bool(row.selected);
       if (row.frame === null) check(row.stamp === null);
@@ -276,6 +279,21 @@
       }
       last = row.number;
       end = row.to;
+    }
+    if (version >= 11) {
+      const refs=b.baselines, rows=new Map(b.rows.map(r=>[r.number,r]));
+      check(Array.isArray(refs) && refs.length>=1 && refs.length<=b.rows.length);
+      let line=0;
+      for(const ref of refs){
+        record(ref,'line aspect anchor curve keys');
+        int(ref.line,line+1,m.last+1);
+        line=ref.line;
+        const row=rows.get(line);
+        check(row?.motion?.estimates && ['9:16','1:1','16:9'].includes(ref.aspect));
+        int(ref.anchor,row.from+1,row.to);
+        check(row.motion.estimates.some(e=>e.from<ref.anchor && ref.anchor<=e.to));
+        validateKeys(ref,row);
+      }
     }
     check(found && (version < 9 || hasMotion) && (version < 10 || hasEstimates));
   }
@@ -326,7 +344,7 @@
   }
   function validate(doc) {
     check(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(doc?.version),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(doc?.version),
       '工程版本不受支持，请使用对应版本的 TakeKit。',
     );
     const modern = doc.version >= 3;
@@ -365,7 +383,8 @@
         ? Object.hasOwn(tools[0].state.batch ?? {}, 'output')
           ? Array.isArray(tools[0].state.batch.rows) &&
             tools[0].state.batch.rows.some((row) => row?.motion)
-            ? (tools[0].state.batch.rows.some(row => row?.motion?.estimates) ? 10 : 9)
+            ? (Object.hasOwn(tools[0].state.batch,'baselines') ? 11 :
+              tools[0].state.batch.rows.some(row => row?.motion?.estimates) ? 10 : 9)
             : 8
           : 7
         : Object.hasOwn(tools[0].state.movie ?? {}, 'trim')
@@ -492,7 +511,7 @@
     } catch {
       throw Error(invalid);
     }
-    if (movieOnly && ![5, 6, 7, 8, 9, 10].includes(doc?.version))
+    if (movieOnly && ![5, 6, 7, 8, 9, 10, 11].includes(doc?.version))
       throw Error('此处仅打开歌词视频工程。其他工程请用工作台 studio.html 打开。');
     if (coverOnly && (doc?.tools?.[0] || doc?.tools?.[1]))
       throw Error('这是联动工程，请通过 studio.html 顶部的「打开工程」载入。');
