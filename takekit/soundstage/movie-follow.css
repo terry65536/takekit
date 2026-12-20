@@ -74,3 +74,43 @@
   #followTip { width: 100%; }
   #followArt { max-height: 39dvh; }
 }
+
+#followRail {
+  display: flex;
+  height: 12px;
+  background: #25292f;
+  position: relative;
+  margin: 10px 2px 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+#followRail i { flex: 1; background: #57b69f; }
+#followRail i[data-kind="anchor"] { background: #ffe89a; }
+#followRail i[data-kind="missing"] {
+  background: repeating-linear-gradient(120deg, #e88654 0 4px, #be6138 4px 7px);
+  background-attachment: fixed;
+}
+#followRail i[data-kind="estimated"] { background: #cb96e1; }
+#followRail::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  height: 18px;
+  border-radius: 2px;
+  width: 3px;
+  background: white;
+  box-shadow: 0 0 0 1px #142029a6;
+  left: calc(var(--at) - 1.5px);
+}
+#followKind { font-size: 13px; color: #8de6ce; }
+#followKind[data-kind="missing"] { color: #ffb181; }
+#followKind[data-kind="estimated"] { color: #edbbff; }
+#followBridge { color: #f2ceff; border: 1px solid #825a9c; background: #34283f; }
+#followPick:not([hidden]) + #followReview:not([hidden]) { margin-top: 10px; }
+#followBox .followActions button { padding: 9px 12px; font-size: 14px; }
+@media(max-width:530px) {
+  #followBox .followActions { gap: 7px; }
+  #followBox .followActions button { padding: 7px 9px; }
+  #followReview { gap: 6px; }
+  #followReview #followSeek { min-width: 38px; }
+}

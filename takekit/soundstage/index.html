@@ -860,14 +860,19 @@
             </div>
             <div id="followReview" hidden>
               <label for="followSeek">检查轨迹</label>
+              <span id="followKind"></span>
               <input id="followSeek" type="range" min="0" step="1" />
               <output id="followAt" for="followSeek"></output>
             </div>
+            <div id="followRail" hidden aria-hidden="true"></div>
             <progress id="followProgress" max="1" hidden></progress>
             <p id="followNote" role="status"></p>
             <div class="followActions">
               <small id="followTip">分析仅在本机进行</small>
               <button id="followRedo" hidden>重新选点</button>
+              <button id="followBack" hidden>撤回一步</button>
+              <button id="followNext" hidden>定位缺口</button>
+              <button id="followBridge" hidden>估算这段</button>
               <button class="primary" id="followRun" disabled>开始跟随</button>
               <button class="primary" id="followApply" hidden>应用关键帧</button>
             </div>
@@ -1022,7 +1027,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.22.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.23.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>

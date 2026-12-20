@@ -1,4 +1,4 @@
-# TakeKit 1.22 · UP 主的三件套
+# TakeKit 1.23 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,21 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 气球被云挡住了，怎么继续跟拍？
+
+打开 [工作台](studio.html)，载入 [《穿云》起始工程](examples/Cloud-Pass-start.takekit)。第一句已停在第 17 帧。
+
+1. 点「目标跟随」，点气球上的菱形，再点「开始跟随」。橙色代表缺口，已跟随的部分会保留。
+2. 拖动「检查轨迹」到第 66 帧，再点同一颗菱形，选「从这里续跟」。这次只分析当前缺口。可用「定位缺口」跳转，或「撤回一步」重做补选。
+3. 中间仍有一段看不到目标。确认缺口两侧都是同一个气球，再点「估算这段」。只有两端都有位置时才能估算。紫色虚线按两端的时间和位置插值。遇到切镜或突然折返，请改用手动关键帧。
+4. 拖动滑块检查绿色取景框。满意后点「应用关键帧」，仍可微调或撤销。第二句可在第 90 帧和第 141 帧重复练习。
+
+![气球藏在云后，紫色虚线标出估算区间](previews/recovery.png)
+
+[补点界面](previews/recovery-gap.png) · [窄屏预览](previews/recovery-mobile.png) · [已完成工程](examples/Cloud-Pass-recovered.takekit) · [两条竖屏短片](examples/Cloud-Pass-recovered.zip)
+
+估算区间只在核对时标注。保存批量工程会保留完整原片和可编辑的取景关键帧。未应用的草稿、选框和估算标记不会保存。
 
 ## 点一下气球，让竖屏镜头跟着它走
 
@@ -309,7 +324,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs tests/movie-batch.test.cjs tests/movie-covers.test.cjs tests/batch-project.test.cjs tests/reframe.test.cjs tests/motion.test.cjs tests/follow.test.cjs tests/recovery.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -336,6 +351,7 @@ python tests/batch_project.py
 python tests/reframe.py
 python tests/motion.py
 python tests/follow.py
+python tests/recovery.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py

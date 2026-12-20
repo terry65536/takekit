@@ -165,14 +165,15 @@
 
   // Greedily insert the largest display-time interpolation error first.
   // Retaining the seed makes it easy to refine the original target.
-  function simplify(points, seed) {
-    const keep = [...new Set([0, seed, points.length - 1])].sort((a, b) => a - b);
+  function simplify(points, seed, mandatory = [seed]) {
+    const keep = [...new Set([0, ...mandatory, points.length - 1])].sort((a, b) => a - b);
     while (keep.length < 24) {
       let error = 1.15, next = null;
       for (let j = 1; j < keep.length; j++) {
         const left = keep[j - 1], right = keep[j];
         const a = points[left], b = points[right];
         for (let i = left + 1; i < right; i++) {
+          if (points[i].kind === 'estimated') continue;
           const p = points[i], t = (p.stamp - a.stamp) / (b.stamp - a.stamp);
           const delta = Math.abs(p.pan - (a.pan + (b.pan - a.pan) * t));
           if (delta > error) { error = delta; next = i; }
@@ -188,42 +189,118 @@
     }) };
   }
 
-  async function follow({ meta, layout, row, seed, point, size, signal, progress }) {
-    if (!layout?.axis) throw Error('请先选择需要裁切的画幅。');
+  // Gaps are half-open runs of sampled frames. Only a run bounded on both
+  // sides can be filled. Never extrapolate across a missing head or tail.
+  function gaps(points) {
+    const ranges = [];
+    let i = 0;
+    while (i < points.length) {
+      if (points[i].kind !== 'missing') { i++; continue; }
+      const from = i;
+      while (i < points.length && points[i].kind === 'missing') i++;
+      ranges.push({ from, to: i, bounded: from > 0 && i < points.length });
+    }
+    return ranges;
+  }
+
+  function suggestedIndex(gap) {
+    const t = gap.bounded ? .5 : gap.from ? .75 : .25;
+    return gap.from + Math.round((gap.to - gap.from - 1) * t);
+  }
+
+  function proposal(points, at) {
+    const missing = gaps(points);
+    const mandatory = new Set([0, points.length - 1]);
+    const filled = [];
+    for (const [i, p] of points.entries()) {
+      if (p.kind === 'anchor') mandatory.add(i);
+      if (p.kind !== 'estimated') continue;
+      if (points[i - 1]?.kind !== 'estimated') {
+        filled.push({ from: i, to: i + 1 });
+        mandatory.add(i - 1);
+      }
+      filled.at(-1).to = i + 1;
+      if (points[i + 1]?.kind !== 'estimated') mandatory.add(i + 1);
+    }
+    if (mandatory.size > 24) throw Error('必须保留的点超过 24 个，请减少补点或缩短片段。');
+    let path = null;
+    if (!missing.length) {
+      path = simplify(points, at, [...mandatory]);
+      const residual = Math.max(...points.map(p => Math.abs(
+        p.pan - MovieReframe.positionAt(path, p.stamp),
+      )));
+      if (residual > 6) throw Error('这段移动太复杂，24 个点无法表达。请缩短选区后重试。');
+    }
+    return { points, path, at, missing, filled };
+  }
+
+  // A visual estimate is never used as an image template. Keep the evidence
+  // from either side untouched. Interpolate the crop itself, in source time.
+  function bridge(draft, index) {
+    const gap = draft.missing.find(g => g.from <= index && index < g.to);
+    if (!gap?.bounded) throw Error('请先在缺口另一侧补选目标。');
+    const points = draft.points.slice();
+    const a = points[gap.from - 1], b = points[gap.to];
+    for (let i = gap.from; i < gap.to; i++) {
+      const { frame, stamp } = points[i];
+      const t = (stamp - a.stamp) / (b.stamp - a.stamp);
+      points[i] = {
+        frame, stamp, kind: 'estimated',
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        pan: a.pan + (b.pan - a.pan) * t,
+      };
+    }
+    return proposal(points, index);
+  }
+
+  async function prepare({ meta, row, seed, signal, progress }) {
     const frames = sampleFrames(row.from, row.to, seed);
-    const { planes, width, height } = await read(meta, frames, signal, n => progress(n * .45));
+    const buffer = await read(meta, frames, signal, n => progress(n * .45));
+    return { ...buffer, frames };
+  }
+
+  // A new anchor searches only its own gap. Nothing is committed until
+  // both search directions complete, so cancellation preserves the draft.
+  async function follow({ meta, layout, seed, point, size, signal, progress,
+    buffer, draft, row }) {
+    if (!layout?.axis) throw Error('请先选择需要裁切的画幅。');
+    const { planes, width, height, frames } = buffer ??
+      await prepare({ meta, row, seed, signal, progress });
+    signal.throwIfAborted();
     const at = frames.indexOf(seed);
-    const locations = Array(frames.length);
+    const points = draft ? draft.points.slice() :
+      frames.map(frame => ({ frame, stamp: meta.times[frame], kind: 'missing' }));
+    if (points[at]?.kind !== 'missing') throw Error('请选择标有缺口的采样帧。');
     const x = Math.round(point.x * (width - 1)), y = Math.round(point.y * (height - 1));
     const radius = Math.max(3, Math.round(Math.min(width, height) * size / 200));
     const find = tracker(planes.get(seed), width, height, x, y, radius);
-    locations[at] = { x, y };
+    function mark(i, hit, kind) {
+      const x = hit.x / (width - 1), y = hit.y / (height - 1);
+      const pan = MovieReframe.focus(meta, layout, layout.axis === 'x' ? x : y);
+      points[i] = { ...points[i], kind, x, y, pan };
+    }
+    mark(at, { x, y }, 'anchor');
     let done = 1;
+    const total = draft ? draft.missing.reduce((n,g) => n + g.to - g.from, 0) : frames.length;
     for (const step of [1, -1]) {
-      for (let i = at + step; i >= 0 && i < frames.length; i += step) {
+      let previous = { x, y };
+      for (let i = at + step; points[i]?.kind === 'missing'; i += step) {
         signal.throwIfAborted();
-        const hit = find(planes.get(frames[i]), locations[i - step]);
-        if (!hit) throw Error('原片第 ' + (frames[i] + 1) +
-          ' 帧附近无法可靠匹配。请换个特征或缩小范围，原取景已保留。');
-        locations[i] = hit;
+        const hit = find(planes.get(frames[i]), previous);
+        if (!hit) break;
+        mark(i, hit, 'matched');
+        previous = hit;
         if (++done % 5 === 0) {
-          progress(.45 + .55 * done / frames.length);
+          progress(.45 + .55 * done / total);
           await yieldTask();
         }
       }
     }
     signal.throwIfAborted();
-    const points = locations.map((hit, i) => {
-      const x = hit.x / (width - 1), y = hit.y / (height - 1);
-      const pan = MovieReframe.focus(meta, layout, layout.axis === 'x' ? x : y);
-      return { x, y, pan, frame: frames[i], stamp: meta.times[frames[i]] };
-    });
-    const path = simplify(points, at);
-    const residual = Math.max(...points.map(p => Math.abs(
-      p.pan - MovieReframe.positionAt(path, p.stamp),
-    )));
-    if (residual > 6) throw Error('这段移动太复杂，24 个点无法表达。请缩短选区后重试。');
-    return { points, path, at };
+    return proposal(points, at);
   }
-  root.MovieFollow = { tracker, sampleFrames, simplify, follow };
+  root.MovieFollow = {
+    tracker, sampleFrames, simplify, prepare, follow, gaps, suggestedIndex, bridge, proposal,
+  };
 })(globalThis);
