@@ -67,7 +67,7 @@
     sub.value = draft?.sub ?? art.sub;
     $('batchCopyLine').textContent = '第 ' + preview.number + ' 句 · 封面文案';
   }
-  function focusRow(row) {
+  function focusRow(row, cursor) {
     preview = row;
     const cur = list.querySelector('[aria-pressed="true"]');
     cur?.setAttribute('aria-pressed', 'false');
@@ -75,7 +75,7 @@
     $('batchCurrent').textContent = '第 ' + row.number + ' 句';
     seek.min = row.from;
     seek.max = row.to - 1;
-    seek.value = covers.checked ? (frames.get(row.number) ?? row.center) : row.center;
+    seek.value = cursor ?? (covers.checked ? (frames.get(row.number) ?? row.center) : row.center);
     updateCopy();
     locate();
   }
@@ -179,22 +179,62 @@
     showList();
     summary();
   }
-  function open(data) {
+  function snapshot() {
+    if (!box.open || !model || job) throw Error('请先结束当前导出。');
+    const { times } = model.meta;
+    const cursor = seek.valueAsNumber;
+    return {
+      pad: +pad.value,
+      burn: burn.checked,
+      covers: covers.checked,
+      ratio: +aspect.value,
+      theme: +theme.value,
+      focus: preview.number,
+      cursor,
+      stamp: times[cursor],
+      rows: rows.map(({ number, from, to }) => {
+        const frame = frames.get(number) ?? null;
+        return {
+          number,
+          from,
+          to,
+          selected: selected.has(number),
+          frame,
+          stamp: frame === null ? null : times[frame],
+          copy: copy.has(number) ? { ...copy.get(number) } : null,
+        };
+      }),
+    };
+  }
+  function open(data, draft) {
     if (box.open || !data.timing.ranges.length) return;
     model = data;
-    pad.value = '0';
-    burn.checked = true;
-    covers.checked = false;
+    const saved = draft?.batch;
+    pad.value = String(saved?.pad ?? 0);
+    burn.checked = saved?.burn ?? true;
+    covers.checked = saved?.covers ?? false;
     copy.clear();
     frames.clear();
-    theme.value = '-1';
-    aspect.value =
-      data.meta.height > data.meta.width ? '3' : data.meta.height === data.meta.width ? '4' : '0';
+    theme.value = String(saved?.theme ?? -1);
+    aspect.value = String(
+      saved?.ratio ??
+        (data.meta.height > data.meta.width ? 3 : data.meta.height === data.meta.width ? 4 : 0),
+    );
     search.value = '';
     progress.hidden = true;
-    rows = MovieBatch.plan(data.meta, data.timing, 0);
-    selected = new Set(rows.map((r) => r.number));
-    preview = rows.find((r) => r.from <= data.index && data.index < r.to) ?? rows[0];
+    rows = draft?.rows ?? MovieBatch.plan(data.meta, data.timing, 0);
+    selected = new Set();
+    if (saved) {
+      for (const r of saved.rows) {
+        if (r.selected) selected.add(r.number);
+        if (r.frame !== null) frames.set(r.number, r.frame);
+        if (r.copy) copy.set(r.number, { ...r.copy });
+      }
+      preview = rows.find((r) => r.number === saved.focus);
+    } else {
+      for (const r of rows) selected.add(r.number);
+      preview = rows.find((r) => r.from <= data.index && data.index < r.to) ?? rows[0];
+    }
     $('batchScope').textContent =
       (data.meta.trim ? '选区内' : '整片') + ' · ' + rows.length + ' 句';
     art.width = data.meta.width;
@@ -227,10 +267,19 @@
     box.showModal();
     box.scrollTop = list.scrollTop = 0;
     showList();
-    focusRow(preview);
+    focusRow(preview, saved?.cursor);
     $(preview.id).scrollIntoView({ block: 'nearest' });
     box.scrollTop = 0;
     summary();
+    if (saved)
+      status(
+        '已恢复批量工程 · 第 ' +
+          preview.number +
+          ' 句 · 原片第 ' +
+          (saved.cursor + 1) +
+          ' 帧。' +
+          (selected.size ? '' : '请先勾选要导出的句子。'),
+      );
   }
   function close() {
     if (job) {
@@ -306,6 +355,7 @@
     }
   }
   save.onclick = download;
+  $('batchSaveProject').onclick = () => MovieProject.save();
   $('batchClose').onclick = close;
   box.oncancel = (e) => {
     e.preventDefault();
@@ -341,5 +391,10 @@
     focusRow(preview);
   };
   search.oninput = showList;
-  root.MovieBatchUI = { open };
+  root.MovieBatchUI = {
+    open,
+    snapshot,
+    busy: () => !!job,
+    saved: () => status('已请求下载批量工程，请确认保存完成后再关闭。'),
+  };
 })(globalThis);

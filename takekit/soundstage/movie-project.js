@@ -28,12 +28,29 @@
     cancel.textContent = '返回';
     cancel.focus();
   }
-  function describe({ file, state: { movie: m } }) {
+  function describe({ file, state: { movie: m, batch } }) {
     const time = CueRuler.stamp(Math.round(m.stamp / 1000))
       .replace(',', '.')
       .replace(/^00:/, '');
     const range = m.first === m.last ? m.first + 1 : m.first + 1 + '–' + (m.last + 1);
-    $('movieAt').textContent = time + '　·　第 ' + (m.frame + 1) + ' / ' + m.frames + ' 帧';
+    $('movieAt').textContent =
+      (batch ? '主视频 · ' : '') + time + '　·　第 ' + (m.frame + 1) + ' / ' + m.frames + ' 帧';
+    const info = $('movieBatchInfo');
+    info.hidden = !batch;
+    info.textContent = batch
+      ? '批量预览 · 第 ' +
+        batch.focus +
+        ' 句 · 原片第 ' +
+        (batch.cursor + 1) +
+        ' 帧\n已选 ' +
+        batch.rows.filter((r) => r.selected).length +
+        ' / ' +
+        batch.rows.length +
+        ' 句 · ' +
+        (batch.pad ? '留白 ' + batch.pad + ' 帧' : '不留白') +
+        ' · ' +
+        (batch.covers ? CoverSeries.labels[batch.ratio] + ' 封面' : '不导出封面')
+      : '';
     $('movieLook').textContent =
       '第 ' +
       range +
@@ -54,12 +71,13 @@
   }
   async function review(file) {
     const mixing = $('mixBox').open;
+    const savingBatch = !file && $('batchBox').open;
     if (
       box.open ||
       recording ||
       $('exportBox').open ||
       ($('lyricBox').open && !mixing) ||
-      MovieLyrics.blocked()
+      (savingBatch ? MovieBatchUI.busy() : MovieLyrics.blocked())
     )
       return;
     MovieLyrics.pause();
@@ -74,6 +92,8 @@
     try {
       const doc = file ? await TakeProject.unpack(file, { movieOnly: true }) : null;
       const tool = doc ? doc.tools[0] : MovieLyrics.snapshot();
+      const batch = tool.state.batch;
+      if (batch) $('movieTitle').textContent = file ? '打开批量工程' : '保存批量工程';
       name.value =
         doc?.name ??
         tool.name ??
@@ -85,8 +105,12 @@
         file
           ? mixing
             ? '将替换当前视频和未保存的歌词草稿。确定继续吗？'
-            : '将打开视频和歌词草稿，保留已应用的歌词及声景音频。'
-          : '包含原片全长、原声和完整歌词，未选中的句子也会保留。其他工具和另配的音频不会打包。分享前请检查素材。',
+            : batch
+              ? '将恢复批量窗口和各句的选帧、文案与勾选。保留已应用的歌词及声景音频。'
+              : '将打开视频和歌词草稿，保留已应用的歌词及声景音频。'
+          : batch
+            ? '包含整段原片、原声、完整歌词和全部封面修改，未勾选的句子也会保留。搜索词不保存。只分享成品请用「下载 ZIP」。'
+            : '包含原片全长、原声和完整歌词，未选中的句子也会保留。其他工具和另配的音频不会打包。分享前请检查素材。',
         !!file && mixing,
       );
       ok.textContent = file ? '确认打开' : '下载 .takekit';
@@ -118,7 +142,8 @@
           }
           lock(false);
           close();
-          if (!file) $('mixStatus').textContent = '已请求下载工程，请确认保存完成后再关闭。';
+          if (savingBatch) MovieBatchUI.saved();
+          else if (!file) $('mixStatus').textContent = '已请求下载工程，请确认保存完成后再关闭。';
         } catch (e) {
           error(e);
         }

@@ -189,7 +189,48 @@
       }
     }
   }
-  // Versions 5 and 6 are portable overlay drafts. Keep other workspace assets separate.
+  // Validate structure here. Soundstage checks every row against decoded
+  // presentation timestamps and the rebuilt lyric timeline before committing.
+  function validateBatch(b, m) {
+    record(b, 'pad burn covers ratio theme focus cursor stamp rows');
+    check([0, 2, 5].includes(b.pad));
+    bool(b.burn);
+    bool(b.covers);
+    int(b.ratio, 0, 4);
+    int(b.theme, -1, 2);
+    int(b.focus, m.first + 1, m.last + 1);
+    int(b.stamp, 0, 300001000);
+    check(Array.isArray(b.rows) && b.rows.length && b.rows.length <= m.last - m.first + 1);
+    let last = m.first,
+      end = m.trim?.from ?? 0,
+      found = false;
+    for (const row of b.rows) {
+      record(row, 'number from to selected frame stamp copy');
+      int(row.number, last + 1, m.last + 1);
+      int(row.from, end, m.frames - 1);
+      int(row.to, row.from + 1, m.trim?.to ?? m.frames);
+      bool(row.selected);
+      if (row.frame === null) check(row.stamp === null);
+      else {
+        int(row.frame, row.from, row.to - 1);
+        int(row.stamp, 0, 300001000);
+      }
+      if (row.copy !== null) {
+        record(row.copy, 'title sub');
+        str(row.copy.title, 64);
+        str(row.copy.sub, 48);
+      }
+      if (b.focus === row.number) {
+        found = true;
+        int(b.cursor, row.from, row.to - 1);
+        if (b.covers && row.frame !== null) check(b.cursor === row.frame && b.stamp === row.stamp);
+      }
+      last = row.number;
+      end = row.to;
+    }
+    check(found);
+  }
+  // Movie drafts contain just the original video and editable settings.
   function validateMovie(doc) {
     const [tool, cues, cover] = doc.tools;
     check(doc.active === 0 && cues === null && cover === null && doc.series === null);
@@ -197,7 +238,7 @@
     record(tool.asset, 'name type');
     fileName(tool.asset.name);
     check(/\.(mp4|m4v)$/i.test(tool.asset.name) && tool.asset.type === 'video/mp4');
-    record(tool.state, 'lyrics movie');
+    record(tool.state, doc.version === 7 ? 'lyrics movie batch' : 'lyrics movie');
     const { lyrics, movie: m } = tool.state;
     record(lyrics, 'raw enabled delay mode color');
     check(lyrics.enabled === true && !!root.SoundLyrics);
@@ -205,7 +246,7 @@
     record(
       m,
       'first last zero bilingual effect position aspect offset y size plate frame stamp frames width height' +
-        (doc.version === 6 ? ' trim' : ''),
+        (doc.version >= 6 ? ' trim' : ''),
     );
     int(m.first, 0, track.entries.length - 1);
     int(m.last, m.first, track.entries.length - 1);
@@ -222,7 +263,7 @@
     int(m.size, 65, 140);
     check(m.size % 5 === 0);
     int(m.frames, 1, 40000);
-    if (doc.version === 6) {
+    if (doc.version === 6 || (doc.version === 7 && m.trim !== null)) {
       record(m.trim, 'from to');
       int(m.trim.from, 0, m.frames - 1);
       int(m.trim.to, m.trim.from + 1, m.frames);
@@ -232,10 +273,11 @@
     int(m.width, 16, 1920);
     int(m.height, 16, 1920);
     check(!(m.width % 2 || m.height % 2) && m.width * m.height <= 2073600);
+    if (doc.version === 7) validateBatch(tool.state.batch, m);
   }
   function validate(doc) {
     check(
-      [1, 2, 3, 4, 5, 6].includes(doc?.version),
+      [1, 2, 3, 4, 5, 6, 7].includes(doc?.version),
       '工程版本不受支持，请使用对应版本的 TakeKit。',
     );
     const modern = doc.version >= 3;
@@ -270,9 +312,11 @@
   function prepare(name, active, tools) {
     const series = tools[2]?.series;
     const version = Object.hasOwn(tools[0]?.state ?? {}, 'movie')
-      ? Object.hasOwn(tools[0].state.movie ?? {}, 'trim')
-        ? 6
-        : 5
+      ? Object.hasOwn(tools[0].state, 'batch')
+        ? 7
+        : Object.hasOwn(tools[0].state.movie ?? {}, 'trim')
+          ? 6
+          : 5
       : Object.hasOwn(tools[0]?.state ?? {}, 'lyrics')
         ? 4
         : series || !tools[0]
@@ -394,7 +438,7 @@
     } catch {
       throw Error(invalid);
     }
-    if (movieOnly && ![5, 6].includes(doc?.version))
+    if (movieOnly && ![5, 6, 7].includes(doc?.version))
       throw Error('此处仅打开歌词视频工程。其他工程请用工作台 studio.html 打开。');
     if (coverOnly && (doc?.tools?.[0] || doc?.tools?.[1]))
       throw Error('这是联动工程，请通过 studio.html 顶部的「打开工程」载入。');

@@ -323,7 +323,7 @@
     }
   }
   function snapshot() {
-    if (!dlg.open || blocked() || !clip || !timing || clip.video.seeking)
+    if (!dlg.open || pending || job || !clip || !timing || clip.video.seeking)
       throw Error('请先载入视频，确认时间设置后再保存。');
     pause();
     const { width, height, times, file } = clip;
@@ -340,7 +340,15 @@
       size: size.valueAsNumber,
       plate: plate.checked,
     };
-    return { file, state: { lyrics: LyricsUI.state(), movie }, name: clip.name };
+    const state = { lyrics: LyricsUI.state(), movie };
+    if ($('batchBox').open) {
+      movie.trim ??= null;
+      state.batch = MovieBatchUI.snapshot();
+      const title =
+        clip.batchName ?? (clip.name || file.name.replace(/\.[^.]*$/, '')).slice(0, 55) + ' · 批量';
+      return { file, state, name: title };
+    }
+    return { file, state, name: clip.name };
   }
   async function restore({ file, state, name }) {
     if (blocked() || recording || $('exportBox').open || ($('lyricBox').open && !dlg.open))
@@ -350,14 +358,18 @@
     const staged = await stage(file, new AbortController().signal, m);
     try {
       // Complete the timeline and media checks before touching any current draft.
-      M.plan(bundle, staged, m.offset, m.trim);
       staged.trim = m.trim ?? null;
+      const plan = M.plan(bundle, staged, m.offset, staged.trim);
+      const draft = state.batch
+        ? { batch: state.batch, rows: MovieBatch.resume(staged, plan, state.batch) }
+        : null;
       const ms = m.stamp / 1000;
       const next = KaraokeUI.open(LyricsUI.resume(lyrics), m, ms - m.offset);
       if (!next) throw Error('无法恢复该歌词选段。');
       const old = clip;
       clip = staged;
-      clip.name = name;
+      if (draft) clip.batchName = name;
+      else clip.name = name;
       attach(clip);
       index = m.frame;
       offset.value = m.offset;
@@ -365,6 +377,7 @@
       size.value = m.size;
       plate.checked = m.plate;
       open(next, ms, true);
+      if (draft) openBatch(draft);
       release(old?.video);
     } catch (e) {
       if (clip !== staged) release(staged.video);
@@ -548,21 +561,25 @@
     });
   };
   $('mixSave').onclick = exportMovie;
-  $('mixBatch').onclick = () => {
+  function openBatch(draft) {
     if (blocked() || compare || !timing?.frames) return;
     pause();
-    MovieBatchUI.open({
-      meta: clip,
-      timing,
-      draw,
-      index,
-      sampleTime,
-      onClose: () => {
-        showFrame();
-        sync();
+    MovieBatchUI.open(
+      {
+        meta: clip,
+        timing,
+        draw,
+        index,
+        sampleTime,
+        onClose: () => {
+          showFrame();
+          sync();
+        },
       },
-    });
-  };
+      draft,
+    );
+  }
+  $('mixBatch').onclick = () => openBatch();
   $('mixClose').onclick = close;
   dlg.oncancel = (e) => {
     e.preventDefault();
@@ -627,7 +644,10 @@
     restore,
     snapshot,
     rename(name) {
-      if (clip) clip.name = name;
+      if (clip) {
+        if ($('batchBox').open) clip.batchName = name;
+        else clip.name = name;
+      }
     },
     discard,
     remember(s) {

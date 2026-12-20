@@ -111,7 +111,16 @@
       label.style.color = colors[i];
       label.textContent = ['声景', '字幕尺', '封面台'][i];
       const s = tool.state;
-      if (s.movie)
+      if (s.batch)
+        detail.textContent =
+          '批量工程 · 已选 ' +
+          s.batch.rows.filter((r) => r.selected).length +
+          ' / ' +
+          s.batch.rows.length +
+          ' 句 · 预览第 ' +
+          (s.batch.cursor + 1) +
+          ' 帧';
+      else if (s.movie)
         detail.textContent =
           (s.movie.trim
             ? '视频选段 · ' + (s.movie.trim.to - s.movie.trim.from) + ' 帧 · '
@@ -196,11 +205,13 @@
       seriesReview(doc.tools[2], !!file);
       summary.className = file ? 'warning' : '';
       const movie = doc.tools[0]?.state.movie;
-      summary.textContent = movie
-        ? '将打开歌词视频草稿，保留工作台的音频、已应用歌词、字幕和封面。'
-        : file
-          ? '打开后会替换当前工作台的内容，未保存的编辑会丢失。若要先保存，请点取消。'
-          : '工程包含上方素材原件和已应用的编辑，仅下载到本机。分享前请检查文件名和私人内容。';
+      summary.textContent = doc.tools[0]?.state.batch
+        ? '将恢复批量窗口、各句选帧和封面文案。工程包含完整原片与歌词。'
+        : movie
+          ? '将打开歌词视频草稿，保留工作台的音频、已应用歌词、字幕和封面。'
+          : file
+            ? '打开后会替换当前工作台的内容，未保存的编辑会丢失。若要先保存，请点取消。'
+            : '工程包含上方素材原件和已应用的编辑，仅下载到本机。分享前请检查文件名和私人内容。';
       confirm.textContent = file ? '确认打开' : '下载 .takekit';
       confirm.disabled = cancel.disabled = input.disabled = working = false;
       confirm.onclick = async () => {

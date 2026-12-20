@@ -532,6 +532,7 @@
             <div class="movieResume">
               <strong id="movieAt"></strong>
               <div id="movieLook"></div>
+              <div id="movieBatchInfo" hidden></div>
               <div id="movieMedia"></div>
             </div>
           </section>
@@ -678,7 +679,10 @@
               <span class="num">SOUNDSTAGE　/　ZIP</span>
               <h2 id="batchTitle">按句批量导出</h2>
             </div>
-            <button id="batchClose">返回视频</button>
+            <div class="row batchProjectActions">
+              <button id="batchSaveProject">保存批量工程</button>
+              <button id="batchClose">返回视频</button>
+            </div>
           </div>
           <div class="batchBody">
             <div class="batchPreview">
@@ -916,7 +920,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.18.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.19.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>

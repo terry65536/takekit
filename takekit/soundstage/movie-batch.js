@@ -34,6 +34,30 @@
       };
     });
   }
+  function resume(meta, timing, batch) {
+    const rows = plan(meta, timing, batch.pad);
+    const mismatch = () => {
+      throw Error('批量工程与原片帧时间或歌词范围不符，请检查原文件。');
+    };
+    if (
+      !rows.length ||
+      rows.length !== batch.rows.length ||
+      meta.times[batch.cursor] !== batch.stamp
+    )
+      mismatch();
+    for (const [i, row] of rows.entries()) {
+      const saved = batch.rows[i];
+      if (
+        saved.number !== row.number ||
+        saved.from !== row.from ||
+        saved.to !== row.to ||
+        (saved.frame !== null && meta.times[saved.frame] !== saved.stamp) ||
+        (row.number === batch.focus && batch.covers && batch.cursor !== (saved.frame ?? row.center))
+      )
+        mismatch();
+    }
+    return rows;
+  }
   function prepare(rows) {
     if (!rows.length) throw Error('请至少选择一句歌词。');
     return rows.map((row) => M.subtitle({ cues: [row.cue], length: row.duration }));
@@ -117,5 +141,5 @@
     signal.throwIfAborted();
     return blob;
   }
-  root.MovieBatch = { plan, prepare, collect, exportZip };
+  root.MovieBatch = { plan, resume, prepare, collect, exportZip };
 })(globalThis);
