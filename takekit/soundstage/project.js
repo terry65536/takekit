@@ -193,12 +193,12 @@
   // presentation timestamps and the rebuilt lyric timeline before committing.
   function validateBatch(b, m, version) {
     const reframe = version >= 8;
-    let hasMotion = false;
+    let hasMotion = false, hasEstimates = false;
     record(b, 'pad burn covers ratio theme focus cursor stamp rows' + (reframe ? ' output' : ''));
     if (reframe) {
       const o = b.output;
       record(o, 'aspect mode position showCover');
-      const original = version === 9 && o.aspect === 'source';
+      const original = version >= 9 && o.aspect === 'source';
       check((original || ['9:16', '1:1', '16:9'].includes(o.aspect)) &&
         ['fit', 'crop'].includes(o.mode));
       if (original) check(o.showCover === b.covers);
@@ -219,15 +219,32 @@
       found = false;
     for (const row of b.rows) {
       record(row, 'number from to selected frame stamp copy' +
-        (reframe ? ' pan' : '') + (version === 9 ? ' motion' : ''));
+        (reframe ? ' pan' : '') + (version >= 9 ? ' motion' : ''));
       if (reframe) int(row.pan, 0, 100);
       int(row.number, last + 1, m.last + 1);
       int(row.from, end, m.frames - 1);
       int(row.to, row.from + 1, m.trim?.to ?? m.frames);
-      if (version === 9 && row.motion !== null) {
+      if (version >= 9 && row.motion !== null) {
         hasMotion = true;
         const path = row.motion;
-        record(path, 'curve keys');
+        const flagged = version === 10 && Object.hasOwn(path, 'estimates');
+        record(path, flagged ? 'curve keys estimates' : 'curve keys');
+        if (flagged) {
+          hasEstimates = true;
+          const spans = path.estimates;
+          check(Array.isArray(spans) && spans.length >= 1 && spans.length <= 23);
+          let first = row.from + 1, earliest = 1;
+          for (const e of spans) {
+            record(e, 'from to startUs endUs reviewedFor');
+            int(e.from, first, row.to - 2);
+            int(e.to, e.from + 1, row.to - 1);
+            int(e.startUs, earliest, 300001000);
+            int(e.endUs, e.startUs + 1, 300001000);
+            check([null, '9:16', '16:9', '1:1'].includes(e.reviewedFor));
+            first = e.to + 1;
+            earliest = e.endUs + 1;
+          }
+        }
         check(['linear', 'smooth'].includes(path.curve));
         check(Array.isArray(path.keys) && path.keys.length > 0 && path.keys.length <= 24);
         let next = row.from, stamp = 0;
@@ -260,7 +277,7 @@
       last = row.number;
       end = row.to;
     }
-    check(found && (version !== 9 || hasMotion));
+    check(found && (version < 9 || hasMotion) && (version < 10 || hasEstimates));
   }
   // Movie drafts contain just the original video and editable settings.
   function validateMovie(doc) {
@@ -309,7 +326,7 @@
   }
   function validate(doc) {
     check(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(doc?.version),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(doc?.version),
       '工程版本不受支持，请使用对应版本的 TakeKit。',
     );
     const modern = doc.version >= 3;
@@ -348,7 +365,7 @@
         ? Object.hasOwn(tools[0].state.batch ?? {}, 'output')
           ? Array.isArray(tools[0].state.batch.rows) &&
             tools[0].state.batch.rows.some((row) => row?.motion)
-            ? 9
+            ? (tools[0].state.batch.rows.some(row => row?.motion?.estimates) ? 10 : 9)
             : 8
           : 7
         : Object.hasOwn(tools[0].state.movie ?? {}, 'trim')
@@ -475,7 +492,7 @@
     } catch {
       throw Error(invalid);
     }
-    if (movieOnly && ![5, 6, 7, 8, 9].includes(doc?.version))
+    if (movieOnly && ![5, 6, 7, 8, 9, 10].includes(doc?.version))
       throw Error('此处仅打开歌词视频工程。其他工程请用工作台 studio.html 打开。');
     if (coverOnly && (doc?.tools?.[0] || doc?.tools?.[1]))
       throw Error('这是联动工程，请通过 studio.html 顶部的「打开工程」载入。');

@@ -50,6 +50,8 @@
       if (
         saved.number !== row.number ||
         saved.motion?.keys.some((k) => k.stamp !== meta.times[k.frame]) ||
+        saved.motion?.estimates?.some(e =>
+          e.startUs !== meta.times[e.from] || e.endUs !== meta.times[e.to]) ||
         saved.from !== row.from ||
         saved.to !== row.to ||
         (saved.frame !== null && meta.times[saved.frame] !== saved.stamp) ||

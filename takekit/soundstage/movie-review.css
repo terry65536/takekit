@@ -1,0 +1,50 @@
+#reviewSmall:empty, #reviewWide:empty, #reviewSmall:has([hidden]), #reviewWide:has([hidden]) {
+  display: none;
+}
+#reviewCard:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #594868;
+  background: linear-gradient(120deg,#292331,#212128);
+}
+#reviewCard .between { gap: 6px; }
+#reviewCard strong { color:#f0cafc;font-size:15px }
+#reviewTotal { color:#eee3f9;font-size:13px;font-variant-numeric:tabular-nums }
+#reviewCard .reviewTrack { height:4px; background:#504355;overflow:hidden;border-radius:4px }
+#reviewMeter { display:block;height:100%;background:var(--accent) }
+#reviewCard select {
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:8px;
+  background:#18171e;
+  border-color:#544962;
+  font-size:14px;
+  text-overflow:ellipsis;
+}
+#reviewCard .row { gap:7px; }
+#reviewCard button { min-height:32px;font-size:13px;padding:6px 10px;white-space:normal }
+#reviewCard button:disabled { opacity:.5;cursor:default }
+#reviewCard .row button { flex:auto }
+#reviewCard #reviewNext { color:#efc6ff;background:#43314f;border-color:#705785 }
+#reviewCard #reviewMark:not(.done):enabled { color:#0d2a24;background:var(--accent) }
+#reviewCard #reviewCsv { min-height:20px;padding:0;color:#eac1f9 }
+#reviewPending, #reviewHint { font-size:12px;color:#d2c9dd }
+#reviewHint { min-height:18px;font-variant-numeric:tabular-nums }
+#reviewBands, #reviewBands i { position:absolute;inset:0;pointer-events:none }
+#reviewBands i {
+  min-width:2px;
+  background:repeating-linear-gradient(120deg,#dfa5fc42 0 5px,#dfa5fc26 5px 9px);
+  border-inline:1px dashed #da99f7;
+}
+#reviewBands i.done { background:#74e4bd24;border-inline:1px solid #8de6ce }
+#reviewSmall { margin:10px 0 }
+@media(max-width:480px) {
+  #reviewCard:not([hidden]) { gap:7px;padding:10px }
+  #reviewCard .row { gap:5px }
+  #reviewCard .row button { padding:6px 7px }
+  #reviewCard select { font-size:13px }
+}

@@ -35,6 +35,7 @@
     }),
     pans,
     status,
+    changed: () => review.reload(),
     go(i) {
       const changed = i !== seek.valueAsNumber;
       seek.value = i;
@@ -44,6 +45,20 @@
         paint();
       }
     },
+  });
+  const review = MovieReviewUI.create({
+    current: () => ({
+      rows, selected, row: preview, frame: seek.valueAsNumber,
+      times: model.meta.times, paths: motion.paths, aspect: shape.value,
+      enabled: !!layout?.axis && mode.value === 'crop' && !showCover,
+    }),
+    focus(row, frame) {
+      focusRow(row, frame);
+      if (matchMedia('(max-width: 800px)').matches)
+        $('batchScreen').scrollIntoView({ block: 'nearest' });
+    },
+    mark: path => motion.apply(path),
+    preview: span => playLine(null, span),
   });
   const guide = $('batchGuide'),
     screenBox = $('batchScreen');
@@ -158,6 +173,7 @@
     $('batchCrop').hidden = showCover || !layout?.axis || mode.value !== 'crop';
     play.hidden = showCover || !layout;
     motion.sync();
+    review.sync();
     $('batchFrames').textContent = showCover
       ? '封面 · 原片第 ' + (seek.valueAsNumber + 1) + ' 帧'
       : layout
@@ -177,13 +193,14 @@
     play.textContent = '▶ 试看';
     play.setAttribute('aria-pressed', 'false');
   }
+  let reviewing = null;
   function finish() {
     if (!playing) return;
     pause();
-    seek.value = preview.to - 1;
+    seek.value = reviewing?.middle ?? (preview.to - 1);
     locate();
   }
-  function playLine() {
+  function playLine(event, span) {
     if (playing) {
       pause();
       locate();
@@ -200,7 +217,7 @@
       if (!video.seeking) {
         const us = Math.round((metadata?.mediaTime ?? video.currentTime) * 1e6);
         const frame = MovieLayer.frameAt(model.meta.times, us);
-        if (frame >= row.to - 1) return finish();
+        if (frame >= (span?.end ?? row.to - 1)) return finish();
         if (frame >= row.from) {
           seek.value = frame;
           syncTime();
@@ -214,12 +231,14 @@
         ? target.requestVideoFrameCallback(tick)
         : requestAnimationFrame(tick);
     }
-    const resume = resumable;
+    const resume = !span && resumable;
+    if (resume) span = reviewing;
+    reviewing = span ?? null;
     resumable = false;
     playing = true;
     play.textContent = 'Ⅱ 暂停';
     play.setAttribute('aria-pressed', 'true');
-    if (!resume) seek.value = preview.from;
+    if (!resume) seek.value = span?.start ?? preview.from;
     syncTime();
     target.currentTime = model.sampleTime(model.meta, seek.valueAsNumber);
     schedule();
@@ -271,6 +290,7 @@
     return query ? rows.filter((r) => r.cue.text.toLowerCase().includes(query)) : rows;
   }
   function summary() {
+    review.reload();
     const picked = rows.filter((r) => selected.has(r.number));
     const duration = picked.reduce((total, r) => total + r.duration, 0);
     const projects = covers.checked ? MovieCovers.count(picked.length) : 0;
@@ -367,12 +387,17 @@
   function refresh() {
     const current = preview.number;
     const next = MovieBatch.plan(model.meta, model.timing, +pad.value);
-    const conflict = next.find((r) => motion.paths.get(r.number)?.keys.some(
-      (k) => k.frame < r.from || k.frame >= r.to,
-    ));
+    const conflict = next.find(r => {
+      const path = motion.paths.get(r.number);
+      return path?.keys.some(k => k.frame < r.from || k.frame >= r.to) ||
+        path?.estimates?.some(e => e.from <= r.from || e.to >= r.to);
+    });
     if (conflict) {
       pad.value = pad.dataset.applied;
-      status('第 ' + conflict.number + ' 句的留白内有关键帧。请先移除该点，再缩短留白。', true);
+      status('第 ' + conflict.number +
+        (motion.paths.get(conflict.number)?.estimates?.some(e => e.from <= conflict.from || e.to >= conflict.to)
+          ? ' 句的估算区间需要两侧的留白，请保留当前范围或重新跟随。'
+          : ' 句的留白内有关键帧。请先移除该点，再缩短留白。'), true);
       return;
     }
     pad.dataset.applied = pad.value;
@@ -515,6 +540,7 @@
       return;
     }
     pause();
+    review.reset();
     motion.reset();
     video.onended = null;
     const { onClose } = model;
@@ -542,6 +568,7 @@
     $('batchClose').textContent = value ? '取消导出' : '返回视频';
     if (!value) {
       motion.sync();
+      review.reload();
       $('batchAll').disabled = $('batchNone').disabled = !list.childElementCount;
       save.disabled = !selected.size;
     }

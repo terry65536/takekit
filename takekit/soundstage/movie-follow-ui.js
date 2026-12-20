@@ -289,7 +289,7 @@
   cancel.onclick = close;
   apply.onclick = () => {
     if (!result?.path || work) return;
-    const { path } = result, commit = data.apply;
+    const path = MovieReview.attach(result, data.meta.times), commit = data.apply;
     close();
     commit(path);
   };

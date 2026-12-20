@@ -59,6 +59,9 @@
           : '') +
         (batch.rows.some((r) => r.motion)
           ? ' · ' + batch.rows.reduce((n, r) => n + (r.motion?.keys.length ?? 0), 0) + ' 个取景关键帧'
+          : '') +
+        (batch.rows.some(r => r.motion?.estimates)
+          ? ' · ' + batch.rows.reduce((n,r) => n + (r.motion?.estimates?.length ?? 0), 0) + ' 段估算'
           : '')
       : '';
     $('movieLook').textContent =

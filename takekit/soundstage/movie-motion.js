@@ -2,7 +2,7 @@
   'use strict';
   // The editor and the encoder both evaluate the same source-time path.
   // Point arrays are replaced, never mutated, so undo can keep cheap snapshots.
-  function create({ current, go, status, pans }) {
+  function create({ current, go, status, pans, changed }) {
     const paths = new Map(), history = new Map();
     const edit = $('batchKey'), jump = $('batchKeys'), curve = $('batchCurve'),
       undo = $('batchUndo'), graph = $('batchGraph'), pane = $('batchMotion');
@@ -87,6 +87,7 @@
       if (path) paths.set(id, path);
       else paths.delete(id);
       if (pan !== undefined) pans.set(id, pan);
+      changed();
       go(current().frame);
     }
     function set(value, force = false) {
@@ -102,7 +103,7 @@
         return;
       }
       remember();
-      commit(path, path ? undefined : value);
+      commit(MovieReview.edited(get(), path, frame), path ? undefined : value);
     }
     edit.onclick = () => {
       const { frame } = current();
@@ -110,7 +111,7 @@
       if (!path?.keys.some(k => k.frame === frame)) return set(+slider.value, true);
       remember();
       const keys = path.keys.filter(k => k.frame !== frame);
-      if (keys.length) commit({ ...path, keys });
+      if (keys.length) commit(MovieReview.edited(path, { ...path, keys }, frame));
       else commit(null, +slider.value);
     };
     undo.onclick = () => {
@@ -118,7 +119,8 @@
       const stack = history.get(row.number);
       const previous = stack?.at(-1);
       if (!previous) return;
-      if (previous.path?.keys.some(k => k.frame < row.from || k.frame >= row.to)) {
+      if (previous.path?.keys.some(k => k.frame < row.from || k.frame >= row.to) ||
+          previous.path?.estimates?.some(e => e.from <= row.from || e.to >= row.to)) {
         status('上一次取景包含留白帧。请先恢复留白，再撤销。', true);
         return;
       }
@@ -127,7 +129,7 @@
     };
     curve.onchange = () => {
       remember();
-      commit({ ...get(), curve: curve.value });
+      commit(MovieReview.edited(get(), { ...get(), curve: curve.value }));
     };
     jump.onchange = () => {
       if (jump.value !== '') go(+jump.value);
@@ -137,6 +139,9 @@
       if (current().busy || !get()) return;
       const r = $('batchDots').getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width;
+      const t = current().meta.times;
+      const span = get().estimates?.find(e => x >= locateX(t[e.from]) && x < locateX(t[e.to]));
+      if (span) return go(Math.floor((span.from + span.to - 1) / 2));
       const distance = k => Math.abs(x - locateX(k.stamp));
       go(get().keys.reduce((a, b) => distance(a) < distance(b) ? a : b).frame);
     };

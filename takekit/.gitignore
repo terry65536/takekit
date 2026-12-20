@@ -35,3 +35,5 @@ node_modules/
 !examples/Sky-Drift-follow.takekit
 !examples/Cloud-Pass-start.takekit
 !examples/Cloud-Pass-recovered.takekit
+!examples/Cloud-Pass-review.takekit
+!examples/Cloud-Pass-progress.takekit
