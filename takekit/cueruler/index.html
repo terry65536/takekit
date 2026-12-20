@@ -10,6 +10,7 @@
     <title>字幕尺 · 时间轴校对 · CueRuler | TakeKit</title>
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="burn.css" />
+    <link rel="stylesheet" href="draft.css" />
     <style>
       :root {
         --accent: #82e6c2;
@@ -306,11 +307,12 @@
       </nav>
       <header class="head">
         <div>
-          <h1>字幕尺 · 时间轴校对</h1>
-          <p>同时拖入视频和 SRT / VTT，校对后导出带字幕的 MP4。</p>
+          <h1>字幕尺 · 制作与校对</h1>
+          <p>从纯文稿开始，或导入 SRT / VTT，校对后压入视频。</p>
         </div>
         <div class="actions">
-          <input type="file" id="file" accept=".srt,.vtt,text/vtt" hidden />
+          <button id="draftOpen">文稿打轴</button>
+          <input type="file" id="file" accept=".srt,.vtt,.txt,text/vtt" hidden />
           <button id="import">＋ 导入字幕</button
           ><input type="file" id="mediaFile" accept="video/*,audio/*" hidden /><button
             id="chooseMedia"
@@ -404,6 +406,130 @@
             </div>
           </aside>
         </div>
+        <dialog id="draftDialog" aria-labelledby="draftTitle">
+          <div class="between draftHead">
+            <div>
+              <span class="num">CUERULER　/　TXT</span>
+              <h2 id="draftTitle">文稿打轴</h2>
+            </div>
+            <button id="draftClose" class="link">取消</button>
+          </div>
+          <div class="draftBody">
+            <section class="draftLeft">
+              <div class="between draftFiles">
+                <strong id="draftFilename">未选择音视频</strong>
+                <input id="draftMediaFile" type="file" accept="video/*,audio/*" hidden />
+                <button id="draftChoose" class="link">选择音视频</button>
+              </div>
+              <div class="draftStage">
+                <video id="draftPlayer" playsinline preload="auto" hidden></video>
+                <div id="draftPlaceholder">
+                  <svg viewBox="0 0 120 52" aria-hidden="true">
+                    <path
+                      d="M5 26v2 M15 18v18 M25 11v30 M35 20v12 M45 4v44 M55 12v28 M65 21v10 M75 14v24 M85 7v38 M95 16v20 M105 22v8 M115 26v2"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="5"
+                    />
+                  </svg>
+                  <p id="draftEmpty">可加载本地音视频，或仅用文稿预排时间</p>
+                </div>
+                <span id="draftCaption" hidden></span>
+              </div>
+              <div class="between draftTimes">
+                <output id="draftTime">00:00:00.000</output>
+                <span id="draftWaveNote">点击波形可跳转</span>
+                <span id="draftDuration">—</span>
+              </div>
+              <div class="draftWave">
+                <canvas id="draftWave" width="1240" height="128" aria-hidden="true"></canvas>
+                <input
+                  type="range"
+                  min="0"
+                  max="1000"
+                  step="1"
+                  value="0"
+                  id="draftSeek"
+                  aria-label="跳转到指定毫秒"
+                  disabled
+                />
+                <span id="draftNeedle"></span>
+              </div>
+              <div class="draftPlayback">
+                <button id="draftPlay" disabled>▶ 播放</button>
+                <button id="draftBack" disabled>退 2 秒</button>
+                <select id="draftSpeed" aria-label="播放速度">
+                  <option value=".5">0.5 ×</option>
+                  <option value=".75">0.75 ×</option>
+                  <option value="1" selected>1.0 ×</option>
+                  <option value="1.25">1.25 ×</option>
+                </select>
+              </div>
+            </section>
+            <section class="draftRight">
+              <div id="draftSetup">
+                <div class="between">
+                  <h2>一行一句</h2>
+                  <div class="row">
+                    <button id="draftCurrent" class="link">用当前字幕</button
+                    ><button id="draftExample" class="link">示例</button>
+                    <button id="draftRead" class="link">导入 TXT</button>
+                    <input id="draftFile" hidden type="file" accept=".txt,text/plain" />
+                  </div>
+                </div>
+                <textarea
+                  id="draftText"
+                  aria-label="逐行文稿"
+                  rows="6"
+                  placeholder="粘贴口播稿或歌词，每行一条字幕。&#10;空行会自动跳过。"
+                ></textarea>
+                <div class="between note">
+                  <span id="draftCount">共 0 句</span><span>仅在本机处理</span>
+                </div>
+                <div class="draftRange">
+                  <label
+                    >预排起点 · 秒<input id="draftFrom" type="number" min="0" step=".001" value="0"
+                  /></label>
+                  <label
+                    >预排终点 · 秒<input id="draftTo" type="number" min="0" step=".001" value="10"
+                  /></label>
+                </div>
+                <p class="note">预排按字数估算时长。要对齐人声，选择音视频后跟播打点。</p>
+                <div class="draftOptions">
+                  <button id="draftAuto">按字数预排</button>
+                  <button id="draftTap" class="primary" disabled>跟播打点 →</button>
+                </div>
+              </div>
+              <div id="draftReview" hidden>
+                <div class="between">
+                  <h2 id="draftMode"></h2>
+                  <span id="draftProgress" class="num"></span>
+                </div>
+                <div id="draftList" aria-label="文稿与时间点"></div>
+                <div id="draftKeys">
+                  <button id="draftMark" class="primary wide"></button>
+                  <div class="draftSecondary">
+                    <button id="draftStop">只收句　G</button>
+                    <button id="draftUndo">撤回上次打点</button>
+                  </div>
+                  <p class="note">
+                    K 播放或暂停，← → 微调 0.1 秒。句中有停顿时，按 G 收句，下一句再按空格。
+                  </p>
+                </div>
+                <p class="note" id="draftAutoHelp" hidden>
+                  预排时间仅供参考。可点击句子回听，写入后可逐句调整。
+                </p>
+              </div>
+            </section>
+          </div>
+          <div class="draftFooter">
+            <p id="draftMsg" class="note" role="status"></p>
+            <div class="row" id="draftCommit" hidden>
+              <button id="draftReset" class="link">返回文稿</button>
+              <button id="draftApply" class="primary" disabled>写入字幕</button>
+            </div>
+          </div>
+        </dialog>
         <dialog id="burnDialog" aria-labelledby="burnTitle">
           <div class="between burnHead">
             <div>
@@ -492,7 +618,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.3.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.4.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
@@ -503,6 +629,8 @@
     <script src="captions.js"></script>
     <script src="compose.js"></script>
     <script src="app.js"></script>
+    <script src="timing.js"></script>
+    <script src="draft.js"></script>
     <script src="burn.js"></script>
   </body>
 </html>

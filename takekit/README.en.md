@@ -1,6 +1,14 @@
-# TakeKit 1.3
+# TakeKit 1.4
 
 Three offline tools with a Simplified Chinese UI. Unzip the project and open **studio.html** in desktop Chrome, or use **index.html** for individual apps. No account, external services, installation or build required. Save manually before closing or refreshing.
+
+## Time a plain-text script
+
+In CueRuler (字幕尺) select 文稿打轴. Paste one caption per line, open a UTF-8 TXT file, or drop a TXT and local media together. Try [night.txt](examples/night.txt) with the [Night Ferry project](examples/Night-Ferry.takekit).
+
+- Choose 按字数预排 to estimate a time range by visible character count, even without a media file. Review each caption before publishing.
+- Choose 跟播打点 with media. Press K to play or pause. Space starts the first caption, switches to the next or ends the final caption. G ends a line without starting the next one, leaving room for silence. Backspace undoes one tap. Left and right arrows move by 100 ms, or one second while holding Shift.
+- Click 写入字幕 to replace the current subtitles. Undo restores the prior subtitles and filename. Media selection stays unchanged by undo. Save the applied result in Studio or export SRT, WebVTT or hard subtitles. Unapplied drafts are temporary. No speech recognition is performed.
 
 ## Portable projects
 
@@ -17,7 +25,7 @@ Only the studio saves projects. Files contain original media, filenames and appl
 ## Limitations
 
 - Soundstage MP4 requires H.264 and AAC encoding through WebCodecs. Clip length is 0.2–300 seconds, rounded to the nearest 25 fps frame. Input is limited to 20 minutes and 128 MiB, mono or stereo. Real-time WebM recording works on compatible browsers but can drop frames. Keep the tab in the foreground.
-- CueRuler edits UTF-8 SRT and WebVTT. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
+- CueRuler accepts UTF-8 TXT, SRT and WebVTT. It does not transcribe speech. Burn-in supports a regular non-fragmented H.264 MP4, a single video track with optional AAC audio, up to 5 minutes, 256 MiB and 1080p. Windows Chrome was tested. Original AAC samples are copied. Video is re-encoded. Keep an uncaptioned master. Keep the original file because IDs, notes, positions and styles are not preserved. TXT export removes recognized markup. Batch timing changes affect all cues, including hidden results.
 - Frame hand-offs are only available in the integrated workspace. Each tool is also usable from its own folder.
 
-Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py` and `python tests/project.py`. If available, ffprobe also checks media tracks. Run `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).
+Run `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs`. Optional end-to-end checks use Python Playwright and installed Google Chrome. Run `python tests/browser.py`, `python tests/studio.py`, `python tests/project.py` and `python tests/draft.py`. If available, ffprobe also checks media tracks. Run `python tests/captions.py` with FFmpeg and ffprobe to verify on-screen timing, cancellation, silent portrait and audio preservation. Created with AI assistance. [MIT](LICENSE).

@@ -1,6 +1,6 @@
-# TakeKit 1.3 · UP 主的三件套
+# TakeKit 1.4 · UP 主的三件套
 
-三个能离线使用的浏览器工具。用一首歌做动态画面，修正字幕的时间偏差，再把其中一帧做成视频封面。
+三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
 **下载 ZIP，解压，双击 `studio.html` 进入联动工作台。** 也可从 `index.html` 单独选择工具。 建议使用桌面版 Chrome 或 Edge。每个工具都自带示例，单独复制对应目录也能运行。无需账号、模型密钥、构建命令或本地服务。
 
@@ -9,8 +9,21 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | 工具 | 可以解决什么问题 | 输出 |
 | --- | --- | --- |
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 逐帧 MP4、实时 WebM、PNG、示例 WAV |
-| [字幕尺 CueRuler](cueruler/) | 前面能对上，越到片尾字幕越慢 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
+| [字幕尺 CueRuler](cueruler/) | 把纯文稿变成字幕，修正已有字幕的时间偏差 | 带字幕的 MP4、字幕帧 PNG、SRT、WebVTT、TXT |
 | [封面台 CoverPress](coverpress/) | 同一份标题换成竖版时，文字挤在一起 | 五种比例的 PNG、整包 ZIP |
+
+## 从纯文稿制作字幕
+
+1. 打开 [studio.html](studio.html) 里的「字幕尺」，点「文稿打轴」。粘贴一行一句的文稿，或导入 UTF-8 TXT。也可以把 TXT 和音视频一起拖入字幕尺。
+2. 没有音视频时，填写预排起止秒数，点「按字数预排」。程序按可见字符数分配时间，适合先做出初稿。它不识别人声，写入后可继续逐句微调。
+3. 想跟着声音打点，选好音视频后点「跟播打点」。按 K 播放，第一句开始时按空格。连着讲话时，每次按空格就结束当前句并开始下一句。中间要留白时，用 G 只结束当前句，下一句开始再按空格。最后按空格结束全稿。
+4. 点「写入字幕」，再导出 SRT、VTT 或带字幕的视频。也可以保存为工程。打点窗口里的草稿不会自动保存，请先完成写入。
+
+**试用素材**　打开 [《夜航》工程](examples/Night-Ferry.takekit)，切到字幕尺，开始文稿打轴。选择 [night.txt](examples/night.txt)，或点「示例」。片段配乐没有人声，按画面节奏练习即可。参考结果见 [night.srt](examples/night.srt)。
+
+![在《夜航》视频中跟播打点](previews/draft.png)
+
+详细快捷键、容量和波形兼容范围见[字幕尺指南](cueruler/README.md)。也可查看[窄屏预览](previews/draft-mobile.png)。
 
 ## 从上次停下的地方继续
 
@@ -66,7 +79,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 
 - 文件在当前页面处理，项目代码不发起网络请求。刷新或关闭前请导出，编辑记录不会自动保存。
 - 声景生成 MP4 需要 WebCodecs 的 H.264 与 AAC 编码支持，优先使用桌面 Chrome。逐帧导出支持 720p / 1080p、25 fps，单段 0.2–300 秒，原始音频不超过 20 分钟和 128 MiB。WebM 录制按实际播放时间进行，请保持页面在前台。低性能设备可能掉帧，长音频会占用更多内存。请先试录短片，检查声音和画面。
-- 字幕尺处理已有的 UTF-8 字幕，不能从音频转写。导出字幕文件只保留时间和正文，样式块、注释、定位和自定义编号会丢失。请保留原文件。
+- 字幕尺支持 UTF-8 TXT 文稿、SRT 和 WebVTT，需要自行提供文字，不含语音转写。导出字幕文件只保留时间和正文，样式块、注释、定位和自定义编号会丢失。请保留原文件。
 - 封面台使用本机字体，不同平台的换行可能略有差异。安全线和时长角标是示意，发布前请在目标平台复核。
 - 运行三个工具都不需要 AI 服务。项目的代码、示例及文档由 AI 辅助制作。
 
@@ -75,7 +88,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。声景和字幕尺各保留一份相同的 `mp4.js`，自动测试检查两份是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -85,6 +98,7 @@ python -m pip install playwright
 python tests/browser.py
 python tests/studio.py
 python tests/project.py
+python tests/draft.py
 # 字幕压制测试另需 FFmpeg 和 ffprobe
 python tests/captions.py
 ```

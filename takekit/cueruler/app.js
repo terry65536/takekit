@@ -29,16 +29,21 @@ function setData(data, name) {
   notify('');
   render();
 }
-function commit(next, msg) {
+function commit(next, msg, name = filename) {
   if (
+    name === filename &&
+    next.length === cues.length &&
     next.every(
       (c, i) => c.start === cues[i].start && c.end === cues[i].end && c.text === cues[i].text,
     )
-  )
+  ) {
+    render();
     return notify('没有需要改动的内容。');
+  }
   future = [];
-  historyStack.push(cues);
+  historyStack.push({ cues, filename });
   if (historyStack.length > 20) historyStack.shift();
+  filename = name;
   cues = next;
   notify(msg);
   render();
@@ -194,21 +199,22 @@ $('repair').onclick = () =>
   run(() => commit(C.repair(cues), '已整理时间轴。请复查过短或语速过快的字幕。'));
 $('undo').onclick = () => {
   if (historyStack.length) {
-    future.push(cues);
-    cues = historyStack.pop();
+    future.push({ cues, filename });
+    ({ cues, filename } = historyStack.pop());
     notify('已撤销上一次修改。');
     render();
   }
 };
 let pendingSubtitle = 0;
 async function read(file, pairedMedia) {
-  if ($('dialog').open || $('burnDialog').open) return;
+  if ($('dialog').open || $('burnDialog').open || $('draftDialog').open) return;
+  if (/\.txt$/i.test(file.name)) return CueDraft.open(file, pairedMedia);
   const id = ++request;
   pendingSubtitle = id;
   try {
     if (file.size > 8 * 1024 * 1024) throw Error('请选择小于 8 MiB 的 UTF-8 字幕文件。');
     const raw = await file.text();
-    if (id !== request || $('burnDialog').open) return;
+    if (id !== request || $('burnDialog').open || $('draftDialog').open) return;
     const { cues: data, extras } = C.parse(raw);
     if (historyStack.length && !confirm('导入会替换当前修改，继续吗？')) return;
     if (pairedMedia) preview(pairedMedia);
@@ -258,7 +264,7 @@ function detach() {
   render();
 }
 function preview(file) {
-  if ($('dialog').open || $('burnDialog').open) return;
+  if ($('dialog').open || $('burnDialog').open || $('draftDialog').open) return;
   if (mediaURL) detach();
   mediaFile = file;
   mediaURL = URL.createObjectURL(file);
@@ -271,11 +277,12 @@ function preview(file) {
   render();
 }
 function onDrop(file, files) {
+  if ($('draftDialog').open) return CueDraft.drop(files);
   if (files.length > 1) {
-    const sub = files.find((f) => /\.(srt|vtt)$/i.test(f.name));
+    const sub = files.find((f) => /\.(srt|vtt|txt)$/i.test(f.name));
     const media = files.find((f) => /\.(mp4|webm|m4v|wav|mp3|ogg|m4a|mov)$/i.test(f.name));
     if (files.length !== 2 || !sub || !media)
-      return notify('请一次拖入一份 SRT / VTT 和一个音视频文件。');
+      return notify('请一次拖入一份 TXT、SRT 或 VTT 和一个音视频文件。');
     return read(sub, media);
   }
   if (
@@ -346,8 +353,8 @@ $('search').oninput = () => {
 };
 $('redo').onclick = () => {
   if (!future.length) return;
-  historyStack.push(cues);
-  cues = future.pop();
+  historyStack.push({ cues, filename });
+  ({ cues, filename } = future.pop());
   notify('已重做。');
   render();
 };
@@ -356,6 +363,7 @@ document.addEventListener('keydown', (e) => {
     !(e.ctrlKey || e.metaKey) ||
     e.altKey ||
     $('dialog').open ||
+    $('draftDialog').open ||
     $('burnDialog').open ||
     e.target.matches('input,textarea,[contenteditable]')
   )
@@ -385,7 +393,7 @@ studioConnect(
   ({ kind, blob }) => {
     if (kind === 'pause') player.pause();
     if (kind === 'movie') {
-      if ($('dialog').open || $('burnDialog').open) {
+      if ($('dialog').open || $('burnDialog').open || $('draftDialog').open) {
         notify('请先保存或取消当前编辑，再发送视频。');
         return;
       }
@@ -395,7 +403,7 @@ studioConnect(
   },
   {
     collect() {
-      if ($('dialog').open || $('burnDialog').open)
+      if ($('dialog').open || $('burnDialog').open || $('draftDialog').open)
         throw Error('请先确认或取消字幕编辑，再关闭压制预览。');
       if (pendingSubtitle || (mediaFile && !Number.isFinite(player.duration)))
         throw Error('请等字幕和对照素材加载完成。');
