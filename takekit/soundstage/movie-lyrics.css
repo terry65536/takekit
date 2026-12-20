@@ -185,6 +185,100 @@
   line-height: 1.65;
   margin: 10px auto 17px;
 }
+#trimPanel {
+  margin-top: 12px;
+  color: #c4d0d2;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+#trimPanel strong {
+  font-weight: 600;
+}
+#trimPanel.active strong {
+  color: var(--accent);
+}
+#trimBar {
+  position: relative;
+  height: 6px;
+  margin: 10px 2px 15px;
+  border-radius: 3px;
+  background: #384249;
+}
+#trimSpan {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+  background: #728e8a;
+  min-width: 2px;
+}
+#trimPanel.active #trimSpan {
+  background: var(--accent);
+}
+#trimPanel.active #trimSpan::before,
+#trimPanel.active #trimSpan::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+#trimPanel.active #trimSpan::before {
+  left: -1px;
+}
+#trimPanel.active #trimSpan::after {
+  right: -1px;
+}
+#trimPin {
+  position: absolute;
+  top: -5px;
+  background: #fff;
+  width: 2px;
+  height: 16px;
+  box-shadow: 0 0 3px #000;
+  transform: translateX(-50%);
+}
+.trimActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#mixBox .trimActions button {
+  padding: 0 12px;
+  font-size: 14px;
+}
+#trimLine {
+  color: #a0f2dd;
+  background: #183832;
+  border-color: #528f83;
+}
+#trimStart {
+  margin-left: auto;
+}
+#mixBox:has(#trimPanel:not([hidden])) :is(.mixScreen, #mixArt) {
+  height: clamp(220px, 37dvh, 388px);
+}
+@media (max-width: 620px), (min-width: 821px) and (max-width: 992px) {
+  .trimActions {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .trimActions button {
+    grid-column: span 2;
+  }
+  #trimStart {
+    margin-left: 0;
+  }
+  #mixBox .trimActions button {
+    flex: 1 0 auto;
+    padding: 0 3px;
+    font-size: 13px;
+  }
+  #mixBox:has(#trimPanel:not([hidden])) :is(.mixScreen, #mixArt) {
+    height: clamp(200px, 30dvh, 320px);
+  }
+}
 .mixControls {
   margin: 14px 0;
   gap: 10px;

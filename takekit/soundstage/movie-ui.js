@@ -50,6 +50,39 @@
           ? 83
           : 86;
   }
+  function trimControls() {
+    if (!clip) return;
+    const { trim, times, video } = clip;
+    const pendingFrame = blocked() || video.seeking || video.readyState < 2;
+    $('trimLine').disabled = pendingFrame || !timing || !M.lineRange(clip, timing.track, index);
+    $('trimIn').disabled = pendingFrame || index >= (trim?.to ?? times.length);
+    $('trimOut').disabled = pendingFrame || index < (trim?.from ?? 0);
+    $('trimPin').style.left = ((index + 0.5) / times.length) * 100 + '%';
+  }
+  function trimInfo() {
+    const { trim, times, duration } = clip;
+    const { from, to } = trim ?? { from: 0, to: times.length };
+    const start = times[from] / 1000,
+      length = trim ? M.elapsed(clip, from, to) : duration;
+    $('trimPanel').classList.toggle('active', !!trim);
+    $('trimSummary').textContent =
+      (trim ? '第 ' + (from + 1) + '–' + to + ' 帧' : '整片') +
+      ' · ' +
+      (to - from) +
+      ' 帧 · ' +
+      (length / 1000).toFixed(3) +
+      ' 秒';
+    $('trimSpan').style.left = (from / times.length) * 100 + '%';
+    $('trimSpan').style.width = ((to - from) / times.length) * 100 + '%';
+    $('trimStart').title = '跳到第 ' + (from + 1) + ' 帧 · ' + clock(start);
+    $('trimEnd').title = '跳到第 ' + to + ' 帧 · ' + clock(times[to - 1] / 1000);
+  }
+  function setTrim(range) {
+    if (!clip || blocked()) return;
+    pause();
+    clip.trim = range && (range.from !== 0 || range.to !== clip.times.length) ? range : null;
+    update();
+  }
   function sync() {
     const valid = !!clip && !blocked(),
       ready = valid && !!timing?.frames;
@@ -60,7 +93,12 @@
     }
     $('mixClose').textContent = job ? '取消导出' : pending ? '取消读取' : '返回剪辑包';
     $('mixPick').textContent = clip ? '更换视频' : '选择 MP4';
+    $('trimPanel').hidden = !clip;
+    $('trimClear').disabled = !valid || !clip.trim;
+    $('mixSave').textContent = clip?.trim ? '导出片段 MP4' : '导出歌词 MP4';
+    trimControls();
     $('mixSave').disabled = !ready || compare;
+    $('trimSrt').disabled = !ready || compare;
     $('mixSaveProject').disabled =
       !valid || !timing || clip.video.seeking || clip.video.readyState < 2;
     $('mixPng').disabled = !ready || compare || clip.video.seeking || clip.video.readyState < 2;
@@ -68,7 +106,8 @@
     $('mixNext').disabled = !valid || index >= clip.times.length - 1;
     $('mixCompare').textContent = compare ? '查看歌词' : '对比原片';
     $('mixCompare').setAttribute('aria-pressed', String(compare));
-    $('mixPlay').textContent = clip && !clip.video.paused ? '暂停' : '播放';
+    $('mixPlay').textContent =
+      clip && !clip.video.paused ? '暂停' : clip?.trim ? '播放选区' : '播放';
     $('mixArt').hidden = !clip;
     $('mixEmpty').hidden = !!clip;
   }
@@ -83,6 +122,7 @@
     $('mixClock').textContent = clock(ms);
     $('mixFrame').textContent = index + 1 + ' / ' + times.length + ' 帧';
     const hit = timing && SoundLyrics.active(timing.track, ms);
+    trimControls();
     $('mixCaption').textContent = compare
       ? '原片对照中 · 切回歌词后可导出'
       : hit
@@ -108,6 +148,7 @@
   }
   function update() {
     if (!clip) return;
+    trimInfo();
     const s = style();
     $('mixSizeRead').textContent = s.size + '%';
     $('mixYRead').textContent = s.position + '%';
@@ -119,16 +160,23 @@
     );
     timing = draw = null;
     try {
-      timing = M.plan(pack, clip, offset.valueAsNumber);
+      timing = M.plan(pack, clip, offset.valueAsNumber, clip.trim);
       draw = M.layer(pack, clip, timing, s);
       $('mixStats').textContent =
         timing.used + ' / ' + pack.entries.length + ' 句 · ' + timing.frames + ' 帧含歌词';
       const detail = [];
-      if (timing.skipped) detail.push(timing.skipped + ' 句没有对应画面');
+      if (timing.skipped && !clip.trim) detail.push(timing.skipped + ' 句没有对应画面');
       if (timing.cut) detail.push(timing.cut + ' 句在片头或片尾截短');
-      if (!timing.frames) detail.push('请调整偏移或返回剪辑包勾选首句归零');
+      if (!timing.frames)
+        detail.push(
+          clip.trim ? '选区没有歌词，请调整起止帧或恢复整片' : '请调整偏移或返回剪辑包勾选首句归零',
+        );
       status(
-        detail.length ? detail.join('，') + '。' : '视频长度保持不变。正数延后歌词，负数提前。',
+        detail.length
+          ? detail.join('，') + '。'
+          : clip.trim
+            ? '仅导出选区。调整歌词偏移不会移动起止帧。'
+            : '停在有歌词的画面，点「截取这句」即可单独导出。',
         !!detail.length,
       );
     } catch (e) {
@@ -140,6 +188,7 @@
     sync();
   }
   function defaults() {
+    if (clip) clip.trim = null;
     offset.value = 0;
     size.value = 100;
     plate.checked = false;
@@ -153,7 +202,12 @@
     const active = () => clip === current && dlg.open;
     const repaint = (_, meta) => {
       if (!active() || video.paused) return;
-      showFrame(M.frameAt(times, Math.round((meta?.mediaTime ?? video.currentTime) * 1e6)));
+      const frame = M.frameAt(times, Math.round((meta?.mediaTime ?? video.currentTime) * 1e6));
+      if (current.trim && frame >= current.trim.to) {
+        jump(current.trim.to - 1);
+        return;
+      }
+      showFrame(frame);
       schedule();
     };
     const schedule = () => {
@@ -274,6 +328,7 @@
     const { width, height, times, file } = clip;
     const movie = {
       ...KaraokeUI.selection(),
+      ...(clip.trim ? { trim: { ...clip.trim } } : {}),
       width,
       height,
       frames: times.length,
@@ -294,7 +349,8 @@
     const staged = await stage(file, new AbortController().signal, m);
     try {
       // Complete the timeline and media checks before touching any current draft.
-      M.plan(bundle, staged, m.offset);
+      M.plan(bundle, staged, m.offset, m.trim);
+      staged.trim = m.trim ?? null;
       const ms = m.stamp / 1000;
       const next = KaraokeUI.open(LyricsUI.resume(lyrics), m, ms - m.offset);
       if (!next) throw Error('无法恢复该歌词选段。');
@@ -410,6 +466,21 @@
     $('mixCaption').textContent = $('mixName').textContent = '';
   }
   const filename = () => clip.file.name.replace(/\.[^.]*$/, '') + '.lyrics';
+  function exportName() {
+    const cut = clip.trim;
+    return filename() + (cut ? '.' + (cut.from + 1) + '-' + cut.to : '');
+  }
+  $('trimSrt').onclick = () => {
+    if (blocked() || compare || !timing?.frames) return;
+    pause();
+    try {
+      const text = M.subtitle(timing);
+      saveFile(new Blob([text], { type: 'text/plain;charset=utf-8' }), exportName() + '.srt');
+      status('已请求下载 ' + timing.cues.length + ' 条字幕，时间与导出范围同步。');
+    } catch (e) {
+      status(e.message, true);
+    }
+  };
   async function exportMovie() {
     if (blocked() || compare || !timing?.frames) return;
     pause();
@@ -424,6 +495,7 @@
     try {
       const result = await CueCompose.render({
         file: current.file,
+        trim: current.trim,
         signal: task.signal,
         layer(v) {
           if (
@@ -441,9 +513,15 @@
         },
       });
       task.signal.throwIfAborted();
-      if (result.painted !== plan.frames || result.hasAudio !== current.hasAudio)
+      const cut = current.trim;
+      if (
+        result.frames !== (cut ? cut.to - cut.from : current.times.length) ||
+        result.duration !== plan.length ||
+        result.painted !== plan.frames ||
+        result.hasAudio !== current.hasAudio
+      )
         throw Error('导出帧数或音轨与预览不符，已停止保存。');
-      saveFile(result.blob, filename() + '.mp4');
+      saveFile(result.blob, exportName() + '.mp4');
       progress.value = 1;
       status(
         '已请求下载 · ' +
@@ -485,6 +563,10 @@
   $('mixPlay').onclick = () => {
     if (!clip.video.paused) return pause();
     const current = clip;
+    if (current.trim) {
+      index = current.trim.from;
+      current.video.currentTime = (current.times[index] + 1) / 1e6;
+    }
     current.video.play().catch(() => {
       if (clip === current) status('无法播放该视频。', true);
     });
@@ -492,6 +574,15 @@
   seek.oninput = () => jump(seek.valueAsNumber);
   $('mixPrev').onclick = () => jump(index - 1);
   $('mixNext').onclick = () => jump(index + 1);
+  $('trimLine').onclick = () => {
+    const range = M.lineRange(clip, timing.track, index);
+    if (range) setTrim(range);
+  };
+  $('trimIn').onclick = () => setTrim({ from: index, to: clip.trim?.to ?? clip.times.length });
+  $('trimOut').onclick = () => setTrim({ from: clip.trim?.from ?? 0, to: index + 1 });
+  $('trimClear').onclick = () => setTrim(null);
+  $('trimStart').onclick = () => jump(clip.trim?.from ?? 0);
+  $('trimEnd').onclick = () => jump((clip.trim?.to ?? clip.times.length) - 1);
   $('mixCompare').onclick = () => {
     compare = !compare;
     showFrame();

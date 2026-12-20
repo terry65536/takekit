@@ -112,7 +112,10 @@
       label.textContent = ['声景', '字幕尺', '封面台'][i];
       const s = tool.state;
       if (s.movie)
-        detail.textContent = '视频工程 · 第 ' + (s.movie.frame + 1) + ' 帧 · ' + tool.file.name;
+        detail.textContent =
+          (s.movie.trim
+            ? '视频选段 · ' + (s.movie.trim.to - s.movie.trim.from) + ' 帧 · '
+            : '视频工程 · 第 ' + (s.movie.frame + 1) + ' 帧 · ') + tool.file.name;
       else if (i === 1)
         detail.textContent = s.cues.length + ' 条字幕' + (tool.file ? ' · ' + tool.file.name : '');
       else

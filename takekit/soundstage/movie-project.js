@@ -45,7 +45,12 @@
       m.y +
       '%' +
       (m.plate ? ' · 深底' : '');
-    $('movieMedia').textContent = file.name + ' · ' + (file.size / 1048576).toFixed(2) + ' MiB';
+    $('movieMedia').textContent =
+      (m.trim ? '截取第 ' + (m.trim.from + 1) + '–' + m.trim.to + ' 帧 · ' : '') +
+      file.name +
+      ' · ' +
+      (file.size / 1048576).toFixed(2) +
+      ' MiB';
   }
   async function review(file) {
     const mixing = $('mixBox').open;

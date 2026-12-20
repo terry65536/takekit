@@ -585,6 +585,24 @@
                 <button id="mixCompare" aria-pressed="false">对比原片</button>
               </div>
               <div class="mixCaption" id="mixCaption"></div>
+              <section id="trimPanel" hidden aria-label="导出范围">
+                <div class="between">
+                  <strong id="trimSummary">整片</strong>
+                  <button class="link" id="trimClear">恢复整片</button>
+                </div>
+                <div id="trimBar" aria-hidden="true">
+                  <div id="trimSpan"></div>
+                  <i id="trimPin"></i>
+                </div>
+                <div class="trimActions">
+                  <button id="trimLine">截取这句</button>
+                  <button id="trimIn" title="将当前帧作为导出的第一帧">设为起点</button>
+                  <button id="trimOut" title="将当前帧作为导出的最后一帧">设为终点</button>
+                  <button id="trimStart" title="跳到选区的第一帧">到起点</button>
+                  <button id="trimEnd" title="跳到选区的最后一帧">到终点</button>
+                  <button id="trimSrt" title="下载时间与导出视频一致的字幕">导出 SRT</button>
+                </div>
+              </section>
             </section>
             <section class="mixSide">
               <div class="between">
@@ -637,7 +655,7 @@
                 <p id="mixTrack">保留视频原声。无声片不会自动配乐。</p>
               </div>
               <p class="note">
-                要保留原片和编辑设置，请保存视频工程。导出的 MP4 已把歌词写进画面。
+                导出按所选帧截取，包含起止两帧。保存视频工程会保留整段原片，方便重新选取。
               </p>
             </section>
           </div>
@@ -801,7 +819,7 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.15.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;Soundstage &nbsp; 1.16.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>

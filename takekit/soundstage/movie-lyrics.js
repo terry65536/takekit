@@ -67,7 +67,14 @@
     return Math.max(0, lower(times, Math.floor(us) + 1) - 1);
   }
   function describe(video, hasAudio) {
+    const boundaries = new Float64Array(video.ordered.length + 1);
+    if (video.ticks) {
+      for (let i = 0; i < video.ticks.length; i++)
+        boundaries[i + 1] = boundaries[i] + video.ticks[i];
+    }
     return {
+      boundaries: video.ticks ? boundaries : null,
+      scale: video.scale,
       width: video.width,
       height: video.height,
       duration: video.length,
@@ -75,36 +82,85 @@
       hasAudio,
     };
   }
-  function plan(pack, meta, offset) {
+  function elapsed(meta, from, to) {
+    if (meta.boundaries)
+      return Math.round(((meta.boundaries[to] - meta.boundaries[from]) * 1000) / meta.scale);
+    return Math.round(((meta.times[to] ?? meta.duration * 1000) - meta.times[from]) / 1000);
+  }
+  function lineRange(meta, track, index) {
+    const { times } = meta;
+    const hit = SoundLyrics.active(track, times[index] / 1000);
+    if (!hit) return null;
+    const { start, end } = hit.entry;
+    return {
+      from: lower(times, (start + track.delta) * 1000),
+      to: lower(times, (end + track.delta) * 1000),
+    };
+  }
+  function plan(pack, meta, offset, trim = null) {
     check(
       Number.isSafeInteger(offset) && Math.abs(offset) <= 300000,
       '请输入 ±300000 毫秒以内的整数偏移。',
     );
     const { times, duration } = meta;
+    const left = trim?.from ?? 0,
+      right = trim?.to ?? times.length;
+    check(
+      Number.isInteger(left) &&
+        Number.isInteger(right) &&
+        left >= 0 &&
+        right <= times.length &&
+        left < right,
+      '选区超出视频范围。',
+    );
     const entries = pack.entries.map(precise);
+    const cues = [];
+    const length = trim ? elapsed(meta, left, right) : duration;
     let skipped = 0,
       cut = 0,
       frames = 0,
       first = null;
     for (const e of entries) {
-      const from = lower(times, (e.start + offset) * 1000),
-        to = lower(times, (e.end + offset) * 1000);
-      if (from === to) {
+      const a = lower(times, (e.start + offset) * 1000),
+        b = lower(times, (e.end + offset) * 1000);
+      const from = Math.max(a, left),
+        to = Math.min(b, right);
+      if (from >= to) {
         skipped++;
         continue;
       }
       first ??= from;
+      // Match the frames actually painted, including blank handles around a line.
+      cues.push({
+        start: elapsed(meta, left, from),
+        end: to === right ? length : elapsed(meta, left, to),
+        text: e.lines.map((l) => l.text).join('\n'),
+      });
       frames += to - from;
-      if (e.start + offset < 0 || e.end + offset > duration) cut++;
+      if (a < left || b > right || e.start + offset < 0 || e.end + offset > duration) cut++;
     }
     return {
       track: { entries, delta: offset },
+      cues,
+      length,
       frames,
       first,
       skipped,
       cut,
       used: entries.length - skipped,
     };
+  }
+  function subtitle({ cues, length }) {
+    check(
+      cues.length && cues.every((c) => c.start >= 0 && c.end > c.start && c.end <= length),
+      '选区内的歌词不足一毫秒，无法保存 SRT。',
+    );
+    const text = CueRuler.serialize(cues);
+    check(
+      JSON.stringify(CueRuler.parse(text).cues) === JSON.stringify(cues),
+      'SRT 回读不一致，请检查歌词。',
+    );
+    return text;
   }
   function layout(entry, width, height, { position, size }, measure) {
     check(
@@ -171,5 +227,17 @@
       return true;
     };
   }
-  root.MovieLayer = { font, draw, precise, frameAt, describe, plan, layout, layer };
+  root.MovieLayer = {
+    font,
+    draw,
+    precise,
+    frameAt,
+    describe,
+    plan,
+    lineRange,
+    layout,
+    layer,
+    subtitle,
+    elapsed,
+  };
 })(globalThis);

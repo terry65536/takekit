@@ -19,5 +19,8 @@ node_modules/
 !examples/Night-Ferry-tapped.takekit
 !examples/Night-Ferry-video.takekit
 !examples/Night-Ferry-cut.takekit
+!examples/Night-Ferry-trim.takekit
+!examples/Night-Ferry-trim.mp4
+!examples/Night-Ferry-trim.srt
 .vscode/
 .idea/

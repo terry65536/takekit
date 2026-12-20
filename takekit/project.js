@@ -189,7 +189,7 @@
       }
     }
   }
-  // Version 5 is a portable overlay draft. Never include other workspace assets.
+  // Versions 5 and 6 are portable overlay drafts. Keep other workspace assets separate.
   function validateMovie(doc) {
     const [tool, cues, cover] = doc.tools;
     check(doc.active === 0 && cues === null && cover === null && doc.series === null);
@@ -204,7 +204,8 @@
     const track = root.SoundLyrics.compile(lyrics);
     record(
       m,
-      'first last zero bilingual effect position aspect offset y size plate frame stamp frames width height',
+      'first last zero bilingual effect position aspect offset y size plate frame stamp frames width height' +
+        (doc.version === 6 ? ' trim' : ''),
     );
     int(m.first, 0, track.entries.length - 1);
     int(m.last, m.first, track.entries.length - 1);
@@ -221,6 +222,11 @@
     int(m.size, 65, 140);
     check(m.size % 5 === 0);
     int(m.frames, 1, 40000);
+    if (doc.version === 6) {
+      record(m.trim, 'from to');
+      int(m.trim.from, 0, m.frames - 1);
+      int(m.trim.to, m.trim.from + 1, m.frames);
+    }
     int(m.frame, 0, m.frames - 1);
     int(m.stamp, 0, 300001000);
     int(m.width, 16, 1920);
@@ -228,7 +234,10 @@
     check(!(m.width % 2 || m.height % 2) && m.width * m.height <= 2073600);
   }
   function validate(doc) {
-    check([1, 2, 3, 4, 5].includes(doc?.version), '工程版本不受支持，请使用对应版本的 TakeKit。');
+    check(
+      [1, 2, 3, 4, 5, 6].includes(doc?.version),
+      '工程版本不受支持，请使用对应版本的 TakeKit。',
+    );
     const modern = doc.version >= 3;
     record(doc, 'version name active tools' + (modern ? ' series' : ''));
     str(doc.name, 64);
@@ -240,7 +249,7 @@
         doc.tools[doc.active] &&
         (doc.version === 3 ? doc.tools[2] : doc.tools[0]),
     );
-    if (doc.version === 5) return validateMovie(doc);
+    if (doc.version >= 5) return validateMovie(doc);
     if (modern && doc.series !== null) {
       check(!!doc.tools[2]);
       validateSeries(doc.series);
@@ -261,7 +270,9 @@
   function prepare(name, active, tools) {
     const series = tools[2]?.series;
     const version = Object.hasOwn(tools[0]?.state ?? {}, 'movie')
-      ? 5
+      ? Object.hasOwn(tools[0].state.movie ?? {}, 'trim')
+        ? 6
+        : 5
       : Object.hasOwn(tools[0]?.state ?? {}, 'lyrics')
         ? 4
         : series || !tools[0]
@@ -281,7 +292,7 @@
                 ? { aspect: '16:9', showTime: true, ...t.state }
                 : t.state,
             asset: t.file
-              ? { name: t.file.name, type: version === 5 ? 'video/mp4' : t.file.type }
+              ? { name: t.file.name, type: version >= 5 ? 'video/mp4' : t.file.type }
               : null,
           },
       ),
@@ -293,9 +304,9 @@
     const parts = [{ name: 'project.json', blob }];
     tools.forEach((t, i) => {
       if (!t?.file) return;
-      sizeCheck(version === 5 ? 1 : i, t.file.size);
+      sizeCheck(version >= 5 ? 1 : i, t.file.size);
       parts.push({
-        name: version === 5 ? 'movie.mp4' : assetName(i, doc.tools[i].asset),
+        name: version >= 5 ? 'movie.mp4' : assetName(i, doc.tools[i].asset),
         blob: t.file,
       });
     });
@@ -383,7 +394,7 @@
     } catch {
       throw Error(invalid);
     }
-    if (movieOnly && doc?.version !== 5)
+    if (movieOnly && ![5, 6].includes(doc?.version))
       throw Error('此处仅打开歌词视频工程。其他工程请用工作台 studio.html 打开。');
     if (coverOnly && (doc?.tools?.[0] || doc?.tools?.[1]))
       throw Error('这是联动工程，请通过 studio.html 顶部的「打开工程」载入。');
@@ -397,7 +408,7 @@
       let file = null;
       if (t.asset) {
         const data =
-          doc.version === 5 ? await part('movie.mp4', 1) : await part(assetName(i, t.asset), i);
+          doc.version >= 5 ? await part('movie.mp4', 1) : await part(assetName(i, t.asset), i);
         file = new File([data], t.asset.name, { type: t.asset.type });
       }
       tools.push({ state: t.state, file });

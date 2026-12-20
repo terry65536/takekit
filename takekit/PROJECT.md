@@ -1,4 +1,4 @@
-# TakeKit 工程文件 · 格式 1 至 5
+# TakeKit 工程文件 · 格式 1 至 6
 
 保存路径由浏览器的下载设置决定。打开工程请使用 `studio.html` 里的「打开工程」。保留文件原样即可。示例见 [Night-Ferry.takekit](examples/Night-Ferry.takekit)。
 
@@ -9,7 +9,7 @@
 | 条目 | 内容 | 限制 |
 | --- | --- | --- |
 | `project.json` | UTF-8 编码的名称、界面状态、字幕、素材原文件名和 MIME 类型 | 16 MiB |
-| `movie.mp4` | 格式 5 专用，原片及自带音轨 | 256 MiB |
+| `movie.mp4` | 格式 5、6 专用，原片及自带音轨 | 256 MiB |
 | `sound.*` | 声景原始音轨，示例曲也会内嵌为 WAV | 128 MiB |
 | `reference.*` | 可选的对照视频或音频 | 256 MiB |
 | `cover.*` | 可选的封面配图 | 30 MiB |
@@ -63,6 +63,12 @@
 - `movie.frame` 为从 0 开始的显示帧下标，`stamp` 为该帧的微秒时间戳。读入时解析原片，核对 `width`、`height`、`frames` 和时间戳，再解码定位。恢复后暂停并显示歌词。按实际时间表定位，支持变帧率。
 
 [整段示例](examples/Night-Ferry-video.takekit)和[选段示例](examples/Night-Ferry-cut.takekit)可用工作台或独立声景打开。视频草稿与常规工作台工程分别保存。分享时请检查文件中整段原片的所有轨道、元信息与完整歌词。
+
+### 格式 6 · 保留视频选区
+
+TakeKit 1.16 在存在视频选区时写入格式 6，全部素材与格式 5 相同。`tools[0].state.movie` 增加 `trim` 对象，含整数 `from`、`to`，按显示帧从零编号，满足 `0 <= from < to <= frames`。`from` 包含在内，`to` 为第一帧不导出的画面。保存时停留的 `frame` 可以在选区以外。取消选区再保存会写回格式 5。
+
+[选段示例](examples/Night-Ferry-trim.takekit) 中 `from` 为 80，`to` 为 150，对应操作界面第 81 至 150 帧。渲染使用源视频的显示时间，导出时间表从所选首帧重新起算，SRT 也按相同范围输出。下载工程保留原片全长与全部歌词，下载 MP4 才会应用裁切。
 
 ## 读写约定
 

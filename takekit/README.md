@@ -1,4 +1,4 @@
-# TakeKit 1.15 · UP 主的三件套
+# TakeKit 1.16 · UP 主的三件套
 
 三个能离线使用的浏览器工具。用一首歌做动态画面，从文稿制作字幕并校对，再把其中一帧做成视频封面。
 
@@ -11,6 +11,16 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 | [声景 Soundstage](soundstage/) | 音乐只有声音，想做一段有节奏的画面 | 三画幅 MP4 / ZIP、实时 WebM、PNG、逐词 LRC、歌词视频与工程、ASS 剪辑字幕包、示例 WAV |
 | [字幕尺 CueRuler](cueruler/) | 文稿打轴、双语合并和时间校对 | 投稿字幕包 ZIP、BCC、SRT、VTT、TXT、字幕帧 PNG、MP4 |
 | [封面台 CoverPress](coverpress/) | 给一个系列的每期视频制作多尺寸封面 | 五种比例的 PNG、总览图、按期打包的 ZIP |
+
+## 从完整视频剪出一句歌词
+
+1. 用桌面版 Chrome 打开 [工作台](studio.html)，点「打开工程」，选择 [《夜航》整片工程](examples/Night-Ferry-video.takekit)。当前画面在第二句中间。
+2. 点「截取这句」。声景从 10 秒原片中选出第 81 到 150 帧，共 **70 帧、2.800 秒**。点「播放选区」试听。也可以用「到起点」「上一帧」「设为起点」在句前多留一帧。
+3. 「导出片段 MP4」写出带歌词的视频。「导出 SRT」另存同名字幕，从片段起点重新计时。需要改动就保存视频工程，工程始终携带整段原片和完整歌词。要放弃裁切，点「恢复整片」。
+
+[已经选好第二句的工程](examples/Night-Ferry-trim.takekit) · [实际成片](examples/Night-Ferry-trim.mp4) · [对应字幕](examples/Night-Ferry-trim.srt) · [手动留白](previews/trim-padded.png) · [窄屏预览](previews/trim-mobile.png) · [精度与音轨说明](soundstage/README.md)
+
+![选出第二句并试听，当前范围高亮显示](previews/trim.png)
 
 ## 关掉页面，下次从同一帧接着剪
 
@@ -114,6 +124,16 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 **想看带视频的结果？** 在 [联动工作台](studio.html) 打开 [《夜航》中英双语工程](examples/Night-Ferry-bilingual.takekit)，点「字幕压制」。工程里有 10 秒的横屏视频，使用无时间码画面，在频谱下方留出了两行空间。
 
 **请自备译文。** 也可以粘贴逐行译文，非空行数需与主字幕条数一致。带时间码的译文按时间重叠匹配，未匹配的译文会单列。请在写入前复核配对。合并窗口中的临时输入和映射不会自动存入工程。
+
+## 从完整视频剪出一句歌词
+
+1. 用桌面版 Chrome 打开 [工作台](studio.html)，点「打开工程」，选择 [《夜航》整片工程](examples/Night-Ferry-video.takekit)。当前画面在第二句中间。
+2. 点「截取这句」。声景从 10 秒原片中选出第 81 到 150 帧，共 **70 帧、2.800 秒**。点「播放选区」试听。也可以用「到起点」「上一帧」「设为起点」在句前多留一帧。
+3. 「导出片段 MP4」写出带歌词的视频。「导出 SRT」另存同名字幕，从片段起点重新计时。需要改动就保存视频工程，工程始终携带整段原片和完整歌词。要放弃裁切，点「恢复整片」。
+
+[已经选好第二句的工程](examples/Night-Ferry-trim.takekit) · [实际成片](examples/Night-Ferry-trim.mp4) · [对应字幕](examples/Night-Ferry-trim.srt) · [手动留白](previews/trim-padded.png) · [窄屏预览](previews/trim-mobile.png) · [精度与音轨说明](soundstage/README.md)
+
+![选出第二句并试听，当前范围高亮显示](previews/trim.png)
 
 ## 关掉页面，接着改整季封面
 
@@ -225,7 +245,7 @@ Three offline tools in one workspace. Open `studio.html` or use any tool separat
 原生 HTML、CSS、JavaScript。每个目录的 `ui.js` 和 `ui.css` 各保留一份，以便单独分发。修改公共界面时请同步三处。工作台、声景和封面台各保留一份相同的 `project.js`。三个工具各保留一份相同的 `archive.js`，声景和字幕尺各保留一份相同的 `mp4.js` 和 `lrc.js`，`soundstage/cue-core.js` 是 `cueruler/core.js` 的副本。声景和字幕尺也共享 `reader.js` 和 `compose.js`。自动测试检查每组副本是否一致。
 
 ```sh
-node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs
+node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs tests/project.test.cjs tests/timing.test.cjs tests/formats.test.cjs tests/series.test.cjs tests/series-project.test.cjs tests/pair.test.cjs tests/soft.test.cjs tests/delivery.test.cjs tests/lyrics.test.cjs tests/word-time.test.cjs tests/karaoke.test.cjs tests/movie-lyrics.test.cjs tests/movie-project.test.cjs tests/movie-trim.test.cjs
 ```
 
 可选浏览器测试需要 Python、Playwright 和已安装的 Google Chrome。如果 PATH 中有 ffprobe，还会检查 WebM 的音视频轨。
@@ -245,6 +265,7 @@ python tests/lyrics.py
 python tests/word_time.py
 python tests/movie_lyrics.py
 python tests/movie_project.py
+python tests/movie_trim.py
 # 剪辑包测试使用带 libass 滤镜的 FFmpeg
 python tests/karaoke.py
 python tests/soft.py
