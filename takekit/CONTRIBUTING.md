@@ -11,6 +11,6 @@
 ## 提交之前
 
 - 保持双击本地 HTML 可用，无需运行服务器。工具目录可以分别复制。
-- 有算法修改时执行 `node --test tests/core.test.cjs tests/upgrade.test.cjs`。浏览器自动化见主 README。若修改公共界面，检查三个应用的 `ui.css` 和 `ui.js` 副本。
+- 有算法修改时执行 `node --test tests/core.test.cjs tests/upgrade.test.cjs tests/captions.test.cjs`。浏览器自动化见主 README。若修改公共界面，检查三个应用的 `ui.css` 和 `ui.js` 副本。
 - 分享截图时请使用示例素材。报告故障时附系统、浏览器版本、最小复现步骤、预期与实际结果，不要上传含私人信息的文件。
 - 视觉调整请附一张窄屏和一张桌面截图。请注明哪些浏览器已验证，哪些还未验证。

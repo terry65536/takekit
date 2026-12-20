@@ -198,15 +198,16 @@ $('undo').onclick = () => {
     render();
   }
 };
-async function read(file) {
-  if ($('dialog').open) return;
+async function read(file, pairedMedia) {
+  if ($('dialog').open || $('burnDialog').open) return;
   const id = ++request;
   try {
     if (file.size > 8 * 1024 * 1024) throw Error('请选择小于 8 MiB 的 UTF-8 字幕文件。');
     const raw = await file.text();
-    if (id !== request) return;
+    if (id !== request || $('burnDialog').open) return;
     const { cues: data, extras } = C.parse(raw);
     if (historyStack.length && !confirm('导入会替换当前修改，继续吗？')) return;
+    if (pairedMedia) preview(pairedMedia);
     setData(data, file.name);
     if (extras) notify('检测到附加信息。导出只会保留时间和正文，请保留原文件。');
   } catch (e) {
@@ -235,6 +236,7 @@ $('sample').onclick = () => {
 };
 const player = $('player');
 let mediaURL = null,
+  mediaFile = null,
   timelineLength = 1,
   segments = [],
   highlighted = new Set();
@@ -244,13 +246,15 @@ function detach() {
   player.load();
   if (mediaURL) URL.revokeObjectURL(mediaURL);
   mediaURL = null;
+  mediaFile = null;
   $('preview').hidden = true;
   $('line').classList.remove('interactive');
   render();
 }
 function preview(file) {
-  if ($('dialog').open) return;
+  if ($('dialog').open || $('burnDialog').open) return;
   if (mediaURL) detach();
+  mediaFile = file;
   mediaURL = URL.createObjectURL(file);
   $('mediaName').textContent = file.name;
   player.src = mediaURL;
@@ -260,7 +264,14 @@ function preview(file) {
   notify('');
   render();
 }
-function onDrop(file) {
+function onDrop(file, files) {
+  if (files.length > 1) {
+    const sub = files.find((f) => /\.(srt|vtt)$/i.test(f.name));
+    const media = files.find((f) => /\.(mp4|webm|m4v|wav|mp3|ogg|m4a|mov)$/i.test(f.name));
+    if (files.length !== 2 || !sub || !media)
+      return notify('请一次拖入一份 SRT / VTT 和一个音视频文件。');
+    return read(sub, media);
+  }
   if (
     (/^(audio|video)\//.test(file.type) && !/\.(srt|vtt)$/i.test(file.name)) ||
     /\.(mp4|webm|m4v|wav|mp3|ogg|m4a|mov)$/i.test(file.name)
@@ -339,6 +350,7 @@ document.addEventListener('keydown', (e) => {
     !(e.ctrlKey || e.metaKey) ||
     e.altKey ||
     $('dialog').open ||
+    $('burnDialog').open ||
     e.target.matches('input,textarea,[contenteditable]')
   )
     return;
@@ -366,7 +378,7 @@ $('sample').click();
 studioConnect(({ kind, blob }) => {
   if (kind === 'pause') player.pause();
   if (kind === 'movie') {
-    if ($('dialog').open) {
+    if ($('dialog').open || $('burnDialog').open) {
       notify('请先保存或取消当前编辑，再发送视频。');
       return;
     }

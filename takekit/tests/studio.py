@@ -69,7 +69,9 @@ def exercise(t, tmp):
         c.locator('#txt').click()
     raw = text.value.path().read_text(encoding='utf8')
     assert len(raw.splitlines()) == 6 and '-->' not in raw
-    c.locator('#pickStill').click()
+    c.locator('#burnOpen').click()
+    c.locator('#burnCover').wait_for()
+    c.locator('#burnCover').click()
     v.locator('#transform').wait_for()
     v.locator('#formats button').last.click()
     v.locator('#modes button').last.click()

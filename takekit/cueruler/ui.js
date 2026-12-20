@@ -35,7 +35,8 @@ function acceptDrop(callback) {
   window.addEventListener('drop', (e) => {
     e.preventDefault();
     document.body.classList.remove('dragging');
-    if (e.dataTransfer.files.length) callback(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files.length)
+      callback(e.dataTransfer.files[0], Array.from(e.dataTransfer.files));
   });
 }
 function bindFile(id, callback) {

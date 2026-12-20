@@ -9,6 +9,7 @@
     />
     <title>字幕尺 · 时间轴校对 · CueRuler | TakeKit</title>
     <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="burn.css" />
     <style>
       :root {
         --accent: #82e6c2;
@@ -306,7 +307,7 @@
       <header class="head">
         <div>
           <h1>字幕尺 · 时间轴校对</h1>
-          <p>导入已有的 SRT 或 WebVTT，检查重叠、时长和阅读速度。</p>
+          <p>同时拖入视频和 SRT / VTT，校对后导出带字幕的 MP4。</p>
         </div>
         <div class="actions">
           <input type="file" id="file" accept=".srt,.vtt,text/vtt" hidden />
@@ -315,8 +316,9 @@
             id="chooseMedia"
           >
             ＋ 对照音视频</button
-          ><button id="txt">导出 TXT</button><button id="srt" class="primary">导出 SRT</button
-          ><button id="vtt">导出 VTT</button>
+          ><button id="txt">导出 TXT</button><button id="srt">导出 SRT</button
+          ><button id="vtt">导出 VTT</button
+          ><button class="primary" id="burnOpen">字幕压制 ↓</button>
         </div>
       </header>
       <main>
@@ -397,11 +399,79 @@
               <p class="note">截短重叠的前一句，补齐无效时长。双语等有意重叠的字幕请逐条编辑。</p>
               <hr />
               <p class="note">
-                仅导出时间与正文，重新编号。样式块、定位和注释不保留。正文内标签按原文保留。
+                字幕文件仅导出时间与正文，重新编号。样式块、定位和注释不保留。正文内标签按原文保留。
               </p>
             </div>
           </aside>
         </div>
+        <dialog id="burnDialog" aria-labelledby="burnTitle">
+          <div class="between burnHead">
+            <div>
+              <span class="num">CUERULER　/　MP4</span>
+              <h2 id="burnTitle">把字幕写入画面</h2>
+            </div>
+            <button id="burnClose" class="link">返回校对</button>
+          </div>
+          <div class="burnGrid">
+            <div class="burnView">
+              <div class="burnStage">
+                <canvas id="burnFrame" width="960" height="540" aria-label="字幕预览"></canvas>
+              </div>
+              <div class="burnTransport">
+                <button id="burnPlay" aria-label="播放预览">▶</button>
+                <input
+                  id="burnSeek"
+                  type="range"
+                  min="0"
+                  step=".001"
+                  value="0"
+                  aria-label="预览时间"
+                />
+                <span id="burnTime" class="mono"></span>
+              </div>
+              <div class="between burnLinks">
+                <div class="row">
+                  <button class="link" id="burnPrev">← 上一句</button
+                  ><button class="link" id="burnNext">下一句 →</button>
+                </div>
+                <div class="row">
+                  <button id="burnStill" class="link">保存字幕帧 PNG</button
+                  ><button data-studio hidden id="burnCover" class="link">用这帧做封面 →</button>
+                </div>
+              </div>
+            </div>
+            <div class="burnChoices">
+              <div class="between">
+                <h2>字幕样式</h2>
+                <button class="link" id="burnReset">重置</button>
+              </div>
+              <div class="opts" id="burnThemes">
+                <button aria-pressed="true"><b>Aa</b>深色底</button>
+                <button aria-pressed="false"><b>Aa</b>白字黑边</button>
+                <button aria-pressed="false"><b>Aa</b>暖黄字</button>
+              </div>
+              <label
+                ><span class="between">字号 <output id="fontRead" class="num"></output></span
+                ><input type="range" id="fontScale" min="3" max="9" step=".25" value="5.25"
+              /></label>
+              <label
+                ><span class="between">垂直位置 <output id="posRead" class="num"></output></span
+                ><input type="range" id="lineY" min="7" max="93" value="86"
+              /></label>
+              <div class="opts" id="burnPositions">
+                <button>靠上</button><button>居中</button><button>靠下</button>
+              </div>
+              <p id="burnInfo" class="note"></p>
+            </div>
+          </div>
+          <div class="burnFoot">
+            <div>
+              <p class="note" id="burnNote" role="status"></p>
+              <progress hidden id="burnProgress" max="1" value="0"></progress>
+            </div>
+            <button class="primary" id="burnStart">导出带字幕 MP4 ↓</button>
+          </div>
+        </dialog>
         <dialog id="dialog">
           <form id="edit">
             <div class="between">
@@ -422,12 +492,17 @@
       </main>
       <div role="status" id="status"></div>
       <footer>
-        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.1.0 &nbsp;·&nbsp; MIT</span
+        <span>TakeKit&nbsp; / &nbsp;CueRuler &nbsp; 1.2.0 &nbsp;·&nbsp; MIT</span
         ><span>刷新会清空编辑，请及时导出</span>
       </footer>
     </div>
     <script src="ui.js"></script>
     <script src="core.js"></script>
+    <script src="mp4.js"></script>
+    <script src="reader.js"></script>
+    <script src="captions.js"></script>
+    <script src="compose.js"></script>
     <script src="app.js"></script>
+    <script src="burn.js"></script>
   </body>
 </html>

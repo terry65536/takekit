@@ -1,5 +1,5 @@
 // Minimal ISO Base Media File Format writer for this app's H.264 baseline + AAC-LC.
-// Each track has a constant sample duration, one chunk, no composition offsets.
+// One chunk per track. CueRuler can also supply original sample timing and AAC metadata.
 // All multibyte fields are big-endian. The limited export duration keeps offsets 32-bit.
 (function (root) {
   'use strict';
@@ -74,9 +74,21 @@
     nums.forEach((n, i) => view.setUint32(4 * i, n));
     return b;
   }
-  function track({ video, items, offset, duration, width = 0, height = 0, config, skip = 0 }) {
+  function track({
+    video,
+    items,
+    offset,
+    duration,
+    width = 0,
+    height = 0,
+    config,
+    skip = 0,
+    ticks,
+    entry,
+    timeScale,
+  }) {
     const id = video ? 1 : 2,
-      scale = video ? 25000 : 48000,
+      scale = timeScale || (video ? 25000 : 48000),
       tick = video ? 1000 : 1024;
     const tkhd = box(
       'tkhd',
@@ -92,7 +104,14 @@
       u32(width * 65536),
       u32(height * 65536),
     );
-    const mdhd = full('mdhd', zeros(8), u32(scale), u32(tick * items.length), u16(0x55c4), u16(0));
+    const mdhd = full(
+      'mdhd',
+      zeros(8),
+      u32(scale),
+      u32(ticks ? ticks.reduce((a, b) => a + b, 0) : tick * items.length),
+      u16(0x55c4),
+      u16(0),
+    );
     const hdlr = full(
       'hdlr',
       zeros(4),
@@ -103,9 +122,17 @@
     const stsd = full(
       'stsd',
       u32(1),
-      video ? videoEntry(width, height, config) : audioEntry(config),
+      video ? videoEntry(width, height, config) : entry || audioEntry(config),
     );
-    const stts = full('stts', u32(1), u32(items.length), u32(tick));
+    const runs = [];
+    if (ticks) {
+      if (ticks.length !== items.length) throw Error('时间表与帧数不符。');
+      for (const n of ticks) {
+        if (runs.length && runs.at(-1) === n) runs[runs.length - 2]++;
+        else runs.push(1, n);
+      }
+    } else runs.push(items.length, tick);
+    const stts = full('stts', u32(runs.length / 2), table(runs));
     const stsc = full('stsc', u32(1), u32(1), u32(items.length), u32(1));
     const stsz = full('stsz', u32(0), u32(items.length), table(items.map((i) => i.data.length)));
     const stco = full('stco', u32(1), u32(offset));
@@ -124,12 +151,15 @@
     const duration = video.items.length * 40;
     if (video.items.some((x, i) => x.ts !== i * 40000))
       throw Error('编码器丢失或重排了画面，请尝试 720p。');
+    return assemble({ video, audio, width, height, duration });
+  }
+  function assemble({ video, audio, width, height, duration }) {
     const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
     const mvhd = full(
       'mvhd',
       zeros(8),
       u32(1000),
-      u32(duration),
+      u32(Math.max(duration, audio?.length || 0)),
       u32(65536),
       u16(256),
       zeros(10),
@@ -139,23 +169,26 @@
     );
     const count = (t) => t.items.reduce((a, b) => a + b.data.length, 0);
     const vBytes = count(video),
-      aBytes = count(audio);
-    const skip = Math.max(0, Math.round(-audio.items[0].ts * 0.048));
-    if (audio.items.length * 1024 - skip < duration * 48 - 1024)
+      aBytes = audio ? count(audio) : 0;
+    const skip = !audio ? 0 : (audio.skip ?? Math.max(0, Math.round(-audio.items[0].ts * 0.048)));
+    if (audio && !audio.entry && audio.items.length * 1024 - skip < duration * 48 - 1024)
       throw Error('音频编码不完整，请重试。');
     function header(pos) {
       return box(
         'moov',
         mvhd,
         track({ ...video, video: true, offset: pos, width, height, duration }),
-        track({
-          ...audio,
-          video: false,
-          offset: pos + vBytes,
-          duration,
-          skip,
-          config: audio.config || bytes(0x11, 0x90),
-        }),
+        audio
+          ? track({
+              ...audio,
+              video: false,
+              offset: pos + vBytes,
+              duration: audio.length || duration,
+              timeScale: audio.scale,
+              skip,
+              config: audio.config || bytes(0x11, 0x90),
+            })
+          : zeros(0),
       );
     }
     const moov = header(ftyp.length + header(0).length + 8);
@@ -166,10 +199,10 @@
         u32(vBytes + aBytes + 8),
         str('mdat'),
         ...video.items.map((x) => x.data),
-        ...audio.items.map((x) => x.data),
+        ...(audio?.items || []).map((x) => x.data),
       ],
       { type: 'video/mp4' },
     );
   }
-  root.TakeMP4 = { mux };
+  root.TakeMP4 = { mux, assemble };
 })(globalThis);

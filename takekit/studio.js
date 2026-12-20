@@ -63,7 +63,7 @@ function send(i, data) {
 }
 function show(i) {
   if (i !== current && slots[current]?.busy) {
-    info('录制或导出中，请先结束或取消，再切换工具。');
+    info('请先关闭压制预览，或结束正在进行的录制和导出。');
     return false;
   }
   if (current !== -1 && current !== i) send(current, { kind: 'pause' });
