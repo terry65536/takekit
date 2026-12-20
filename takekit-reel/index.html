@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>合辑台 · TakeKit Reel</title>
+  <link rel="stylesheet" href="reel.css">
+</head>
+<body>
+<header>
+  <div class="shell nav">
+    <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>TakeKit <em>/</em> <b>REEL</b></div>
+    <div class="local">离线处理</div>
+    <button id="helpOpen">使用说明</button>
+  </div>
+</header>
+<main class="shell">
+  <div class="intro">
+    <div><h1>合辑台</h1><p>选出喜欢的片段，按新顺序拼成一条视频。</p></div>
+    <div class="actions">
+      <button id="sample">打开《夜航》示例</button>
+      <input id="pick" type="file" accept=".zip,application/zip" hidden>
+      <button id="load"><span class="plus" aria-hidden="true">＋</span>导入分句 ZIP</button>
+    </div>
+  </div>
+  <div id="status" aria-live="polite" role="status">正在打开本地示例…</div>
+  <section class="work">
+    <article class="deck">
+      <div class="bar"><h2 id="mode">片段预览</h2><span id="spec"></span></div>
+      <div id="screen">
+        <video id="player" playsinline preload="auto" aria-label="片段和成片预览"></video>
+        <button id="bigPlay" aria-label="播放" hidden>▶</button>
+      </div>
+      <div class="transport">
+        <button id="play" aria-label="播放或暂停" disabled>▶</button>
+        <span id="clock">00:00.000</span>
+        <input type="range" id="seek" aria-label="播放时间" min="0" max="1" value="0" disabled>
+        <span id="end">00:00.000</span>
+        <button id="sound" aria-pressed="false">静音</button>
+        <button id="full" aria-label="全屏观看">⛶</button>
+      </div>
+      <div class="timeline">
+        <div class="bar"><h2>合辑时间线</h2><span id="count"></span></div>
+        <div id="track"></div>
+        <div class="axis"><span>00:00.000</span><span id="tail"></span></div>
+      </div>
+    </article>
+    <article class="editor">
+      <div class="file"><span class="fileIcon" aria-hidden="true">ZIP</span><div><h2 id="title">等待导入</h2><p id="meta"></p></div></div>
+      <div class="tools">
+        <h2>选择与排序</h2>
+        <button id="undo" disabled>撤销</button>
+        <button id="redo" disabled>重做</button>
+        <button id="reset" disabled>还原</button>
+      </div>
+      <ol id="list" aria-label="原片片段"></ol>
+      <div class="export">
+        <p id="summary">点片段预览，按箭头调整顺序。</p>
+        <progress id="progress" max="1" hidden></progress>
+        <button id="cancel" hidden>取消</button>
+        <button class="primary" id="render" disabled>生成合辑</button>
+        <div id="downloads" hidden>
+          <button id="zip" class="primary">下载成片包 ZIP ↓</button>
+          <button id="mp4">仅 MP4 ↓</button>
+          <button id="srt">仅 SRT ↓</button>
+        </div>
+        <p class="tip" id="tip">成片包含 MP4、SRT、VTT、BCC 和剪辑清单。</p>
+      </div>
+    </article>
+  </section>
+  <footer><span>TakeKit Reel　/　1.31.0　 ·　 MIT</span><span>可直接拖入声景分句包。刷新前请下载成片。</span></footer>
+</main>
+<dialog id="help" aria-labelledby="guide">
+  <h2 id="guide">从分句到合辑</h2>
+  <p>①　在声景的批量剪辑中选择多句，下载分句 ZIP。拖入这里，或直接试用《夜航》。请保留原包，不要重新压缩。</p>
+  <p>②　勾选需要的句子，点上下箭头调顺序，点缩略图或时间线试看。未勾选的句子不进入合辑。</p>
+  <p>③　点「生成合辑」，播放整条视频。点时间线检查接缝。再次更改选择会清除本页生成的预览，可重新生成。导入另一份包会重置排序。</p>
+  <p>画面直接拼接，声音重新编码为 AAC。已烧录的歌词无法移除。成片包只含所选片段、三种合并字幕和时间清单。原 ZIP 保持不变。</p>
+  <p>建议使用支持 WebCodecs 的桌面 Chrome。单个原包上限 192 MiB，片段共 128 MiB、5 分钟、120 段。请先在本机检查字幕和声音。</p>
+  <button id="close" class="primary">知道了</button>
+</dialog>
+<script src="lib/core.js"></script>
+<script src="lib/reader.js"></script>
+<script src="lib/mp4.js"></script>
+<script src="lib/archive.js"></script>
+<script src="lib/delivery.js"></script>
+<script src="reel.js"></script>
+<script src="audio.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
